@@ -2,11 +2,6 @@ name: Native screenshots (simulator)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'ios-native/**'
-      - '.github/workflows/screenshots-native.yml'
 
 jobs:
   shots:
