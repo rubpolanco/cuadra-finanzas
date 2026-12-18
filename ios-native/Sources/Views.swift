@@ -120,7 +120,7 @@ extension TransactionsView {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { importSummary = "No pudimos leer el archivo."; return }
-        let rows = normalizeImportedCsv(parseCsvText(LocalizedStringKey(text)))
+        let rows = normalizeImportedCsv(parseCsvText(text))
         var seen = Set(store.transactions.map { "\($0.merchant.lowercased())|\($0.amount)|\($0.accountName)|\($0.occurredOn)" })
         var added = 0; var skipped = 0
         for row in rows {
