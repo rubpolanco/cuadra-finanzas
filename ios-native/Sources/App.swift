@@ -4,6 +4,17 @@ import UniformTypeIdentifiers
 @main
 struct CuadraApp: App {
     @StateObject private var store = Store()
+    init() {
+        let bar = UINavigationBarAppearance()
+        bar.configureWithDefaultBackground()
+        bar.largeTitleTextAttributes = [.font: UIFont.brand("Sora", size: 32, weight: 700)]
+        bar.titleTextAttributes = [.font: UIFont.brand("Sora", size: 17, weight: 600)]
+        UINavigationBar.appearance().standardAppearance = bar
+        let scrolled = UINavigationBarAppearance()
+        scrolled.configureWithTransparentBackground()
+        scrolled.largeTitleTextAttributes = bar.largeTitleTextAttributes
+        UINavigationBar.appearance().scrollEdgeAppearance = scrolled
+    }
     var body: some Scene {
         WindowGroup {
             RootView()

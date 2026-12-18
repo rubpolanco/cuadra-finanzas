@@ -76,14 +76,25 @@ struct AccountsView: View {
     var body: some View {
         NavigationStack {
             List {
+                if !store.accounts.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Total en cuentas").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xA9BBD6))
+                        Text(moneyText(store.accountsTotalDOP)).font(.sora(size: 34)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                        Text("\(store.accounts.count) cuentas, convertido a RD$").font(.ui(.caption)).foregroundStyle(Color(hex: 0xA9BBD6))
+                    }
+                    .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(theme.navy).clipShape(RoundedRectangle(cornerRadius: 20))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0)).listRowBackground(Color.clear)
+                }
                 Section("Bancos y efectivo") {
-                    ForEach(store.accounts.filter { !digitalOrigins.contains($0.origin) }) { account in accountRow(account) }
+                    ForEach(store.accounts.filter { !digitalOrigins.contains($0.origin) }) { account in accountRow(account).listRowBackground(theme.surface) }
                 }
                 Section("Digitales e internacionales") {
-                    ForEach(store.accounts.filter { digitalOrigins.contains($0.origin) }) { account in accountRow(account) }
+                    ForEach(store.accounts.filter { digitalOrigins.contains($0.origin) }) { account in accountRow(account).listRowBackground(theme.surface) }
                 }
                 if store.accounts.isEmpty { Text("Sin cuentas todavía").foregroundStyle(theme.muted) }
             }
+            .scrollContentBackground(.hidden).background(theme.paper.ignoresSafeArea())
             .navigationTitle("Cuentas")
             .toolbar {
                 if !embedded { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }

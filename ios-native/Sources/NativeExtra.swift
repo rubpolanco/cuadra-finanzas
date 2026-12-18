@@ -378,7 +378,7 @@ struct SharedView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if store.isDemo {
-                        ContentUnavailableView("Inicia sesión", systemImage: "person.2.fill", description: Text("Inicia sesión para crear un espacio compartido con otra persona."))
+                        ContentUnavailableView("Disponible con tu cuenta", systemImage: "person.2.fill", description: Text("Inicia sesión para crear un espacio compartido con otra persona."))
                     } else if store.households.isEmpty {
                         createForm
                         joinForm
@@ -390,7 +390,8 @@ struct SharedView: View {
             }
             .background(theme.paper.ignoresSafeArea())
             .navigationTitle("Espacio compartido")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
         }
     }
     private var createForm: some View {

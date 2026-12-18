@@ -129,11 +129,12 @@ struct MoreSheet: View {
                         if let page = entry.page { selection = page; dismiss() } else { open(entry.sheet) }
                     } label: {
                         VStack(alignment: .leading, spacing: 8) {
-                            Image(systemName: entry.icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(theme.accent)
+                            Image(systemName: entry.icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.accent)
+                                .frame(width: 38, height: 38).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 11))
                             Text(entry.title).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
                             Text(entry.detail).font(.ui(.caption)).foregroundStyle(theme.muted).multilineTextAlignment(.leading).lineLimit(2)
                         }
-                        .padding(14).frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+                        .padding(14).frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
                         .background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
                     }.buttonStyle(.plain)
                 }
@@ -146,6 +147,7 @@ struct MoreSheet: View {
         }
         .padding(20)
         .background(theme.paper.ignoresSafeArea())
+        .presentationBackground(theme.paper)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
