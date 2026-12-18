@@ -95,7 +95,7 @@ struct SettingsView: View {
                     Button("Guardar tasas") { for code in ["USD", "EUR", "GBP", "CAD"] { if let value = Double(ratesText[code] ?? ""), value > 0 { Store.rates[code] = value } }; Store.persistRates() }
                 }
                 Section("Respaldo en la nube") {
-                    LabeledContent("Última sincronización", value: lastSync == 0 ? String(localized: "Nunca") : Date(timeIntervalSince1970: lastSync).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(AppLanguage.current.locale)))
+                    LabeledContent("Última sincronización", value: lastSync == 0 ? tr("Nunca") : Date(timeIntervalSince1970: lastSync).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(AppLanguage.current.locale)))
                     if store.pendingCount > 0 { Text("\(store.pendingCount) cambios esperan conexión para subirse.").font(.footnote).foregroundStyle(theme.muted) }
                     Button("Sincronizar ahora") { Task { await store.load() } }
                     if let backupURL { ShareLink("Exportar copia completa (JSON)", item: backupURL) }
