@@ -37,7 +37,8 @@ final class SupabaseClient {
         let (data, response) = try await URLSession.shared.data(for: req)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             let decoded = try? JSONDecoder().decode(ErrorBody.self, from: data)
-            throw ClientError.message(decoded?.message ?? decoded?.errorDescription ?? "Error de conexión ((response.url?.absoluteString ?? ""))")
+            let hostText = response.url?.absoluteString ?? "sin conexión"
+            throw ClientError.message(decoded?.message ?? decoded?.errorDescription ?? "Error de conexión (\(hostText))")
         }
         return data
     }
