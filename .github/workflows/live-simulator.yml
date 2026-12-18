@@ -7,6 +7,9 @@ on:
         description: Session length in minutes
         default: '120'
 
+permissions:
+  contents: write
+
 jobs:
   live:
     runs-on: macos-latest
@@ -40,6 +43,9 @@ jobs:
             sleep 2
           done
           echo "::notice title=LIVE_URL::$URL"
-          cat "$RUNNER_TEMP/sim.log"
+          cd "$RUNNER_TEMP" && rm -rf pub && mkdir pub && cd pub && git init -q -b live-url
+          echo "$URL" > url.txt
+          git add url.txt && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "live url"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live-url
       - name: Keep session alive
         run: sleep $(( ${{ inputs.minutes }} * 60 ))
