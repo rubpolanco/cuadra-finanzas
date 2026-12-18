@@ -31,6 +31,7 @@ struct AppShell: View {
                 CuadraTabBar(selection: $selection, onAdd: { sheet = .add }, onMore: { sheet = .more })
             }
             .sensoryFeedback(.selection, trigger: selection)
+            .onChange(of: selection) { _, page in Diagnostics.shared.record("screen", ["page": String(page)]) }
             .sensoryFeedback(.impact(weight: .medium), trigger: sheet == .add)
             .sheet(item: $sheet) { item in
                 switch item {

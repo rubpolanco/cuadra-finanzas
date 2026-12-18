@@ -21,7 +21,7 @@ struct LanguagePill: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(AppLanguage.allCases) { lang in
-                Button { withAnimation(.snappy(duration: 0.25)) { raw = lang.rawValue } } label: {
+                Button { withAnimation(.snappy(duration: 0.25)) { raw = lang.rawValue }; Diagnostics.shared.record("language", ["to": lang.rawValue]) } label: {
                     Text(lang.short).font(.ui(.caption, .bold))
                         .foregroundStyle(raw == lang.rawValue ? Color(hex: 0x06162F) : (onDark ? .white : .secondary))
                         .frame(width: 40, height: 30)

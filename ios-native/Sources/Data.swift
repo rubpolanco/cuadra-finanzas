@@ -433,6 +433,7 @@ final class Store: ObservableObject {
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
     }
     @discardableResult func addTransaction(merchant: String, signedAmount: Double, category: String, account: String, currency: String, date: String, tags: [String], splits: [Split] = []) async -> Bool {
+        Diagnostics.shared.record("transaction_added", ["income": signedAmount >= 0 ? "1" : "0"])
         let cents = Int((signedAmount * 100).rounded())
         var effectiveCategory = category; var effectiveAccount = account; var effectiveTags = tags
         if let rule = rules.first(where: { merchant.lowercased().contains($0.merchantContains.lowercased()) }) { effectiveCategory = rule.category; if let ruleTags = rule.tags, !ruleTags.isEmpty { effectiveTags = ruleTags }; if let ruleAccount = rule.accountName, !ruleAccount.isEmpty { effectiveAccount = ruleAccount } }

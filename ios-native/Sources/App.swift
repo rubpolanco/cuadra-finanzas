@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct CuadraApp: App {
     @StateObject private var store = Store()
     init() {
+        Diagnostics.shared.start()
         let bar = UINavigationBarAppearance()
         bar.configureWithDefaultBackground()
         bar.largeTitleTextAttributes = [.font: UIFont.brand("Sora", size: 32, weight: 700)]
@@ -48,7 +49,7 @@ struct RootView: View {
         .task { try? await Task.sleep(nanoseconds: 1_000_000_000); withAnimation(.easeOut(duration: 0.45)) { showSplash = false } }
         .overlay { if lock.locked || (lock.enabled && phase != .active) { LockView { Task { await lock.unlock() } }.environment(\.cuadraTheme, resolved).transition(.opacity) } }
         .onChange(of: phase) { _, newPhase in
-            if newPhase == .background { lock.lockIfNeeded(); Task { await store.flushOutbox() } }
+            if newPhase == .background { lock.lockIfNeeded(); Task { await store.flushOutbox(); await Diagnostics.shared.flushIfDue() } }
             if newPhase == .active, lock.locked { Task { await lock.unlock() } }
             if newPhase == .active, store.signedIn { Task { await store.syncIfDue() } }
         }
@@ -61,6 +62,7 @@ struct SettingsView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @AppStorage("cuadra.lang") private var langRaw = AppLanguage.current.rawValue
+    @AppStorage("cuadra.diagnostics") private var diagnostics = true
     @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
     @Environment(\.dismiss) private var dismiss
     @State private var showRuleSheet = false
@@ -101,6 +103,10 @@ struct SettingsView: View {
                     if let backupURL { ShareLink("Exportar copia completa (JSON)", item: backupURL) }
                     if !store.isDemo { Button("Restaurar desde copia") { showRestore = true } }
                 }
+                Section {
+                    Toggle("Compartir diagnósticos anónimos", isOn: $diagnostics)
+                    if let diagFile = Diagnostics.shared.exportFile() { ShareLink("Exportar diagnósticos", item: diagFile) }
+                } header: { Text("Diagnósticos") } footer: { Text("Informes de fallos y uso básico, sin datos financieros ni tu correo.") }
                 Section("Seguridad") {
                     Toggle("Bloqueo con Face ID", isOn: $lockOn)
                     Toggle("Recordatorios de pagos", isOn: $remindersOn).onChange(of: remindersOn) { _, on in Task { await Reminders.toggle(on, store: store) } }

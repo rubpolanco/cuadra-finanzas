@@ -118,6 +118,7 @@ struct LoginView: View {
             HStack { Rectangle().fill(theme.line).frame(height: 1); Text("o").font(.ui(.footnote)).foregroundStyle(theme.muted); Rectangle().fill(theme.line).frame(height: 1) }
             Button {
                 store.enterDemo()
+                Diagnostics.shared.record("demo")
                 Task { await store.load() }
             } label: {
                 Label("Explorar la demostración", systemImage: "play.circle")
@@ -186,6 +187,7 @@ struct LoginView: View {
         busy = true; errorText = nil; defer { busy = false }
         do {
             try await store.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password, signUp: signUpMode)
+            Diagnostics.shared.record(signUpMode ? "sign_up" : "sign_in")
         } catch {
             errorText = error.localizedDescription
             withAnimation(.linear(duration: 0.4)) { errorCount += 1 }

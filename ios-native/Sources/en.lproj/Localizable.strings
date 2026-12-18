@@ -381,3 +381,8 @@
 "Saldo proyectado" = "Projected balance";
 "Préstamo" = "Loan";
 "Nómina" = "Payroll";
+"Compartir diagnósticos anónimos" = "Share anonymous diagnostics";
+"Exportar diagnósticos" = "Export diagnostics";
+"Diagnósticos" = "Diagnostics";
+"Informes de fallos y uso básico, sin datos financieros ni tu correo." = "Crash reports and basic usage, with no financial data or email.";
+"%lld cambios pendientes de subir. Se sincronizan al volver la conexión." = "%lld changes pending upload. They sync when you are back online.";
