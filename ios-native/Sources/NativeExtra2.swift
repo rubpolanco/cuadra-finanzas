@@ -1,0 +1,273 @@
+import SwiftUI
+import UIKit
+
+func nextDueDate(dueDay: Int?) -> Date? {
+    guard let dueDay else { return nil }
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    let clamped = min(dueDay, 28)
+    var candidate = calendar.date(bySetting: .day, value: clamped, of: today) ?? today
+    if candidate < today { candidate = calendar.date(byAdding: .month, value: 1, to: candidate) ?? candidate }
+    return candidate
+}
+
+func forecastSummary(store: Store) -> (balance: Double, income: Double, outflow: Double, projected: Double, events: Int) {
+    let today = Calendar.current.startOfDay(for: Date())
+    let end = Calendar.current.date(byAdding: .day, value: 30, to: today) ?? today
+    let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+    var income = 0.0; var outflow = 0.0; var events = 0
+    for item in store.recurringItems where item.active {
+        var next = item.nextOn; var guardCount = 0
+        while guardCount < 8 {
+            guardCount += 1
+            guard let date = formatter.date(from: next) else { break }
+            if date > end { break }
+            if date >= today {
+                let value = store.converted(item.amount, from: item.currency)
+                if item.type == "income" { income += value } else { outflow += value }
+                events += 1
+            }
+            next = advanceDateString(next, frequency: item.frequency)
+        }
+    }
+    for debt in store.debts {
+        if let due = nextDueDate(dueDay: debt.dueDay), due <= end {
+            outflow += store.converted(debt.minimum, from: debt.currency); events += 1
+        }
+    }
+    let balance = store.accountsTotalDOP
+    return (balance, income, outflow, balance + income - outflow, events)
+}
+
+struct ForecastCard: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.cuadraTheme) var theme
+    var body: some View {
+        let summary = forecastSummary(store: store)
+        if summary.events > 0 {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack { VStack(alignment: .leading, spacing: 2) { Text("Proyección de 30 días").font(.headline).foregroundStyle(theme.ink); Text("\(summary.events) eventos previstos").font(.caption).foregroundStyle(theme.muted) }; Spacer(); Text(moneyText(summary.projected)).font(.headline).foregroundStyle(theme.ink) }
+                HStack(spacing: 12) {
+                    forecastStat(title: "Saldo actual", value: moneyText(summary.balance))
+                    forecastStat(title: "Entradas previstas", value: "+" + moneyText(summary.income))
+                }
+                HStack(spacing: 12) {
+                    forecastStat(title: "Salidas previstas", value: "−" + moneyText(summary.outflow))
+                    forecastStat(title: "Saldo proyectado", value: moneyText(summary.projected))
+                }
+            }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+        }
+    }
+    private func forecastStat(title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) { Text(title).font(.caption).foregroundStyle(theme.muted); Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink) }
+            .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+struct AccountsView: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.cuadraTheme) var theme
+    @Environment(\.dismiss) private var dismiss
+    @State private var showAdd = false
+    @State private var editing: Account?
+    @State private var reconciling: Account?
+    private var digitalOrigins: Set<String> { ["paypal", "wise", "revolut", "international_bank"] }
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Bancos y efectivo") {
+                    ForEach(store.accounts.filter { !digitalOrigins.contains($0.origin) }) { account in accountRow(account) }
+                }
+                Section("Digitales e internacionales") {
+                    ForEach(store.accounts.filter { digitalOrigins.contains($0.origin) }) { account in accountRow(account) }
+                }
+                if store.accounts.isEmpty { Text("Sin cuentas todavía").foregroundStyle(theme.muted) }
+            }
+            .navigationTitle("Cuentas")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
+                ToolbarItem(placement: .topBarTrailing) { Button { showAdd = true } label: { Image(systemName: "plus") } }
+            }
+            .sheet(isPresented: $showAdd) { AddAccountSheet() }
+            .sheet(item: $editing) { account in AddAccountSheet(existing: account) }
+            .sheet(item: $reconciling) { account in ReconcileSheet(account: account) }
+        }
+    }
+    private func accountRow(_ account: Account) -> some View {
+        HStack(spacing: 12) {
+            Text(monogram(account.institution)).font(.caption.weight(.bold)).frame(width: 38, height: 38).background(theme.navy).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 10))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(account.institution).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
+                Text("\(account.name)\(account.lastFour.map { " · \($0)" } ?? "") · \(account.currency)").font(.caption).foregroundStyle(theme.muted)
+            }
+            Spacer()
+            Text(moneyText(account.balance, currency: account.currency)).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { editing = account }
+        .contextMenu {
+            Button("Conciliar cuenta") { reconciling = account }
+            Button("Editar cuenta") { editing = account }
+            Button("Borrar cuenta", role: .destructive) { Task { await store.deleteAccount(account) } }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(role: .destructive) { Task { await store.deleteAccount(account) } } label: { Label("Borrar", systemImage: "trash") }
+            Button("Conciliar") { reconciling = account }.tint(theme.accent)
+        }
+    }
+}
+
+struct DebtSheet: View {
+    let item: Debt?
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var type = "credit_card"
+    @State private var currency = "DOP"
+    @State private var originalText = ""
+    @State private var balanceText = ""
+    @State private var aprText = ""
+    @State private var minimumText = ""
+    @State private var dueDayText = ""
+    @State private var closingDayText = ""
+    @State private var errorText: String?
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(item == nil ? "Nueva deuda" : "Editar deuda") {
+                    TextField("Nombre", text: $name)
+                    Picker("Tipo", selection: $type) { Text("Tarjeta de crédito").tag("credit_card"); Text("Préstamo personal").tag("personal_loan"); Text("Préstamo vehículo").tag("auto_loan"); Text("Hipoteca").tag("mortgage"); Text("Otro").tag("other") }
+                    Picker("Moneda", selection: $currency) { Text("DOP").tag("DOP"); Text("USD").tag("USD"); Text("EUR").tag("EUR"); Text("GBP").tag("GBP"); Text("CAD").tag("CAD") }
+                    TextField("Saldo original", text: $originalText).keyboardType(.decimalPad)
+                    TextField("Saldo pendiente", text: $balanceText).keyboardType(.decimalPad)
+                    TextField("Tasa anual (APR)", text: $aprText).keyboardType(.decimalPad)
+                    TextField("Pago mínimo", text: $minimumText).keyboardType(.decimalPad)
+                    TextField("Día de pago (1-31)", text: $dueDayText).keyboardType(.numberPad)
+                    TextField("Día de corte (opcional)", text: $closingDayText).keyboardType(.numberPad)
+                }
+                if let errorText { Text(errorText).foregroundStyle(.red) }
+            }
+            .navigationTitle(item == nil ? "Nueva deuda" : "Editar deuda")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar deuda") {
+                        Task {
+                            let original = Double(originalText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                            let balance = Double(balanceText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                            let apr = Double(aprText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                            let minimum = Double(minimumText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                            guard !name.trimmingCharacters(in: .whitespaces).isEmpty, original > 0 else { errorText = "Completa nombre y saldo original."; return }
+                            let debt = Debt(id: item?.id, name: name.trimmingCharacters(in: .whitespaces), debtType: type, currency: currency, originalCents: Int((original * 100).rounded()), currentCents: Int((balance * 100).rounded()), apr: apr, minimumCents: Int((minimum * 100).rounded()), dueDay: Int(dueDayText), closingDay: Int(closingDayText))
+                            if await store.saveDebt(debt) { dismiss() } else { errorText = "No pudimos guardar la deuda." }
+                        }
+                    }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .onAppear {
+                if let item {
+                    name = item.name; type = item.debtType; currency = item.currency
+                    originalText = "\(Double(item.originalCents) / 100)"; balanceText = "\(item.balance)"; aprText = "\(item.apr)"; minimumText = "\(item.minimum)"
+                    dueDayText = item.dueDay.map(String.init) ?? ""; closingDayText = item.closingDay.map(String.init) ?? ""
+                }
+            }
+        }
+    }
+}
+
+struct EditTransactionSheet: View {
+    let tx: Tx
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var merchant = ""
+    @State private var amountText = ""
+    @State private var isIncome = false
+    @State private var category = "Alimentación"
+    @State private var account = ""
+    @State private var date = Date()
+    @State private var tagsText = ""
+    @State private var reviewed = true
+    @State private var errorText: String?
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented)
+                Section("Movimiento") {
+                    TextField("Descripción", text: $merchant)
+                    TextField("Monto", text: $amountText).keyboardType(.decimalPad)
+                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos"], id: \.self) { Text($0).tag($0) } }
+                    TextField("Cuenta", text: $account)
+                    DatePicker("Fecha", selection: $date, displayedComponents: .date)
+                    TextField("Etiquetas (separadas por coma)", text: $tagsText)
+                    Toggle("Marcar como revisado", isOn: $reviewed)
+                }
+                if let errorText { Text(errorText).foregroundStyle(.red) }
+            }
+            .navigationTitle("Editar movimiento")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar") {
+                        let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                        guard amount > 0, !merchant.trimmingCharacters(in: .whitespaces).isEmpty else { errorText = "Completa descripción y monto."; return }
+                        let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+                        let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                        Task { if await store.editTransaction(tx, merchant: merchant.trimmingCharacters(in: .whitespaces), cents: Int(((isIncome ? amount : -amount) * 100).rounded()), category: category, account: account, date: formatter.string(from: date), tags: tags, reviewed: reviewed) { dismiss() } else { errorText = "No pudimos guardar el cambio." } }
+                    }
+                }
+            }
+            .onAppear {
+                merchant = tx.merchant; amountText = "\(abs(tx.amount))"; isIncome = tx.amount >= 0; category = tx.category; account = tx.accountName; reviewed = tx.reviewed
+                tagsText = (tx.tags ?? []).joined(separator: ", ")
+                let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+                if let parsed = formatter.date(from: tx.occurredOn) { date = parsed }
+            }
+        }
+    }
+}
+
+struct BudgetEditSheet: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var texts: [String: String] = [:]
+    @State private var rollovers: [String: Bool] = [:]
+    private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Asigna cada peso") {
+                    ForEach(categories, id: \.self) { category in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(category).fontWeight(.semibold) }
+                            HStack {
+                                TextField("Plan (RD$)", text: binding(for: category)).keyboardType(.decimalPad)
+                                Toggle("Rollover", isOn: bindingBool(for: category)).labelsHidden()
+                            }
+                            Text(rollovers[category] == true ? "El sobrante pasa al mes siguiente" : "Sin rollover").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Editar presupuesto")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar plan") {
+                        let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM"; formatter.locale = Locale(identifier: "en_US_POSIX")
+                        let items = categories.map { category in (category: category, cents: Int(((Double(texts[category] ?? "") ?? 0) * 100).rounded()), rollover: rollovers[category] ?? false) }
+                        Task { if await store.saveBudgets(month: formatter.string(from: Date()), items: items) { dismiss() } }
+                    }
+                }
+            }
+            .onAppear {
+                for category in categories {
+                    let row = store.budgets.first { $0.category == category }
+                    texts[category] = row.map { "\(Double($0.plannedCents) / 100)" } ?? ""
+                    rollovers[category] = row?.rollover ?? false
+                }
+            }
+        }
+    }
+    private func binding(for category: String) -> Binding<String> { Binding(get: { texts[category] ?? "" }, set: { texts[category] = $0 }) }
+    private func bindingBool(for category: String) -> Binding<Bool> { Binding(get: { rollovers[category] ?? false }, set: { rollovers[category] = $0 }) }
+}

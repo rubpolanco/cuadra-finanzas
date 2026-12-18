@@ -502,6 +502,28 @@ test('native theme resolves in RootView with es_DO locale and first-run onboardi
   assert.match(views, /Comencemos con tu primera cuenta/);
 });
 
+test('native parity round 2: accounts, budgets edit, debt CRUD, tx edit, privacy, rates, forecast', async () => {
+  const [views, extra, data, app] = await Promise.all([
+    readFile(new URL('ios-native/Sources/Views.swift', root), 'utf8'),
+    readFile(new URL('ios-native/Sources/NativeExtra2.swift', root), 'utf8'),
+    readFile(new URL('ios-native/Sources/Data.swift', root), 'utf8'),
+    readFile(new URL('ios-native/Sources/App.swift', root), 'utf8'),
+  ]);
+  assert.match(extra, /struct AccountsView/);
+  assert.match(extra, /struct DebtSheet/);
+  assert.match(extra, /struct EditTransactionSheet/);
+  assert.match(extra, /struct BudgetEditSheet/);
+  assert.match(extra, /func forecastSummary/);
+  assert.match(data, /func fetchUserEmail/);
+  assert.match(data, /func saveBudgets/);
+  assert.match(data, /func saveDebt/);
+  assert.match(data, /cuadra\.rates/);
+  assert.match(app, /Guardar tasas/);
+  assert.match(views, /cuadra\.private/);
+  assert.match(views, /arrow\.right\.arrow\.left/);
+  assert.match(views, /es_DO/);
+});
+
 test('transfers and recurring items are private and functional', async () => {
   const [sql, cloud, features] = await Promise.all([
     readFile(new URL('supabase/migrations/202612170002_transfers_recurring.sql', root), 'utf8'),

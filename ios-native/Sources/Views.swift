@@ -18,6 +18,8 @@ struct DashboardView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @Binding var selection: Int
+    @AppStorage("cuadra.private") private var privateMode = false
+    @State private var showAccounts = false
     @State private var showAdd = false
     @State private var addIncome = false
     @State private var showSettings = false
@@ -41,6 +43,7 @@ struct DashboardView: View {
                     quickActions
                     if !store.accounts.isEmpty { accountsSection }
                     if !store.transactions.isEmpty { recentSection }
+                    ForecastCard()
                 }.padding(16)
             }
             .background(theme.paper.ignoresSafeArea())
@@ -52,17 +55,19 @@ struct DashboardView: View {
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: addIncome) }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showAddAccount) { AddAccountSheet() }
+            .sheet(isPresented: $showAccounts) { AccountsView() }
             .sheet(isPresented: $showTransfer) { TransferSheet() }
             .sheet(isPresented: $showShared) { SharedView() }
             .sheet(isPresented: $showCommand) { CommandPaletteSheet(selection: $selection, onNewTransaction: { addIncome = false; showAdd = true }, onOpenSettings: { showSettings = true }) }
             .sheet(item: $reconciling) { account in ReconcileSheet(account: account) }
         }
     }
+    private var greetingDate: String { let f = DateFormatter(); f.locale = Locale(identifier: "es_DO"); f.dateFormat = "EEEE, d 'de' MMMM"; return f.string(from: Date()) }
     private var greetingHeader: some View {
         HStack(spacing: 12) {
             Text(store.greetingInitial).font(.system(size: 17, weight: .bold, design: .rounded)).frame(width: 44, height: 44).background(theme.accent).foregroundStyle(.white).clipShape(Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.caption).foregroundStyle(theme.muted)
+                Text(greetingDate).font(.caption).foregroundStyle(theme.muted)
                 Text("Hola, \(store.greetingName)").font(.title3.weight(.bold)).foregroundStyle(theme.ink)
             }
             Spacer()
@@ -74,6 +79,8 @@ struct DashboardView: View {
                 Button("Recurrentes") { selection = 6 }
                 Button("Espacio compartido") { showShared = true }
                 Button("Comando rápido") { showCommand = true }
+                Button(privateMode ? "Mostrar montos" : "Ocultar montos") { privateMode.toggle() }
+                Button("Ver cuentas") { showAccounts = true }
                 Button("Ajustes") { showSettings = true }
                 Divider()
                 Button("Cerrar sesión", role: .destructive) { store.signOutAll() }
@@ -94,7 +101,7 @@ struct DashboardView: View {
     private var balanceCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack { Text("Disponible hoy").foregroundStyle(Color(hex: 0xB8C8DF)); Spacer(); Text(store.isDemo ? "Demo" : "DOP").font(.caption.weight(.semibold)).foregroundStyle(Color(hex: 0x7DB6F7)) }
-            Text(moneyText(animatedAvailable)).font(.system(size: 42, weight: .bold, design: .rounded)).foregroundStyle(.white).contentTransition(.numericText())
+            Text(moneyText(animatedAvailable)).font(.system(size: 42, weight: .bold, design: .rounded)).foregroundStyle(.white).contentTransition(.numericText()).blur(radius: privateMode ? 6 : 0)
             HStack(spacing: 16) {
                 stat(label: "Entró", value: "+" + moneyText(store.transactions.filter { $0.amount > 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }))
                 stat(label: "Salió", value: "−" + moneyText(abs(store.transactions.filter { $0.amount < 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) })))
@@ -128,7 +135,7 @@ struct DashboardView: View {
         HStack(spacing: 10) {
             quickButton(icon: "plus", title: "Gasto", filled: true) { addIncome = false; showAdd = true }
             quickButton(icon: "arrow.up.right", title: "Ingreso", filled: false) { addIncome = true; showAdd = true }
-            quickButton(icon: "arrow.left.right", title: "Transferir", filled: false) { showTransfer = true }
+            quickButton(icon: "arrow.right.arrow.left", title: "Transferir", filled: false) { showTransfer = true }
             quickButton(icon: "building.columns.fill", title: "Cuenta", filled: false) { showAddAccount = true }
         }
     }
@@ -146,7 +153,7 @@ struct DashboardView: View {
     }
     private var accountsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Cuentas").font(.headline).foregroundStyle(theme.ink)
+            HStack { Text("Cuentas").font(.headline).foregroundStyle(theme.ink); Spacer(); Button("Ver todas") { showAccounts = true }.font(.subheadline).foregroundStyle(theme.accent) }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(store.accounts) { account in
@@ -156,7 +163,7 @@ struct DashboardView: View {
                                 Text(account.institution).font(.subheadline.weight(.medium)).foregroundStyle(theme.ink).lineLimit(1)
                                 Spacer(); Text(account.currency).font(.caption2).foregroundStyle(theme.muted)
                             }
-                            Text(moneyText(account.balance, currency: account.currency)).font(.headline).foregroundStyle(theme.ink)
+                            Text(moneyText(account.balance, currency: account.currency)).font(.headline).foregroundStyle(theme.ink).blur(radius: privateMode ? 4 : 0)
                             Text(account.name + (account.lastFour.map { " · \($0)" } ?? "")).font(.caption).foregroundStyle(theme.muted)
                         }
                         .padding(16).frame(width: 210).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).shadow(color: theme.isDark ? .clear : Color.black.opacity(0.06), radius: 10, x: 0, y: 4).contextMenu { Button("Conciliar cuenta") { reconciling = account } }
@@ -179,6 +186,7 @@ struct DashboardView: View {
 struct TransactionRow: View {
     let tx: Tx
     @Environment(\.cuadraTheme) var theme
+    @AppStorage("cuadra.private") private var privateMode = false
     var body: some View {
         HStack(spacing: 12) {
             Text(tx.merchant.isEmpty ? "?" : monogram(tx.merchant)).font(.caption.weight(.bold)).frame(width: 38, height: 38).background(theme.raised).foregroundStyle(theme.accent).clipShape(RoundedRectangle(cornerRadius: 10))
@@ -193,7 +201,7 @@ struct TransactionRow: View {
                 }
             }
             Spacer(minLength: 8)
-            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.subheadline.weight(.semibold)).foregroundStyle(tx.amount >= 0 ? Color(hex: 0x2F9E6E) : theme.ink)
+            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.subheadline.weight(.semibold)).foregroundStyle(tx.amount >= 0 ? Color(hex: 0x2F9E6E) : theme.ink).blur(radius: privateMode ? 5 : 0)
         }.padding(.vertical, 10).padding(.horizontal, 14)
     }
 }
@@ -205,6 +213,7 @@ struct TransactionsView: View {
     @State private var showAdd = false
     @State private var showImporter = false
     @State private var importSummary: String?
+    @State private var editingTx: Tx?
     private var filtered: [Tx] {
         guard !search.isEmpty else { return store.transactions }
         let query = search.lowercased()
@@ -222,7 +231,8 @@ struct TransactionsView: View {
                             .listRowBackground(theme.surface)
                             .swipeActions(edge: .leading) { Button { Task { await store.toggleReviewed(tx) } } label: { Label(tx.reviewed ? "Marcar pendiente" : "Marcar revisado", systemImage: "eye") }.tint(.green) }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button(role: .destructive) { Task { await store.deleteTransaction(tx) } } label: { Label("Borrar", systemImage: "trash") } }
-                            .contextMenu { Button("Marcar revisado") { Task { await store.toggleReviewed(tx) } }; Button("Copiar monto") { UIPasteboard.general.string = "\(tx.amount)" } }
+                            .contextMenu { Button("Marcar revisado") { Task { await store.toggleReviewed(tx) } }; Button("Copiar monto") { UIPasteboard.general.string = "\(tx.amount)" }; Button("Editar") { editingTx = tx } }
+                            .onTapGesture { editingTx = tx }
                     }
                     }.listStyle(.plain).scrollContentBackground(.hidden)
                 }
@@ -232,6 +242,7 @@ struct TransactionsView: View {
             .searchable(text: $search, prompt: "Buscar movimientos")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Nuevo movimiento") { showAdd = true }; Button("Importar CSV") { showImporter = true } } label: { Image(systemName: "plus.circle.fill") } } }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
+            .sheet(item: $editingTx) { tx in EditTransactionSheet(tx: tx) }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
                 if case .success(let url) = result { Task { await importCsv(url) } }
             }
@@ -352,6 +363,7 @@ struct AddTransactionSheet: View {
 struct BudgetsView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
+    @State private var showBudgetEdit = false
     private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
     private var monthKey: String { let f = DateFormatter(); f.dateFormat = "yyyy-MM"; f.locale = Locale(identifier: "en_US_POSIX"); return f.string(from: Date()) }
     private func spent(_ category: String) -> Double {
@@ -383,6 +395,8 @@ struct BudgetsView: View {
             }
             .background(theme.paper.ignoresSafeArea())
             .navigationTitle("Presupuesto")
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Editar") { showBudgetEdit = true } } }
+            .sheet(isPresented: $showBudgetEdit) { BudgetEditSheet() }
             .refreshable { await store.load() }
         }
     }
@@ -435,6 +449,8 @@ struct DebtsView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @State private var paying: Debt?
+    @State private var showAddDebt = false
+    @State private var editingDebt: Debt?
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -455,7 +471,7 @@ struct DebtsView: View {
                                 if let due = debt.dueDay { detail(label: "Vence el día", value: "\(due)") }
                                 if let closing = debt.closingDay { detail(label: "Corte", value: "\(closing)") }
                             }
-                            Button("Registrar pago") { paying = debt }.buttonStyle(.borderedProminent).tint(theme.accent)
+                            HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.buttonStyle(.borderedProminent).tint(theme.accent); Button("Editar") { editingDebt = debt }.buttonStyle(.bordered) }
                         }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).shadow(color: theme.isDark ? .clear : Color.black.opacity(0.06), radius: 10, x: 0, y: 4).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
                     }
                     if store.debts.isEmpty { ContentUnavailableView("Sin deudas", systemImage: "creditcard", description: Text("Tus deudas aparecerán aquí.")) }
@@ -463,7 +479,10 @@ struct DebtsView: View {
             }
             .background(theme.paper.ignoresSafeArea())
             .navigationTitle("Deudas")
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAddDebt = true } label: { Image(systemName: "plus") } } }
             .sheet(item: $paying) { debt in PayDebtSheet(debt: debt) }
+            .sheet(isPresented: $showAddDebt) { DebtSheet(item: nil) }
+            .sheet(item: $editingDebt) { debt in DebtSheet(item: debt) }
             .refreshable { await store.load() }
         }
     }
@@ -679,6 +698,7 @@ struct AddGoalSheet: View {
 }
 
 struct AddAccountSheet: View {
+    var existing: Account? = nil
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
@@ -703,14 +723,19 @@ struct AddAccountSheet: View {
                 }
                 if let errorText { Text(errorText).foregroundStyle(.red) }
             }
-            .navigationTitle("Nueva cuenta")
+            .navigationTitle(existing == nil ? "Nueva cuenta" : "Editar cuenta")
+            .onAppear { if let existing { name = existing.name; institution = existing.institution; type = existing.accountType; currency = existing.currency; balanceText = "\(existing.balance)"; last4 = existing.lastFour ?? ""; origin = existing.origin } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Guardar cuenta") {
                         Task {
                             let balance = Double(balanceText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                            if await store.addAccount(name: name.trimmingCharacters(in: .whitespaces), institution: institution.trimmingCharacters(in: .whitespaces), type: type, currency: currency, balance: balance, last4: last4.trimmingCharacters(in: .whitespaces), origin: origin) { dismiss() } else { errorText = "No pudimos guardar la cuenta." }
+                            let trimmedName = name.trimmingCharacters(in: .whitespaces); let trimmedInstitution = institution.trimmingCharacters(in: .whitespaces); let trimmedLast4 = last4.trimmingCharacters(in: .whitespaces)
+                            let savedOk: Bool
+                            if let existing { savedOk = await store.updateAccount(Account(id: existing.id, name: trimmedName, institution: trimmedInstitution, accountType: type, currency: currency, balanceCents: Int((balance * 100).rounded()), lastFour: trimmedLast4.isEmpty ? nil : trimmedLast4, origin: origin)) }
+                            else { savedOk = await store.addAccount(name: trimmedName, institution: trimmedInstitution, type: type, currency: currency, balance: balance, last4: trimmedLast4, origin: origin) }
+                            if savedOk { dismiss() } else { errorText = "No pudimos guardar la cuenta." }
                         }
                     }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || institution.trimmingCharacters(in: .whitespaces).isEmpty)
                 }

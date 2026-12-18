@@ -68,7 +68,8 @@ struct Goal: Identifiable, Codable, Hashable {
 struct BudgetRow: Codable, Hashable {
     var category: String
     var plannedCents: Int
-    enum CodingKeys: String, CodingKey { case category, plannedCents = "planned_cents" }
+    var rollover: Bool? = nil
+    enum CodingKeys: String, CodingKey { case category, plannedCents = "planned_cents", rollover }
 }
 
 struct NewTransaction: Encodable {

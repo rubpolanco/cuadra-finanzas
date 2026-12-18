@@ -151,6 +151,8 @@ struct SettingsView: View {
     @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
     @Environment(\.dismiss) private var dismiss
     @State private var showRuleSheet = false
+    @AppStorage("cuadra.private") private var privateMode = false
+    @State private var ratesText: [String: String] = [:]
     private var csvText: String {
         let header = "date,description,category,account,amount,currency,reviewed"
         let rows = store.transactions.map { "\($0.occurredOn),\($0.merchant),\($0.category),\($0.accountName),\($0.amount),\($0.currency),\($0.reviewed ? "yes" : "no")" }
@@ -164,6 +166,13 @@ struct SettingsView: View {
                         ForEach(AppTheme.allCases, id: \.self) { option in Text(option.label).tag(option.rawValue) }
                     }.pickerStyle(.segmented)
                 }
+                Section("Tipos de cambio") {
+                    ForEach(["USD", "EUR", "GBP", "CAD"], id: \.self) { code in
+                        HStack { Text(code); Spacer(); TextField(code, text: Binding(get: { ratesText[code] ?? "" }, set: { ratesText[code] = $0 })).keyboardType(.decimalPad).frame(width: 100).multilineTextAlignment(.trailing) }
+                    }
+                    Button("Guardar tasas") { for code in ["USD", "EUR", "GBP", "CAD"] { if let value = Double(ratesText[code] ?? ""), value > 0 { Store.rates[code] = value } }; Store.persistRates() }
+                }
+                Section("Privacidad") { Toggle("Ocultar montos", isOn: $privateMode) }
                 Section("Datos") {
                     ShareLink(item: csvText) { Label("Exportar movimientos (CSV)", systemImage: "square.and.export") }
                 }
@@ -190,6 +199,7 @@ struct SettingsView: View {
                 }
             }
             .sheet(isPresented: $showRuleSheet) { RuleSheet() }
+            .onAppear { for code in ["USD", "EUR", "GBP", "CAD"] where ratesText[code] == nil { ratesText[code] = "\(Store.rates[code] ?? 1)" } }
         }
     }
 }

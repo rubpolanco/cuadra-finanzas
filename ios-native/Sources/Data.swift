@@ -70,7 +70,7 @@ final class SupabaseClient {
         req.setValue(Self.publishableKey, forHTTPHeaderField: "apikey")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if auth, let token = accessToken { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        if preferReturn { req.setValue("return=representation", forHTTPHeaderField: "Prefer") }
+        if preferReturn { req.setValue("return=representation,resolution=merge-duplicates", forHTTPHeaderField: "Prefer") }
         if let body { req.httpBody = body }
         let (data, response) = try await URLSession.shared.data(for: req)
         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
@@ -86,6 +86,11 @@ final class SupabaseClient {
             throw ClientError.message(decoded?.message ?? decoded?.errorDescription ?? "Error de conexión")
         }
         return result.0
+    }
+    func fetchUserEmail() async {
+        guard userEmail == nil else { return }
+        struct CurrentUser: Decodable { let email: String? }
+        if let data = try? await request("/auth/v1/user"), let decoded = try? JSONDecoder().decode(CurrentUser.self, from: data) { userEmail = decoded.email }
     }
     func signIn(email: String, password: String, signUp: Bool) async throws {
         let payload = ["email": email, "password": password]
@@ -240,7 +245,11 @@ final class Store: ObservableObject {
     @Published var loading = false
     init() { signedIn = client.isSignedIn }
     let client = SupabaseClient()
-    static let rates: [String: Double] = ["DOP": 1, "USD": 60.5, "EUR": 64.2, "GBP": 77.1, "CAD": 43.1]
+    static var rates: [String: Double] = {
+        if let data = UserDefaults.standard.data(forKey: "cuadra.rates"), let decoded = try? JSONDecoder().decode([String: Double].self, from: data), !decoded.isEmpty { return decoded }
+        return ["DOP": 1, "USD": 60.5, "EUR": 64.2, "GBP": 77.1, "CAD": 43.1]
+    }()
+    static func persistRates() { if let data = try? JSONEncoder().encode(rates) { UserDefaults.standard.set(data, forKey: "cuadra.rates") } }
     func converted(_ amount: Double, from currency: String) -> Double { amount * (Self.rates[currency] ?? 1) }
     var accountsTotalDOP: Double { accounts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
     var debtsTotalDOP: Double { debts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
@@ -261,6 +270,7 @@ final class Store: ObservableObject {
             return
         }
         guard client.isSignedIn else { return }
+        await client.fetchUserEmail()
         async let tx = client.fetchTransactions()
         async let acc = client.fetchAccounts()
         async let dbt = client.fetchDebts()
@@ -418,6 +428,52 @@ final class Store: ObservableObject {
         guard let uid = client.userId else { return false }
         let payload: [String: Any] = ["user_id": uid, "name": name, "institution": institution, "account_type": type, "currency": currency, "balance_cents": cents, "last_four": last4.isEmpty ? NSNull() : last4, "origin": origin]
         do { let saved = try await client.insertAccount(payload: payload); accounts.append(saved); return true } catch { return false }
+    }
+    @discardableResult func updateAccount(_ account: Account) async -> Bool {
+        if isDemo { if let i = accounts.firstIndex(where: { $0.id == account.id }) { accounts[i] = account }; return true }
+        guard let id = account.id else { return false }
+        do { _ = try await client.patchJSON("/rest/v1/financial_accounts?id=eq.\(id)", ["name": account.name, "institution": account.institution, "account_type": account.accountType, "currency": account.currency, "balance_cents": account.balanceCents, "last_four": account.lastFour ?? NSNull(), "origin": account.origin]); await load(); return true } catch { return false }
+    }
+    func deleteAccount(_ account: Account) async {
+        accounts.removeAll { $0.id == account.id }
+        if isDemo { return }
+        guard let id = account.id else { return }
+        try? await client.deleteRow("/rest/v1/financial_accounts?id=eq.\(id)")
+    }
+    @discardableResult func saveDebt(_ debt: Debt) async -> Bool {
+        var saved = debt
+        if isDemo {
+            if let id = debt.id, let i = debts.firstIndex(where: { $0.id == id }) { debts[i] = debt } else { saved.id = UUID().uuidString; debts.append(saved) }
+            return true
+        }
+        guard let uid = client.userId else { return false }
+        var payload: [String: Any] = ["user_id": uid, "name": debt.name, "debt_type": debt.debtType, "currency": debt.currency, "original_balance_cents": debt.originalCents, "current_balance_cents": debt.currentCents, "apr": debt.apr, "minimum_payment_cents": debt.minimumCents, "due_day": debt.dueDay ?? NSNull(), "closing_day": debt.closingDay ?? NSNull()]
+        do {
+            let data: Data
+            if let id = debt.id { payload.removeValue(forKey: "user_id"); data = try await client.patchJSON("/rest/v1/debts?id=eq.\(id)", payload) } else { data = try await client.postJSON("/rest/v1/debts", payload) }
+            if let created = try JSONDecoder().decode([Debt].self, from: data).first { saved = created }
+            if let id = saved.id, let i = debts.firstIndex(where: { $0.id == id }) { debts[i] = saved } else { debts.append(saved) }
+            return true
+        } catch { return false }
+    }
+    func saveBudgets(month: String, items: [(category: String, cents: Int, rollover: Bool)]) async -> Bool {
+        if isDemo { budgets = items.map { BudgetRow(category: $0.category, plannedCents: $0.cents, rollover: $0.rollover) }; return true }
+        guard let uid = client.userId else { return false }
+        do {
+            for item in items {
+                _ = try await client.postJSON("/rest/v1/budgets", ["user_id": uid, "month": month, "category": item.category, "planned_cents": item.cents, "rollover": item.rollover, "updated_at": ISO8601DateFormatter().string(from: Date())])
+            }
+            budgets = try await client.fetchBudgets(month: month)
+            return true
+        } catch { return false }
+    }
+    @discardableResult func editTransaction(_ tx: Tx, merchant: String, cents: Int, category: String, account: String, date: String, tags: [String], reviewed: Bool) async -> Bool {
+        guard let index = transactions.firstIndex(where: { ($0.id ?? "x") == (tx.id ?? "x") && $0.merchant == tx.merchant && $0.occurredOn == tx.occurredOn }) else { return false }
+        let updated = Tx(id: tx.id, merchant: merchant, category: category, accountName: account, amountCents: cents, currency: tx.currency, occurredOn: date, reviewed: reviewed, tags: tags, splits: tx.splits)
+        transactions[index] = updated
+        if isDemo { return true }
+        guard let id = tx.id else { return true }
+        do { _ = try await client.patchJSON("/rest/v1/transactions?id=eq.\(id)", ["merchant": merchant, "category": category, "account_name": account, "amount_cents": cents, "occurred_on": date, "tags": tags, "reviewed": reviewed]); return true } catch { transactions[index] = tx; return false }
     }
     func payDebt(_ debt: Debt, amount: Double) async {
         let cents = Int((amount * 100).rounded())
