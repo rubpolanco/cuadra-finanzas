@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f7fb">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06162f">
+  <meta name="description" content="Cuadra, finanzas personales hechas para República Dominicana.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cuadra">
+  <title>Cuadra · Tu dinero, en orden</title>
+  <link rel="manifest" href="manifest.webmanifest?v=cuadra-finance-31">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=cuadra-finance-31">
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/splash/splash-1290x2796.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/splash/splash-1179x2556.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/splash/splash-1170x2532.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/splash/splash-1125x2436.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/splash/splash-1080x2340.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/splash/splash-1242x2688.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="assets/splash/splash-828x1792.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="assets/splash/splash-750x1334.png">
+  <script src="theme-init.js?v=cuadra-finance-31"></script>
+  <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=cuadra-finance-31">
+  <link rel="stylesheet" href="finance.css?v=cuadra-finance-31">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegación principal">
+      <a class="brand" href="#inicio" data-route="inicio" aria-label="Cuadra, inicio">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><path class="brand-frame" d="M45 10H27C16 10 9 17 9 28v8c0 11 7 18 18 18h18"/><path class="brand-ledger" d="M25 26h18M25 38h18"/><rect class="brand-cursor" x="49" y="21" width="6" height="22" rx="3"/></svg>
+        </span>
+        <span class="brand-copy"><strong>cuadra</strong><small>by Tech Connect</small></span>
+      </a>
+      <nav class="side-nav" id="side-nav"></nav>
+      <div class="side-lower">
+        <button class="privacy-toggle" id="theme-toggle" type="button" aria-pressed="false">
+          <span data-icon="moon"></span><span data-theme-label>Tema oscuro</span>
+        </button>
+        <button class="privacy-toggle" id="privacy-toggle" type="button" aria-pressed="false">
+          <span data-icon="eye"></span><span>Ocultar montos</span><kbd>⌘ H</kbd>
+        </button>
+        <button class="profile" type="button" data-action="profile">
+          <span class="avatar">C</span>
+          <span><strong>Cuenta</strong><small>Iniciar sesión</small></span>
+          <span data-icon="chevron"></span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="mobile-brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="brand-frame" d="M45 10H27C16 10 9 17 9 28v8c0 11 7 18 18 18h18"/><path class="brand-ledger" d="M25 26h18M25 38h18"/><rect class="brand-cursor" x="49" y="21" width="6" height="22" rx="3"/></svg></span>
+          <strong>cuadra</strong>
+        </div>
+        <span class="demo-badge" id="data-mode">Modo demostración</span>
+        <div class="page-heading">
+          <p id="page-context" aria-hidden="true">&nbsp;</p>
+          <h1 id="page-title">Tu dinero hoy</h1>
+        </div>
+        <div class="top-actions">
+          <button class="install-button" id="install-button" type="button" data-action="install" hidden><span data-icon="download"></span><span>Instalar</span></button>
+          <button class="account-button" type="button" data-action="profile" aria-label="Cuenta"><span class="avatar-mini">C</span></button>
+          <button class="icon-button" type="button" data-action="search" aria-label="Buscar"><span data-icon="search"></span></button>
+          <button class="icon-button has-dot" type="button" data-action="notifications" aria-label="Notificaciones"><span data-icon="bell"></span></button>
+          <button class="add-button" type="button" data-action="quick-add" aria-label="Agregar movimiento"><span data-icon="plus"></span><span>Agregar</span></button>
+        </div>
+      </header>
+
+      <main id="main" tabindex="-1"></main>
+    </div>
+
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Navegación móvil"></nav>
+  </div>
+
+  <div class="more-overlay" id="more-overlay" hidden>
+    <button class="more-backdrop" type="button" data-action="close-more" aria-label="Cerrar menú"></button>
+    <section class="more-sheet" role="dialog" aria-modal="true" aria-labelledby="more-title">
+      <header><div><small>Cuadra</small><h2 id="more-title">Más</h2></div><button class="icon-button" type="button" data-action="close-more" aria-label="Cerrar"><span data-icon="close"></span></button></header>
+      <nav aria-label="Herramientas financieras">
+        <button type="button" data-route="presupuesto"><span data-icon="wallet"></span><span><strong>Presupuesto</strong><small>Planifica cada peso</small></span></button>
+        <button type="button" data-route="cuentas"><span data-icon="bank"></span><span><strong>Cuentas</strong><small>Saldos y patrimonio</small></span></button>
+        <button type="button" data-route="reportes"><span data-icon="chart"></span><span><strong>Reportes</strong><small>Patrones del mes</small></span></button>
+        <button type="button" data-route="ajustes"><span data-icon="settings"></span><span><strong>Ajustes</strong><small>Privacidad, idioma e instalación</small></span></button>
+      </nav>
+      <div class="more-quick"><button type="button" data-action="search"><span data-icon="search"></span>Buscar</button><button type="button" data-action="notifications"><span data-icon="bell"></span>Pendientes</button></div>
+    </section>
+  </div>
+
+  <dialog id="quick-dialog" aria-labelledby="quick-title">
+    <form method="dialog" id="transaction-form">
+      <div class="dialog-head">
+        <div><p>Movimiento nuevo</p><h2 id="quick-title">¿Qué pasó con tu dinero?</h2></div>
+        <button class="icon-button" value="cancel" formnovalidate aria-label="Cerrar"><span data-icon="close"></span></button>
+      </div>
+      <div class="type-switch" role="group" aria-label="Tipo de movimiento">
+        <button type="button" class="active" data-type="gasto" aria-pressed="true">Gasto</button>
+        <button type="button" data-type="ingreso" aria-pressed="false">Ingreso</button>
+      </div>
+      <label class="smart-entry"><span class="smart-label">Escríbelo como lo dirías</span><span class="smart-control"><input id="quick-text" type="text" placeholder="Ej. Cena 1,250 con Visa" autofocus><button type="button" data-action="voice" aria-label="Dictar movimiento"><span data-icon="mic"></span></button></span><small id="quick-hint">Cuadra completa el monto, la categoría y la cuenta.</small></label>
+      <label class="amount-input"><span>RD$</span><input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+      <div class="form-grid">
+        <label><span>Descripción</span><input name="merchant" autocomplete="off" placeholder="Ej. Supermercado Nacional" required></label>
+        <label><span>Categoría</span><select name="category"><option value="Alimentación">Alimentación</option><option value="Transporte">Transporte</option><option value="Hogar">Hogar</option><option value="Salud">Salud</option><option value="Entretenimiento">Entretenimiento</option><option value="Ingresos">Ingresos</option></select></label>
+        <label><span>Cuenta</span><select name="account"><option value="Popular · 4821">Popular · 4821</option><option value="BHD · 1056">BHD · 1056</option><option value="Efectivo">Efectivo</option><option value="Visa · 7742">Visa · 7742</option></select></label>
+        <label><span>Fecha</span><input name="date" type="date" required></label>
+        <label><span>Etiquetas</span><input name="tags" autocomplete="off" maxlength="120" placeholder="casa, trabajo"></label>
+      </div>
+      <button class="split-toggle" type="button" data-finance-action="toggle-split"><span data-icon="list"></span><span><strong>Dividir gasto</strong><small>Asigna el total a dos categorías</small></span></button>
+      <div class="split-fields" id="split-fields" hidden>
+        <div class="split-row" data-split-row><select name="splitCategory" aria-label="Primera categoría"><option>Alimentación</option><option>Transporte</option><option>Hogar</option><option>Salud</option><option>Entretenimiento</option><option>Servicios</option></select><label><span>Monto</span><input name="splitAmount" type="number" min="0.01" step="0.01" inputmode="decimal"></label></div>
+        <div class="split-row" data-split-row><select name="splitCategory" aria-label="Segunda categoría"><option>Hogar</option><option>Alimentación</option><option>Transporte</option><option>Salud</option><option>Entretenimiento</option><option>Servicios</option></select><label><span>Monto</span><input name="splitAmount" type="number" min="0.01" step="0.01" inputmode="decimal"></label></div>
+        <p id="split-balance">El total dividido debe coincidir con el movimiento</p>
+      </div>
+      <label class="check-row"><input type="checkbox" name="reviewed" checked><span>Marcar como revisado</span></label>
+      <div class="dialog-actions"><button class="text-button" value="cancel" formnovalidate>Cancelar</button><button class="primary-button" value="default">Guardar movimiento</button></div>
+    </form>
+  </dialog>
+
+  <section class="auth-screen" id="auth-screen" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+    <div class="auth-brand-panel">
+      <span class="brand-mark auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="brand-frame" d="M45 10H27C16 10 9 17 9 28v8c0 11 7 18 18 18h18"/><path class="brand-ledger" d="M25 26h18M25 38h18"/><rect class="brand-cursor" x="49" y="21" width="6" height="22" rx="3"/></svg></span>
+      <h2 class="auth-brand-title">Tu dinero,<br>en orden.</h2>
+      <p class="auth-brand-copy">Saldos, presupuesto, deudas y metas en una sola vista — pensados para la República Dominicana.</p>
+      <ul class="auth-trust">
+        <li><span data-icon="shield"></span><span>Cada cuenta ve únicamente sus propios registros</span></li>
+        <li><span data-icon="bank"></span><span>Cuadra no mueve dinero ni guarda credenciales bancarias</span></li>
+        <li><span data-icon="download"></span><span>Respaldo privado en la nube, en todos tus dispositivos</span></li>
+      </ul>
+      <p class="auth-brand-demo">Los valores de demostración son ilustrativos y nunca se mezclan con tu cuenta.</p>
+    </div>
+    <div class="auth-form-panel">
+      <button class="icon-button auth-close" type="button" data-action="close-auth" aria-label="Cerrar"><span data-icon="close"></span></button>
+      <form id="auth-form" novalidate>
+        <p class="auth-eyebrow">Cuenta Cuadra</p>
+        <h2 id="auth-title">Bienvenido de nuevo</h2>
+        <p class="auth-intro" id="auth-intro">Ingresa para sincronizar tus movimientos, cuentas y metas.</p>
+        <div class="auth-mode-switch" role="group" aria-label="Modo de acceso">
+          <button type="button" class="active" data-auth-mode="signin" aria-pressed="true">Iniciar sesión</button>
+          <button type="button" data-auth-mode="signup" aria-pressed="false">Crear cuenta</button>
+        </div>
+        <div class="auth-fields" id="auth-fields">
+          <label><span>Correo electrónico</span><input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+          <label><span>Contraseña</span><span class="password-control"><input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="72" required><button type="button" class="password-toggle" data-action="toggle-password" aria-pressed="false" aria-label="Mostrar contraseña"><span data-icon="eye"></span></button></span><small id="auth-password-hint">Mínimo 12 caracteres.</small></label>
+        </div>
+        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+        <p class="auth-note" id="auth-note" role="status" hidden></p>
+        <div class="auth-session" id="auth-session" hidden>
+          <span class="auth-shield"><span data-icon="shield"></span></span>
+          <div><strong>Cuenta activa</strong><small id="auth-email"></small></div>
+        </div>
+        <div class="auth-session-actions" id="auth-session-actions" hidden>
+          <button class="danger-button" type="button" data-action="sign-out">Cerrar sesión</button>
+        </div>
+        <button class="primary-button auth-submit" id="auth-submit" type="submit">Iniciar sesión</button>
+        <button class="text-button auth-demo" type="button" data-action="close-auth">Explorar la demostración</button>
+        <p class="auth-fineprint">Usa una contraseña única. El respaldo comienza después de iniciar sesión.</p>
+      </form>
+    </div>
+  </section>
+
+  <div class="command" id="command" hidden>
+    <div class="command-box" role="dialog" aria-modal="true" aria-label="Buscar en Cuadra">
+      <span data-icon="search"></span><input id="command-input" placeholder="Busca movimientos, cuentas o categorías…"><kbd>Esc</kbd>
+      <div id="command-results"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script defer src="config.js?v=cuadra-finance-31"></script>
+  <script defer src="assets/supabase-2.120.1.js?v=cuadra-finance-31"></script>
+  <script defer src="cloud.js?v=cuadra-finance-31"></script>
+  <script defer src="app-demo-pages.js?v=cuadra-finance-31"></script>
+  <script defer src="app.js?v=cuadra-finance-31"></script>
+  <script defer src="finance-dialogs.js?v=cuadra-finance-31"></script>
+  <script defer src="finance-features.js?v=cuadra-finance-31"></script>
+</body>
+</html>

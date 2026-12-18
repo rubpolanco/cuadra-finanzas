@@ -1,0 +1,8 @@
+project_id = "ukcxorhnarortizfqvcj"
+
+[auth]
+site_url = "https://cuadra.techconnectdr.com"
+additional_redirect_urls = ["https://cuadra-finanzas-3l2.pages.dev", "http://127.0.0.1:4173"]
+enable_signup = true
+enable_anonymous_sign_ins = false
+minimum_password_length = 12

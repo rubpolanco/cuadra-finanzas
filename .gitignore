@@ -1,0 +1,14 @@
+dist/
+config.js
+!www/config.js
+!ios/App/App/public/config.js
+.env
+.env.*
+!.env.example
+.wrangler/
+supabase/.temp/
+.DS_Store
+node_modules/
+.impeccable/
+build/
+*.ipa
