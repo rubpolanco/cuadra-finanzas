@@ -16,6 +16,17 @@ enum Aggregates {
         var spent = 0.0
     }
 
+    /// Running spending total for each day of a month (index 0 is day 1), in the base currency.
+    static func cumulativeSpending(monthPrefix: String, days: Int, _ transactions: [Tx], convert: Convert) -> [Double] {
+        var daily = Array(repeating: 0.0, count: max(days, 0))
+        for tx in transactions where tx.amount < 0 && tx.occurredOn.hasPrefix(monthPrefix) {
+            guard let day = Int(tx.occurredOn.suffix(2)), day >= 1, day <= daily.count else { continue }
+            daily[day - 1] += convert(abs(tx.amount), tx.currency)
+        }
+        var running = 0.0
+        return daily.map { running += $0; return running }
+    }
+
     /// Zero or positive amounts count as income and negative as spending, each converted to the base currency.
     /// Transfers are not transactions, so they never appear here.
     static func totals(_ transactions: [Tx], convert: Convert) -> Totals {

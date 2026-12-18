@@ -518,6 +518,7 @@ struct ReportsView: View {
                     } else {
                         Picker("Período", selection: $period) { ForEach(ReportPeriod.allCases) { Text(LocalizedStringKey($0.label)).tag($0) } }.pickerStyle(.segmented)
                         heroCard
+                        if period == .month { paceSection }
                         donutSection
                         CashFlowCard()
                         heatmapSection
@@ -553,6 +554,43 @@ struct ReportsView: View {
                 VStack(alignment: .trailing, spacing: 3) { Text("Tasa de ahorro").font(.ui(.caption)).foregroundStyle(Color(hex: 0xA9BBD6)); Text(rate.map { "\($0)%" } ?? "-").font(.ui(.subheadline, .semibold)).foregroundStyle(.white) }
             }
         }.padding(22).frame(maxWidth: .infinity, alignment: .leading).heroSurface()
+    }
+    /// This month's running spending against last month's, day by day.
+    private var paceSection: some View {
+        let calendar = Calendar.current
+        let today = calendar.component(.day, from: Date())
+        let previousDate = calendar.date(byAdding: .month, value: -1, to: Date()) ?? Date()
+        let convert: Aggregates.Convert = { store.converted($0, from: $1) }
+        let thisMonth = Aggregates.cumulativeSpending(monthPrefix: Fmt.month.string(from: Date()), days: calendar.range(of: .day, in: .month, for: Date())?.count ?? 30, store.transactions, convert: convert)
+        let lastMonth = Aggregates.cumulativeSpending(monthPrefix: Fmt.month.string(from: previousDate), days: calendar.range(of: .day, in: .month, for: previousDate)?.count ?? 30, store.transactions, convert: convert)
+        let now = thisMonth.isEmpty ? 0 : thisMonth[min(today, thisMonth.count) - 1]
+        let before = lastMonth.isEmpty ? 0 : lastMonth[min(today, lastMonth.count) - 1]
+        let hasData = (thisMonth.last ?? 0) > 0 || (lastMonth.last ?? 0) > 0
+        return Group {
+            if hasData {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Ritmo del mes").font(.ui(.headline)).foregroundStyle(theme.ink)
+                    Text(trf("Llevas %@ y a esta fecha el mes pasado llevabas %@.", moneyText(now), moneyText(before))).font(.ui(.footnote)).foregroundStyle(theme.muted)
+                    Chart {
+                        ForEach(Array(lastMonth.enumerated()), id: \.offset) { index, value in
+                            LineMark(x: .value("Día", index + 1), y: .value("Gasto", value), series: .value("Mes", "prev"))
+                                .foregroundStyle(theme.muted.opacity(0.6)).lineStyle(StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                        }
+                        ForEach(Array(thisMonth.prefix(today).enumerated()), id: \.offset) { index, value in
+                            LineMark(x: .value("Día", index + 1), y: .value("Gasto", value), series: .value("Mes", "now"))
+                                .foregroundStyle(theme.orange).lineStyle(StrokeStyle(lineWidth: 3))
+                        }
+                    }
+                    .chartLegend(.hidden).frame(height: 160)
+                    .accessibilityLabel(trf("Gasto acumulado del mes. Llevas %@ y el mes pasado a esta fecha %@.", moneyText(now), moneyText(before)))
+                    HStack(spacing: 16) {
+                        Label("Este mes", systemImage: "circle.fill").foregroundStyle(theme.orange)
+                        Label("Mes pasado", systemImage: "circle").foregroundStyle(theme.muted)
+                    }.font(.ui(.caption)).labelStyle(.titleAndIcon)
+                }
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
+            }
+        }
     }
     private var donutSection: some View {
         let slices = categoryTotals

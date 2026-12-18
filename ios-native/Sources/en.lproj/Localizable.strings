@@ -578,3 +578,9 @@
 "Si quieres, usa Triple toque para Nuevo ingreso" = "Optionally, use Triple Tap for New income";
 "Abrir la app Atajos" = "Open the Shortcuts app";
 "Nuevo gasto y Nuevo ingreso aparecen en la lista de atajos de Cuadra. Toque trasero funciona en iPhone 8 o posterior." = "New expense and New income appear in the Cuadra shortcut list. Back Tap works on iPhone 8 or later.";
+"Ritmo del mes" = "Monthly pace";
+"Llevas %@ y a esta fecha el mes pasado llevabas %@." = "You are at %@ and were at %@ by this date last month.";
+"Gasto acumulado del mes. Llevas %@ y el mes pasado a esta fecha %@." = "Spending so far this month. You are at %@ and last month by this date it was %@.";
+"Mes pasado" = "Last month";
+"Día" = "Day";
+"Mes" = "Month";

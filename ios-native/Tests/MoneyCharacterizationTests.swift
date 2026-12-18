@@ -331,6 +331,18 @@ struct AggregateTests {
     private func tx(_ cents: Int, _ currency: String = "DOP", category: String = "Alimentación", merchant: String = "Super", on day: String = "2026-03-05") -> Tx {
         Tx(id: nil, merchant: merchant, category: category, accountName: "Test", amountCents: cents, currency: currency, occurredOn: day, reviewed: true, tags: nil)
     }
+
+    @Test func cumulativeSpendingAddsUpToTheMonthTotal() {
+        let items = [tx(-1000, on: "2026-03-02"), tx(-500, on: "2026-03-02"), tx(-250, on: "2026-03-10"), tx(9999, on: "2026-03-03"), tx(-777, on: "2026-04-01")]
+        let run = Aggregates.cumulativeSpending(monthPrefix: "2026-03", days: 31, items) { amount, _ in amount }
+        #expect(run.count == 31)
+        #expect(run[0] == 0)
+        #expect(run[1] == 15)
+        #expect(run[9] == 17.5)
+        #expect(run[30] == 17.5)
+        #expect(run == run.sorted())
+        #expect(run.last == Aggregates.totals(items, monthPrefix: "2026-03") { amount, _ in amount }.spent)
+    }
     private let convert: Aggregates.Convert = { amount, currency in currency == "USD" ? amount * 60 : amount }
     private var sample: [Tx] {
         [tx(-100_000), tx(-5_000, "USD", on: "2026-03-10"), tx(300_000, category: "Salario", merchant: "Empresa", on: "2026-03-01"), tx(-200_000, category: "Hogar", merchant: "Casa", on: "2026-02-20")]
