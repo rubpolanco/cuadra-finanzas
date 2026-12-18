@@ -289,7 +289,7 @@ struct ContrastTests {
 }
 
 struct AggregateTests {
-    private func tx(_ cents: Int, _ currency: String = "DOP", _ category: String = "Alimentación", _ merchant: String = "Super", on day: String = "2026-03-05") -> Tx {
+    private func tx(_ cents: Int, _ currency: String = "DOP", category: String = "Alimentación", merchant: String = "Super", on day: String = "2026-03-05") -> Tx {
         Tx(id: nil, merchant: merchant, category: category, accountName: "Test", amountCents: cents, currency: currency, occurredOn: day, reviewed: true, tags: nil)
     }
     private let convert: Aggregates.Convert = { amount, currency in currency == "USD" ? amount * 60 : amount }
