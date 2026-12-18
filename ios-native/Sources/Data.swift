@@ -507,7 +507,7 @@ final class Store: ObservableObject {
         rules.append(TxRule(id: id, merchantContains: merchant, category: category, accountName: account.isEmpty ? nil : account, tags: tags.isEmpty ? nil : tags))
         if isDemo { return true }
         guard let uid = client.userId else { return false }
-        await queue("POST", "/rest/v1/transaction_rules", ["id": id, "user_id": uid, "merchant_contains": merchant, "category": category, "account_name": account.isEmpty ? NSNull() : account, "tags": tags], upsert: true)
+        await queue("POST", "/rest/v1/transaction_rules", ["id": id, "user_id": uid, "merchant_contains": merchant, "category": category, "account_name": (account.isEmpty ? NSNull() : account) as Any, "tags": tags], upsert: true)
         return true
     }
     func deleteRule(_ rule: TxRule) async {
@@ -557,7 +557,7 @@ final class Store: ObservableObject {
         accounts.append(Account(id: id, name: name, institution: institution, accountType: type, currency: currency, balanceCents: cents, lastFour: last4.isEmpty ? nil : last4, origin: origin))
         if isDemo { return true }
         guard let uid = client.userId else { return false }
-        await queue("POST", "/rest/v1/financial_accounts", ["id": id, "user_id": uid, "name": name, "institution": institution, "account_type": type, "currency": currency, "balance_cents": cents, "last_four": last4.isEmpty ? NSNull() : last4, "origin": origin], upsert: true)
+        await queue("POST", "/rest/v1/financial_accounts", ["id": id, "user_id": uid, "name": name, "institution": institution, "account_type": type, "currency": currency, "balance_cents": cents, "last_four": (last4.isEmpty ? NSNull() : last4) as Any, "origin": origin], upsert: true)
         return true
     }
     @discardableResult func updateAccount(_ account: Account) async -> Bool {
