@@ -285,6 +285,7 @@ final class Store: ObservableObject {
     @Published var signedIn = false
     @Published var loading = false
     @Published var syncFailed = false
+    @Published var storageFailed = false
     @Published var pendingCount = 0
     private var outbox: [PendingOp] = []
     private var flushing = false
@@ -314,7 +315,7 @@ final class Store: ObservableObject {
         guard !isDemo, let uid = client.userId else { return }
         let body = payload.flatMap { try? JSONSerialization.data(withJSONObject: $0) }
         outbox.append(PendingOp(id: UUID().uuidString, method: method, path: path, body: body, upsert: upsert))
-        Persistence.saveOutbox(outbox, uid: uid); pendingCount = outbox.count
+        storageFailed = !Persistence.saveOutbox(outbox, uid: uid); pendingCount = outbox.count
         scheduleFlush()
     }
     /// New changes wait 20 s so a burst of edits goes up as one batch instead of one request each.
@@ -352,7 +353,7 @@ final class Store: ObservableObject {
             case .retry: break queueLoop
             }
         }
-        Persistence.saveOutbox(outbox, uid: uid); pendingCount = outbox.count
+        storageFailed = !Persistence.saveOutbox(outbox, uid: uid); pendingCount = outbox.count
     }
     private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules) }
     func backupFile() -> URL? {
@@ -388,6 +389,11 @@ final class Store: ObservableObject {
     }()
     static func persistRates() { if let data = try? JSONEncoder().encode(rates) { UserDefaults.standard.set(data, forKey: "cuadra.rates") } }
     func converted(_ amount: Double, from currency: String) -> Double { amount * (Self.rates[currency] ?? 1) }
+    /// Currencies in use that have no rate; their amounts are counted 1 to 1 until a rate is added.
+    var currenciesMissingRate: [String] {
+        let used = Set(accounts.map(\.currency) + debts.map(\.currency) + goals.map(\.currency) + transactions.map(\.currency) + recurringItems.map(\.currency))
+        return used.filter { Self.rates[$0] == nil }.sorted()
+    }
     var accountsTotalDOP: Double { accounts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
     var debtsTotalDOP: Double { debts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
     var netWorthDOP: Double { accountsTotalDOP - debtsTotalDOP }

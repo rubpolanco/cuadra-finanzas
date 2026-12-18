@@ -52,8 +52,19 @@ struct MoneyCharacterizationTests {
         let store = Store()
         #expect(store.converted(100, from: "USD") == 6050)
         #expect(store.converted(100, from: "DOP") == 100)
-        // KNOWN RISK: an unknown currency is silently treated as the base currency.
+        // An unknown currency is still counted 1 to 1, but it is now reported.
         #expect(store.converted(100, from: "XXX") == 100)
+    }
+
+    @Test func currencyWithoutRateIsReported() {
+        let saved = Store.rates
+        defer { Store.rates = saved }
+        Store.rates = ["DOP": 1]
+        let store = Store()
+        store.accounts = [Account(id: "a", name: "N", institution: "I", accountType: "checking", currency: "XXX", balanceCents: 100, lastFour: nil, origin: "manual")]
+        #expect(store.currenciesMissingRate == ["XXX"])
+        Store.rates["XXX"] = 2
+        #expect(store.currenciesMissingRate.isEmpty)
     }
 }
 
@@ -62,10 +73,12 @@ struct DateRuleCharacterizationTests {
         #expect(advanceDateString("2026-01-31", frequency: "monthly") == "2026-02-28")
     }
 
-    @Test func monthlyAdvanceDriftsAfterClamping() {
-        // KNOWN DEFECT: a bill on the 31st becomes the 28th for every later month.
-        let first = advanceDateString("2026-01-31", frequency: "monthly")
-        #expect(advanceDateString(first, frequency: "monthly") == "2026-03-28")
+    @Test func recurrenceKeepsTheOriginalDayAfterShortMonths() {
+        #expect(recurrenceDate(from: "2026-01-31", frequency: "monthly", step: 0) == "2026-01-31")
+        #expect(recurrenceDate(from: "2026-01-31", frequency: "monthly", step: 1) == "2026-02-28")
+        #expect(recurrenceDate(from: "2026-01-31", frequency: "monthly", step: 2) == "2026-03-31")
+        #expect(recurrenceDate(from: "2026-12-28", frequency: "weekly", step: 2) == "2027-01-11")
+        #expect(recurrenceDate(from: "2024-02-29", frequency: "yearly", step: 4) == "2028-02-29")
     }
 
     @Test func weeklyAndYearlyAdvance() {
@@ -101,13 +114,17 @@ struct ImportCharacterizationTests {
         #expect(parseImportAmount("RD$1,234.50") == 1234.5)
         #expect(parseImportAmount("(500.00)") == -500)
         #expect(parseImportAmount("12") == 12)
+        #expect(parseImportAmount("-1,200.50") == -1200.5)
     }
 
-    @Test func ambiguousAmountFormatsAreMisread() {
-        // KNOWN DEFECT: thousands separators without decimals read as decimals.
-        #expect(parseImportAmount("1,234") == 1.234)
-        // KNOWN DEFECT: European format 1.234,56 is not recognised.
-        #expect(parseImportAmount("1.234,56") != 1234.56)
+    @Test func thousandsAndDecimalSeparatorsAreToldApart() {
+        #expect(parseImportAmount("1,234") == 1234)
+        #expect(parseImportAmount("12,345,678") == 12345678)
+        #expect(parseImportAmount("1.234,56") == 1234.56)
+        #expect(parseImportAmount("1.234.567,89") == 1234567.89)
+        #expect(parseImportAmount("12,50") == 12.5)
+        #expect(parseImportAmount("0,500") == 0.5)
+        #expect(parseImportAmount("1.234.567") == 1234567)
     }
 
     @Test func dateParsing() {
@@ -116,9 +133,11 @@ struct ImportCharacterizationTests {
         #expect(parseImportDate("garbage") == "")
     }
 
-    @Test func slashDatesAreReadMonthFirst() {
-        // KNOWN DEFECT for Dominican users: 05/12/2026 is read as May 12, not 5 December.
-        #expect(parseImportDate("05/12/2026") == "2026-05-12")
+    @Test func slashDatesAreDayFirstUnlessImpossible() {
+        #expect(parseImportDate("05/12/2026") == "2026-12-05")
+        #expect(parseImportDate("12/25/2026") == "2026-12-25")
+        #expect(parseImportDate("07/03/26") == "2026-03-07")
+        #expect(parseImportDate("13/13/2026") == "")
     }
 
     @Test func normalizesBankCsv() {

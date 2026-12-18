@@ -104,6 +104,7 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     monthHeader
                     if store.syncFailed || store.pendingCount > 0 { syncBanner }
+                    if store.storageFailed || !store.currenciesMissingRate.isEmpty { noticeCard }
                     if store.signedIn && !store.isDemo && (store.accounts.isEmpty || store.transactions.isEmpty) { onboardingCard }
                     hero(stats: stats, next: upcoming.first).stagger(1)
                     actionStrip.stagger(2)
@@ -163,6 +164,19 @@ struct DashboardView: View {
             Spacer()
             Button("Reintentar") { Task { await store.load() } }.font(.ui(.footnote, .semibold)).frame(minHeight: 44)
         }.padding(.horizontal, 14).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+    private var noticeCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !store.currenciesMissingRate.isEmpty {
+                Label(trf("Falta la tasa de cambio de %@. Se cuenta 1 a 1 hasta que la agregues en Moneda y tasas.", store.currenciesMissingRate.joined(separator: ", ")), systemImage: "exclamationmark.triangle.fill")
+            }
+            if store.storageFailed {
+                Label(tr("No se pudieron guardar tus cambios pendientes en este dispositivo. Mantén la app abierta con conexión hasta que sincronice."), systemImage: "exclamationmark.triangle.fill")
+            }
+        }
+        .font(.ui(.footnote)).foregroundStyle(theme.ink)
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
+        .accessibilityElement(children: .combine)
     }
     private var onboardingCard: some View {
         VStack(alignment: .leading, spacing: 6) {

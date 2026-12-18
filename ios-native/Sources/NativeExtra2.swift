@@ -17,9 +17,10 @@ func nextDueDate(dueDay: Int?) -> Date? {
     let formatter = Fmt.day
     var income = 0.0; var outflow = 0.0; var events = 0
     for item in store.recurringItems where item.active {
-        var next = item.nextOn; var guardCount = 0
-        while guardCount < 8 {
-            guardCount += 1
+        var step = 0
+        while step < 8 {
+            let next = recurrenceDate(from: item.nextOn, frequency: item.frequency, step: step)
+            step += 1
             guard let date = formatter.date(from: next) else { break }
             if date > end { break }
             if date >= today {
@@ -27,7 +28,6 @@ func nextDueDate(dueDay: Int?) -> Date? {
                 if item.type == "income" { income += value } else { outflow += value }
                 events += 1
             }
-            next = advanceDateString(next, frequency: item.frequency)
         }
     }
     for debt in store.debts {

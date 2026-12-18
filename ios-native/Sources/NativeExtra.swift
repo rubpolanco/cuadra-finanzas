@@ -31,8 +31,21 @@ func parseImportAmount(_ raw: String) -> Double {
     var text = raw.replacingOccurrences(of: "RD$", with: "").replacingOccurrences(of: "$", with: "").trimmingCharacters(in: .whitespaces)
     let negative = text.hasPrefix("(")
     text = text.replacingOccurrences(of: "(", with: "").replacingOccurrences(of: ")", with: "").replacingOccurrences(of: " ", with: "")
-    if text.contains(",") && text.contains(".") { text = text.replacingOccurrences(of: ",", with: "") }
-    else if text.contains(",") { text = text.replacingOccurrences(of: ",", with: ".") }
+    // When both separators appear, the last one is the decimal mark. A lone comma followed by exactly
+    // three digits (or repeated commas) is a thousands separator; otherwise it is a decimal comma.
+    switch (text.lastIndex(of: ","), text.lastIndex(of: ".")) {
+    case let (comma?, dot?):
+        if comma > dot { text = text.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".") }
+        else { text = text.replacingOccurrences(of: ",", with: "") }
+    case let (comma?, nil):
+        let digitsAfter = text.distance(from: comma, to: text.endIndex) - 1
+        let repeated = text.filter { $0 == "," }.count > 1
+        let thousands = repeated || (digitsAfter == 3 && !text.hasPrefix("0,"))
+        text = text.replacingOccurrences(of: ",", with: thousands ? "" : ".")
+    case (nil, .some):
+        if text.filter({ $0 == "." }).count > 1 { text = text.replacingOccurrences(of: ".", with: "") }
+    default: break
+    }
     return (Double(text) ?? 0) * (negative ? -1 : 1)
 }
 
@@ -46,8 +59,10 @@ func parseImportDate(_ raw: String) -> String {
     let parts = text.split(whereSeparator: { $0 == "/" || $0 == "-" }).map(String.init)
     guard parts.count == 3, let first = Int(parts[0]), let second = Int(parts[1]), let yearRaw = Int(parts[2]) else { return "" }
     let year = parts[2].count == 2 ? 2000 + yearRaw : yearRaw
-    let day = first > 12 ? first : second
-    let month = first > 12 ? second : first
+    // Day first (the Dominican and Spanish convention) unless the second number cannot be a month.
+    let monthFirst = second > 12
+    let day = monthFirst ? second : first
+    let month = monthFirst ? first : second
     guard (1...31).contains(day), (1...12).contains(month) else { return "" }
     return String(format: "%04d-%02d-%02d", year, month, day)
 }
@@ -84,13 +99,19 @@ func normalizeImportedCsv(_ rows: [[String]]) -> [ImportedRow] {
     return output
 }
 
-func advanceDateString(_ dateString: String, frequency: String) -> String {
+/// The nth occurrence counted from the first date. Counting from the start keeps a bill on the 31st
+/// on each month's last day instead of drifting to the 28th after a short month.
+func recurrenceDate(from start: String, frequency: String, step: Int) -> String {
     let formatter = Fmt.day
-    guard let date = formatter.date(from: dateString) else { return dateString }
+    guard let date = formatter.date(from: start) else { return start }
     let component: Calendar.Component = frequency == "weekly" ? .day : frequency == "yearly" ? .year : .month
-    let amount = frequency == "weekly" ? 7 : 1
+    let amount = (frequency == "weekly" ? 7 : 1) * step
     let next = Calendar.current.date(byAdding: component, value: amount, to: date) ?? date
     return formatter.string(from: next)
+}
+
+func advanceDateString(_ dateString: String, frequency: String) -> String {
+    recurrenceDate(from: dateString, frequency: frequency, step: 1)
 }
 
 func detectRecurringSuggestions(transactions: [Tx], existing: [RecurringItem]) -> [RecurringItem] {
