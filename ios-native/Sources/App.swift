@@ -165,7 +165,7 @@ struct SettingsView: View {
                 }
                 Section("Reglas de movimientos") {
                     if store.rules.isEmpty { Text("Sin reglas todavía").foregroundStyle(theme.muted) }
-                    ForEach(store.rules) { rule in
+                    ForEach(Array(store.rules.enumerated()), id: \.offset) { _, rule in
                         HStack { VStack(alignment: .leading) { Text(rule.merchantContains).fontWeight(.semibold); Text(rule.category).font(.caption).foregroundStyle(.secondary) }; Spacer(); Button(role: .destructive) { Task { await store.deleteRule(rule) } } label: { Image(systemName: "trash") } }
                     }
                     Button("Nueva regla") { showRuleSheet = true }

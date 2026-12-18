@@ -126,6 +126,8 @@ func detectRecurringSuggestions(transactions: [Tx], existing: [RecurringItem]) -
     return suggestions
 }
 
+func freqLabel(_ frequency: String) -> String { frequency == "weekly" ? "Semanal" : frequency == "yearly" ? "Anual" : "Mensual" }
+
 struct RecurringView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
@@ -165,7 +167,7 @@ struct RecurringView: View {
         if !suggestions.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Suscripciones detectadas").font(.headline).foregroundStyle(theme.ink)
-                ForEach(suggestions, id: \.name) { suggestion in
+                ForEach(Array(suggestions.enumerated()), id: \.offset) { _, suggestion in
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) { Text(suggestion.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink); Text("\(suggestion.frequency == "weekly" ? "Semanal" : "Mensual") · \(suggestion.category)").font(.caption).foregroundStyle(theme.muted) }
                         Spacer()
@@ -185,7 +187,7 @@ struct RecurringView: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
-                            Text("\(item.category) · \(item.frequency == "weekly" ? "Semanal" : item.frequency == "yearly" ? "Anual" : "Mensual") · \(item.nextOn)").font(.caption).foregroundStyle(theme.muted)
+                            Text(item.category + " · " + freqLabel(item.frequency) + " · " + item.nextOn).font(.caption).foregroundStyle(theme.muted)
                         }
                         Spacer()
                         Text((item.type == "income" ? "+" : "−") + moneyText(item.amount, currency: item.currency)).font(.subheadline.weight(.semibold)).foregroundStyle(item.type == "income" ? Color(hex: 0x2F9E6E) : theme.ink)

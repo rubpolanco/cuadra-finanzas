@@ -311,6 +311,90 @@ final class Store: ObservableObject {
         let payload: [String: Any] = ["user_id": uid, "name": name, "target_cents": Int(target * 100), "current_cents": Int(current * 100), "currency": "DOP", "photo_url": photo ?? NSNull()]
         do { let saved = try await client.insertGoal(payload: payload); goals.append(saved); return true } catch { return false }
     }
+    func todayString() -> String { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX"); return f.string(from: Date()) }
+    @discardableResult func recordTransfer(from: Account, to: Account, amount: Double, received: Double, note: String?) async -> Bool {
+        let sourceCents = Int((amount * 100).rounded()); let destCents = Int((received * 100).rounded())
+        if isDemo {
+            transfers.insert(Transfer(id: UUID().uuidString, fromId: from.id ?? "", toId: to.id ?? "", sourceCents: sourceCents, destCents: destCents, sourceCurrency: from.currency, destCurrency: to.currency, date: todayString(), note: note), at: 0)
+            if let i = accounts.firstIndex(where: { $0.id == from.id }) { accounts[i].balanceCents -= sourceCents }
+            if let i = accounts.firstIndex(where: { $0.id == to.id }) { accounts[i].balanceCents += destCents }
+            return true
+        }
+        guard let fid = from.id, let tid = to.id else { return false }
+        do { try await client.recordTransfer(fromId: fid, toId: tid, sourceCents: sourceCents, destCents: destCents, date: todayString(), note: note); await load(); return true } catch { return false }
+    }
+    @discardableResult func saveRecurring(_ item: RecurringItem) async -> Bool {
+        var saved = item
+        if isDemo {
+            if let id = item.id, let i = recurringItems.firstIndex(where: { $0.id == id }) { recurringItems[i] = item } else { saved.id = UUID().uuidString; recurringItems.append(saved) }
+            return true
+        }
+        guard let uid = client.userId else { return false }
+        var payload: [String: Any] = ["user_id": uid, "name": item.name, "amount_cents": item.amountCents, "currency": item.currency, "category": item.category, "item_type": item.type, "frequency": item.frequency, "next_on": item.nextOn, "active": item.active, "account_id": item.accountId ?? NSNull()]
+        do {
+            let data: Data
+            if let id = item.id {
+                payload.removeValue(forKey: "user_id")
+                data = try await client.patchJSON("/rest/v1/recurring_items?id=eq.\(id)", payload)
+            } else {
+                data = try await client.postJSON("/rest/v1/recurring_items", payload)
+            }
+            if let created = try JSONDecoder().decode([RecurringItem].self, from: data).first { saved = created }
+            if let id = saved.id, let i = recurringItems.firstIndex(where: { $0.id == id }) { recurringItems[i] = saved } else { recurringItems.append(saved) }
+            return true
+        } catch { return false }
+    }
+    func deleteRecurring(_ item: RecurringItem) async {
+        recurringItems.removeAll { $0.id == item.id }
+        if isDemo { return }
+        guard let id = item.id else { return }
+        try? await client.deleteRow("/rest/v1/recurring_items?id=eq.\(id)")
+    }
+    func toggleRecurringActive(_ item: RecurringItem) async {
+        guard let index = recurringItems.firstIndex(where: { $0.id == item.id }) else { return }
+        recurringItems[index].active.toggle()
+        if isDemo { return }
+        guard let id = item.id else { return }
+        do { _ = try await client.patchJSON("/rest/v1/recurring_items?id=eq.\(id)", ["active": recurringItems[index].active]) } catch { recurringItems[index].active.toggle() }
+    }
+    @discardableResult func addRule(merchant: String, category: String, account: String, tags: [String]) async -> Bool {
+        let local = TxRule(id: UUID().uuidString, merchantContains: merchant, category: category, accountName: account.isEmpty ? nil : account, tags: tags.isEmpty ? nil : tags)
+        if isDemo { rules.append(local); return true }
+        guard let uid = client.userId else { return false }
+        let payload: [String: Any] = ["user_id": uid, "merchant_contains": merchant, "category": category, "account_name": account.isEmpty ? NSNull() : account, "tags": tags]
+        do { let data = try await client.postJSON("/rest/v1/transaction_rules", payload); if let created = try JSONDecoder().decode([TxRule].self, from: data).first { rules.append(created) } else { rules.append(local) }; return true } catch { return false }
+    }
+    func deleteRule(_ rule: TxRule) async {
+        rules.removeAll { $0.id == rule.id }
+        if isDemo { return }
+        guard let id = rule.id else { return }
+        try? await client.deleteRow("/rest/v1/transaction_rules?id=eq.\(id)")
+    }
+    func reconcile(account: Account, verified: Double) async -> Bool {
+        let cents = Int((verified * 100).rounded())
+        if isDemo { if let i = accounts.firstIndex(where: { $0.id == account.id }) { accounts[i].balanceCents = cents }; return true }
+        guard let id = account.id else { return false }
+        let formatter = ISO8601DateFormatter()
+        do { _ = try await client.patchJSON("/rest/v1/financial_accounts?id=eq.\(id)", ["balance_cents": cents, "last_reconciled_at": formatter.string(from: Date())]); await load(); return true } catch { return false }
+    }
+    @discardableResult func createHousehold(name: String) async -> Bool {
+        if isDemo { return false }
+        do { let space = try await client.createHousehold(name: name); households.append(space); await selectHousehold(space.id ?? ""); return true } catch { return false }
+    }
+    @discardableResult func joinHousehold(code: String) async -> Bool {
+        if isDemo { return false }
+        do { let space = try await client.joinHousehold(code: code); if !households.contains(where: { $0.id == space.id }) { households.append(space) }; await selectHousehold(space.id ?? ""); return true } catch { return false }
+    }
+    func selectHousehold(_ id: String) async {
+        activeHouseholdId = id
+        if isDemo { return }
+        householdMembers = (try? await client.fetchMembers(householdId: id)) ?? []
+        sharedExpenses = (try? await client.fetchSharedExpenses(householdId: id)) ?? []
+    }
+    @discardableResult func addSharedExpense(merchant: String, amount: Double, category: String, date: String) async -> Bool {
+        guard let householdId = activeHouseholdId, !isDemo else { return false }
+        do { try await client.addSharedExpense(householdId: householdId, merchant: merchant, amount: amount, category: category, date: date); sharedExpenses = try await client.fetchSharedExpenses(householdId: householdId); return true } catch { return false }
+    }
     func payDebt(_ debt: Debt, amount: Double) async {
         let cents = Int((amount * 100).rounded())
         if isDemo {
