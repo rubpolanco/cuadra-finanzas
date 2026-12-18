@@ -1,8 +1,12 @@
 # Cuadra for iPhone (native app)
 
-Cuadra ships as a native iOS app built with [Capacitor](https://capacitorjs.com/):
-the existing web app runs inside a native WKWebView shell (`com.techconnectdr.cuadra`)
-with a real app icon, launch splash screen, and status-bar styling.
+Cuadra's primary iOS app is now **native SwiftUI** in `ios-native/` (XcodeGenproject, bundle `com.techconnectdr.cuadra`), built by the *Build iOS IPA (native)* workflow into `CuadraNative.ipa`. It talks to the same Supabase backend as the web app (Auth + PostgREST) and includes login/demo mode, dashboard, transactions (add/search), budgets, goals, debts with payments, reports (native Charts donut + spending heatmap), and light/dark/AMOLED themes.
+
+The Capacitor project in `ios/` (WKWebView shell, `Cuadra.ipa`) is kept as a legacy fallback with full web feature parity; the native app is the future.
+
+## Native feature parity backlog
+
+Not yet in the SwiftUI app: transfers, recurring items CRUD + detection, shared household spaces, CSV import/export, transaction splits/rules/reconciliation, goal photos, natural-language/voice entry, command palette. These port incrementally against the same backend tables.
 
 ## Get an .ipa (GitHub Actions — recommended)
 
