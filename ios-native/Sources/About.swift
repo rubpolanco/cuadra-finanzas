@@ -30,12 +30,12 @@ struct AboutContent: View {
                     Divider().padding(.leading, 52)
                     linkRow("Política de privacidad", "lock.shield", "https://www.techconnectdr.com/privacidad/")
                 }
-                .background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+                .glassCard(16)
                 Text("© \(String(AppInfo.year)) Tech Connect DR. Todos los derechos reservados.").font(.ui(.caption)).foregroundStyle(theme.muted).multilineTextAlignment(.center)
             }
             .padding(16)
         }
-        .background(theme.paper.ignoresSafeArea())
+        .background(AuroraBackground())
         .navigationTitle("Acerca de")
         .navigationBarTitleDisplayMode(.inline)
     }

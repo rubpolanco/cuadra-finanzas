@@ -90,7 +90,7 @@ struct TransactionsView: View {
                             Section {
                                 ForEach(group.items) { tx in
                                     TransactionRow(tx: tx)
-                                        .listRowInsets(EdgeInsets()).listRowBackground(theme.surface)
+                                        .listRowInsets(EdgeInsets()).listRowBackground(RowGlass())
                                         .swipeActions(edge: .leading) { Button { Task { await store.toggleReviewed(tx) } } label: { Label(tx.reviewed ? "Marcar pendiente" : "Marcar revisado", systemImage: "eye") }.tint(.green) }
                                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button(role: .destructive) { Task { await store.deleteTransaction(tx) } } label: { Label("Borrar", systemImage: "trash") } }
                                         .contextMenu { Button("Marcar revisado") { Task { await store.toggleReviewed(tx) } }; Button("Copiar monto") { UIPasteboard.general.string = "\(tx.amount)" }; Button("Editar") { editingTx = tx } }
@@ -103,7 +103,7 @@ struct TransactionsView: View {
                     }.listStyle(.plain).scrollContentBackground(.hidden)
                 }
             }
-            .background(theme.paper.ignoresSafeArea())
+            .background(AuroraBackground())
             .navigationTitle("Movimientos")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "Buscar movimientos")
@@ -123,7 +123,7 @@ extension TransactionsView {
     func importCsv(_ url: URL) async {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else { importSummary = "No pudimos leer el archivo."; return }
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { importSummary = tr("No pudimos leer el archivo."); return }
         let rows = normalizeImportedCsv(parseCsvText(text))
         var seen = Set(store.transactions.map { "\($0.merchant.lowercased())|\($0.amount)|\($0.accountName)|\($0.occurredOn)" })
         var added = 0; var skipped = 0
@@ -133,7 +133,7 @@ extension TransactionsView {
             seen.insert(key)
             if await store.addTransaction(merchant: row.merchant, signedAmount: row.amount, category: row.category, account: "Importado", currency: "DOP", date: row.date, tags: []) { added += 1 }
         }
-        importSummary = "Importados: \(added)" + (skipped > 0 ? " · Omitidos: \(skipped)" : "")
+        importSummary = trf("Importados: %lld", added) + (skipped > 0 ? " · " + trf("Omitidos: %lld", skipped) : "")
     }
 }
 
@@ -267,14 +267,14 @@ struct BudgetsView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(tr(category)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(planned - used)).font(.ui(.subheadline, .semibold)).foregroundStyle(planned - used < 0 ? Color(hex: 0xE05260) : theme.ink) }
                                 ProgressView(value: planned > 0 ? min(used / planned, 1) : 0).tint(categoryColor(category))
-                                HStack { Text("Gastado " + moneyText(used)).font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text("Plan " + moneyText(planned)).font(.ui(.caption)).foregroundStyle(theme.muted) }
+                                HStack { Text(trf("Gastado %@", moneyText(used))).font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text(trf("Plan %@", moneyText(planned))).font(.ui(.caption)).foregroundStyle(theme.muted) }
                             }.padding(14)
                         }
-                    }.background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+                    }.glassCard(16)
                     }
                 }.padding(16)
             }
-            .background(theme.paper.ignoresSafeArea())
+            .background(AuroraBackground())
             .navigationTitle("Presupuesto")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Editar") { showBudgetEdit = true } } }
             .sheet(isPresented: $showBudgetEdit) { BudgetEditSheet() }
@@ -283,7 +283,7 @@ struct BudgetsView: View {
     }
     private func summaryCard(title: String, value: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink) }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
     }
 }
 
@@ -311,12 +311,12 @@ struct GoalsView: View {
                             Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
                             if let deadline = goal.deadline, !deadline.isEmpty { Text("Fecha límite: \(deadline)").font(.ui(.caption)).foregroundStyle(theme.muted) }
                             Button("Aportar") { contributing = goal }.font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent)
-                        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line)).contextMenu { Button("Eliminar meta", role: .destructive) { Task { await store.deleteGoal(goal) } } }
+                        }.padding(18).glassCard(16).contextMenu { Button("Eliminar meta", role: .destructive) { Task { await store.deleteGoal(goal) } } }
                     }
                     if store.goals.isEmpty { EmptyState(icon: "target", title: "Sin metas todavía", message: "Crea una meta de ahorro con monto y fecha, y sigue tu avance.", action: "Crear meta") { showAddGoal = true } }
                 }.padding(16)
             }
-            .background(theme.paper.ignoresSafeArea())
+            .background(AuroraBackground())
             .navigationTitle("Plan y metas")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAddGoal = true } label: { Image(systemName: "plus") }.accessibilityLabel("Nueva meta") } }
             .refreshable { await store.load() }
@@ -353,13 +353,14 @@ struct DebtsView: View {
                                 if let due = debt.dueDay { detail(label: "Vence el día", value: "\(due)") }
                                 if let closing = debt.closingDay { detail(label: "Corte", value: "\(closing)") }
                             }
+                            if let info = closingInfo(debt) { Text(info).font(.ui(.caption)).foregroundStyle(theme.muted) }
                             HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.buttonStyle(.borderedProminent).tint(theme.accent); Button("Simular") { simulating = debt }.buttonStyle(.bordered); Button("Editar") { editingDebt = debt }.buttonStyle(.bordered) }
-                        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line)).contextMenu { Button("Eliminar deuda", role: .destructive) { Task { await store.deleteDebt(debt) } } }
+                        }.padding(18).glassCard(16).contextMenu { Button("Eliminar deuda", role: .destructive) { Task { await store.deleteDebt(debt) } } }
                     }
                     if store.debts.isEmpty { EmptyState(icon: "creditcard", title: "Sin deudas", message: "Registra una deuda para ver su plan de pago y cuánto te falta.", action: "Agregar deuda") { showAddDebt = true } }
                 }.padding(16)
             }
-            .background(theme.paper.ignoresSafeArea())
+            .background(AuroraBackground())
             .navigationTitle("Deudas")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAddDebt = true } label: { Image(systemName: "plus") }.accessibilityLabel("Nueva deuda") } }
             .sheet(item: $paying) { debt in PayDebtSheet(debt: debt) }
@@ -426,7 +427,7 @@ struct ReportsView: View {
                     }
                 }.padding(16)
             }
-            .background(theme.paper.ignoresSafeArea())
+            .background(AuroraBackground())
             .navigationTitle("Reportes")
             .refreshable { await store.load() }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
@@ -459,7 +460,7 @@ struct ReportsView: View {
                     }
                 }
             }
-        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+        }.padding(18).glassCard(16)
     }
     private var heatmapSection: some View {
         let calendar = Calendar.current
@@ -490,7 +491,7 @@ struct ReportsView: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.line))
                 }
             }
-        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+        }.padding(18).glassCard(16)
     }
     private var merchantsSection: some View {
         var totals: [String: Double] = [:]
@@ -502,7 +503,7 @@ struct ReportsView: View {
                 HStack { Text(entry.key).foregroundStyle(theme.ink); Spacer(); Text(moneyText(entry.value)).fontWeight(.semibold).foregroundStyle(theme.ink) }
             }
             if top.isEmpty { Text("Sin gastos registrados.").foregroundStyle(theme.muted) }
-        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+        }.padding(18).glassCard(16)
     }
 }
 

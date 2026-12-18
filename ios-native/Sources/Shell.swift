@@ -81,16 +81,10 @@ struct CuadraTabBar: View {
             tab("Cuentas", "building.columns.fill", 7)
             Button(action: onMore) { label("Más", "ellipsis", moreActive, tag: 99) }.buttonStyle(Pressable(scale: 0.9)).accessibilityAddTraits(moreActive ? .isSelected : [])
         }
-        .padding(.horizontal, 6).padding(.top, 6)
-        .background(theme.surface.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) {
-            // Hairline stops short of the raised button so no line cuts through it.
-            HStack(spacing: 0) {
-                Rectangle().fill(theme.line).frame(height: 1)
-                Color.clear.frame(width: 88, height: 1)
-                Rectangle().fill(theme.line).frame(height: 1)
-            }
-        }
+        .padding(.horizontal, 6).padding(.vertical, 4)
+        .glass(Capsule())
+        .shadow(color: .black.opacity(theme.isDark ? 0.4 : 0.12), radius: 18, y: 8)
+        .padding(.horizontal, 14).padding(.bottom, 6).padding(.top, 14)
         .contentShape(Rectangle())
         .simultaneousGesture(TapGesture(count: 2).onEnded { onAdd() })
         .animation(.spring(response: 0.35, dampingFraction: 0.78), value: selection)
@@ -115,11 +109,10 @@ struct CuadraTabBar: View {
         Button(action: onAdd) {
             VStack(spacing: 2) {
                 Image(systemName: "plus").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 56, height: 56).background(theme.accent, in: Circle())
-                    .overlay(Circle().stroke(theme.surface, lineWidth: 6).padding(-3))
-                    .shadow(color: theme.accent.opacity(0.35), radius: 10, x: 0, y: 5)
-                    .offset(y: -18)
-                Text("Agregar").font(.ui(.caption2, .medium)).foregroundStyle(theme.muted).offset(y: -18)
+                    .frame(width: 58, height: 58).glass(Circle(), tint: theme.accent, interactive: true)
+                    .shadow(color: theme.accent.opacity(0.45), radius: 14, x: 0, y: 7)
+                    .offset(y: -20)
+                Text("Agregar").font(.ui(.caption2, .medium)).foregroundStyle(theme.muted).offset(y: -20)
             }
             .frame(maxWidth: .infinity, minHeight: 49, alignment: .bottom)
         }
@@ -167,7 +160,7 @@ struct MoreSheet: View {
                     Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.muted)
                 }
                 .padding(14).frame(maxWidth: .infinity)
-                .background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+                .glassCard(16)
             }.buttonStyle(Pressable(scale: 0.98)).accessibilityLabel("Perfil")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 ForEach(entries) { entry in
@@ -181,7 +174,7 @@ struct MoreSheet: View {
                             Text(LocalizedStringKey(entry.detail)).font(.ui(.caption)).foregroundStyle(theme.muted).multilineTextAlignment(.leading).lineLimit(2)
                         }
                         .padding(14).frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
-                        .background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line)).shadow(color: .black.opacity(0.06), radius: 6, y: 2)
+                        .glassCard(14).shadow(color: .black.opacity(0.06), radius: 6, y: 2)
                     }.buttonStyle(Pressable(scale: 0.97))
                 }
             }
@@ -192,8 +185,8 @@ struct MoreSheet: View {
             }.frame(maxWidth: .infinity)
         }
         .padding(20)
-        .background(theme.paper.ignoresSafeArea())
-        .presentationBackground(theme.paper)
+        .background(AuroraBackground())
+        .presentationBackground { AuroraBackground() }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }

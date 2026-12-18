@@ -46,7 +46,7 @@ struct RootView: View {
         .environment(\.locale, (AppLanguage(rawValue: langRaw) ?? .english).locale)
         .preferredColorScheme(resolved.isDark ? .dark : .light)
         .overlay { if showSplash { SplashView().transition(.opacity) } }
-        .task { try? await Task.sleep(nanoseconds: 1_000_000_000); withAnimation(.easeOut(duration: 0.45)) { showSplash = false } }
+        .task { try? await Task.sleep(nanoseconds: 2_000_000_000); withAnimation(.easeOut(duration: 0.45)) { showSplash = false } }
         .overlay { if lock.locked || (lock.enabled && phase != .active) { LockView { Task { await lock.unlock() } }.environment(\.cuadraTheme, resolved).transition(.opacity) } }
         .onChange(of: phase) { _, newPhase in
             if newPhase == .background { lock.lockIfNeeded(); Task { await store.flushOutbox(); await Diagnostics.shared.flushIfDue() } }
@@ -125,6 +125,7 @@ struct SettingsView: View {
                     }
                 }
                 Section { Button("Cerrar sesión", role: .destructive) { store.signOutAll() } }
+                Section { TechConnectFooter().listRowBackground(Color.clear) }
             }
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.inline)

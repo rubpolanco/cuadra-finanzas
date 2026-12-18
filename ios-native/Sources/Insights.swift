@@ -20,9 +20,9 @@ func payoff(balance: Double, apr: Double, monthly: Double) -> PayoffResult? {
 
 func monthsText(_ months: Int) -> String {
     let years = months / 12, rest = months % 12
-    if years == 0 { return "\(rest) \(rest == 1 ? "mes" : "meses")" }
-    if rest == 0 { return "\(years) \(years == 1 ? "año" : "años")" }
-    return "\(years) a \(rest) m"
+    if years == 0 { return "\(rest) " + tr(rest == 1 ? "mes" : "meses") }
+    if rest == 0 { return "\(years) " + tr(years == 1 ? "año" : "años") }
+    return trf("%lld a %lld m", years, rest)
 }
 
 struct NetWorthCard: View {
@@ -36,7 +36,7 @@ struct NetWorthCard: View {
                 row("Cuentas", store.accountsTotalDOP)
                 row("Deudas", -store.debtsTotalDOP)
             }
-            .padding(18).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+            .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
         }
     }
     private func row(_ title: String, _ value: Double) -> some View {
@@ -83,7 +83,7 @@ struct CashFlowCard: View {
                 .frame(height: 200)
             }
         }
-        .padding(18).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
     }
 }
 

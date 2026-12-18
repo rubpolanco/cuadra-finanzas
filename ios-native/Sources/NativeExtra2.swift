@@ -55,7 +55,7 @@ struct ForecastCard: View {
                     forecastStat(title: "Salidas previstas", value: "−" + moneyText(summary.outflow))
                     forecastStat(title: "Saldo proyectado", value: moneyText(summary.projected))
                 }
-            }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+            }.padding(18).glassCard(16)
         }
     }
     private func forecastStat(title: String, value: String) -> some View {
@@ -88,17 +88,17 @@ struct AccountsView: View {
                 }
                 if store.accounts.contains(where: { !digitalOrigins.contains($0.origin) }) {
                     Section("Bancos y efectivo") {
-                        ForEach(store.accounts.filter { !digitalOrigins.contains($0.origin) }) { account in accountRow(account).listRowBackground(theme.surface) }
+                        ForEach(store.accounts.filter { !digitalOrigins.contains($0.origin) }) { account in accountRow(account).listRowBackground(RowGlass()) }
                     }
                 }
                 if store.accounts.contains(where: { digitalOrigins.contains($0.origin) }) {
                     Section("Digitales e internacionales") {
-                        ForEach(store.accounts.filter { digitalOrigins.contains($0.origin) }) { account in accountRow(account).listRowBackground(theme.surface) }
+                        ForEach(store.accounts.filter { digitalOrigins.contains($0.origin) }) { account in accountRow(account).listRowBackground(RowGlass()) }
                     }
                 }
                 if store.accounts.isEmpty { EmptyState(icon: "building.columns", title: "Sin cuentas todavía", message: "Agrega tus cuentas bancarias, tarjetas y efectivo para ver tu saldo total.", action: "Agregar cuenta") { showAdd = true }.listRowBackground(Color.clear).listRowSeparator(.hidden) }
             }
-            .scrollContentBackground(.hidden).background(theme.paper.ignoresSafeArea())
+            .scrollContentBackground(.hidden).background(AuroraBackground())
             .navigationTitle("Cuentas")
             .toolbar {
                 if !embedded { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
@@ -139,7 +139,7 @@ struct DebtSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var type = "credit_card"
-    @State private var currency = "DOP"
+    @State private var currency = Money.base
     @State private var originalText = ""
     @State private var balanceText = ""
     @State private var aprText = ""
@@ -153,7 +153,7 @@ struct DebtSheet: View {
                 Section(item == nil ? "Nueva deuda" : "Editar deuda") {
                     TextField("Nombre", text: $name)
                     Picker("Tipo", selection: $type) { Text("Tarjeta de crédito").tag("credit_card"); Text("Préstamo personal").tag("personal_loan"); Text("Préstamo vehículo").tag("auto_loan"); Text("Hipoteca").tag("mortgage"); Text("Otro").tag("other") }
-                    Picker("Moneda", selection: $currency) { Text("DOP").tag("DOP"); Text("USD").tag("USD"); Text("EUR").tag("EUR"); Text("GBP").tag("GBP"); Text("CAD").tag("CAD") }
+                    Picker("Moneda", selection: $currency) { ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) } }
                     TextField("Saldo original", text: $originalText).keyboardType(.decimalPad)
                     TextField("Saldo pendiente", text: $balanceText).keyboardType(.decimalPad)
                     TextField("Tasa anual (APR)", text: $aprText).keyboardType(.decimalPad)
@@ -286,4 +286,22 @@ struct BudgetEditSheet: View {
     }
     private func binding(for category: String) -> Binding<String> { Binding(get: { texts[category] ?? "" }, set: { texts[category] = $0 }) }
     private func bindingBool(for category: String) -> Binding<Bool> { Binding(get: { rollovers[category] ?? false }, set: { rollovers[category] = $0 }) }
+}
+
+/// Statement close, first day to buy and days to pay, as on the web.
+func closingInfo(_ debt: Debt) -> String? {
+    guard let closingDay = debt.closingDay else { return nil }
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: Date())
+    func clamp(_ day: Int) -> Int { min(max(day, 1), 28) }
+    let parts = calendar.dateComponents([.year, .month], from: today)
+    guard var closing = calendar.date(from: DateComponents(year: parts.year, month: parts.month, day: clamp(closingDay))) else { return nil }
+    if closing < today, let next = calendar.date(byAdding: .month, value: 1, to: closing) { closing = next }
+    guard let bestStart = calendar.date(byAdding: .day, value: 1, to: closing) else { return nil }
+    let startParts = calendar.dateComponents([.year, .month], from: bestStart)
+    guard var due = calendar.date(from: DateComponents(year: startParts.year, month: startParts.month, day: clamp(debt.dueDay ?? 1))) else { return nil }
+    if due < bestStart, let next = calendar.date(byAdding: .month, value: 1, to: due) { due = next }
+    let grace = calendar.dateComponents([.day], from: bestStart, to: due).day ?? 0
+    let format = { (date: Date) in Spanish.dayMonth.string(from: date).replacingOccurrences(of: ".", with: "") }
+    return trf("Corte %@ · mejor día de compra %@ · %lld días para pagar", format(closing), format(bestStart), grace)
 }

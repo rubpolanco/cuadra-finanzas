@@ -459,3 +459,13 @@
 "Franco suizo" = "Swiss franc";
 "Yen japonés" = "Japanese yen";
 "Yuan chino" = "Chinese yuan";
+"Gastado %@" = "Spent %@";
+"Plan %@" = "Plan %@";
+"Importados: %lld" = "Imported: %lld";
+"Omitidos: %lld" = "Skipped: %lld";
+"mes" = "month";
+"meses" = "months";
+"año" = "year";
+"años" = "years";
+"%lld a %lld m" = "%lld yr %lld mo";
+"Corte %@ · mejor día de compra %@ · %lld días para pagar" = "Closes %@ · best day to buy %@ · %lld days to pay";

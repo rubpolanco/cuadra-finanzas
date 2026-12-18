@@ -150,7 +150,7 @@ struct RecurringView: View {
                     itemsList
                 }.padding(16)
             }
-            .background(theme.paper.ignoresSafeArea())
+            .background(AuroraBackground())
             .navigationTitle("Recurrentes")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAdd = true } label: { Image(systemName: "plus") } } }
             .sheet(isPresented: $showAdd) { RecurringSheet(item: nil) }
@@ -160,7 +160,7 @@ struct RecurringView: View {
     }
     private func summaryCard(title: String, value: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink) }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
     }
     @ViewBuilder private var suggestionsSection: some View {
         let suggestions = detectRecurringSuggestions(transactions: store.transactions, existing: store.recurringItems)
@@ -169,11 +169,11 @@ struct RecurringView: View {
                 Text("Suscripciones detectadas").font(.ui(.headline)).foregroundStyle(theme.ink)
                 ForEach(Array(suggestions.enumerated()), id: \.offset) { _, suggestion in
                     HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) { Text(suggestion.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text("\(suggestion.frequency == "weekly" ? "Semanal" : "Mensual") · \(suggestion.category)").font(.ui(.caption)).foregroundStyle(theme.muted) }
+                        VStack(alignment: .leading, spacing: 2) { Text(suggestion.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text(tr(freqLabel(suggestion.frequency)) + " · " + tr(suggestion.category)).font(.ui(.caption)).foregroundStyle(theme.muted) }
                         Spacer()
                         Text(moneyText(suggestion.amount, currency: suggestion.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
                         Button("Agregar") { Task { _ = await store.saveRecurring(suggestion) } }.buttonStyle(.bordered).tint(theme.accent)
-                    }.padding(14).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
+                    }.padding(14).glassCard(14)
                 }
             }
         }
@@ -187,7 +187,7 @@ struct RecurringView: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
-                            Text(item.category + " · " + freqLabel(item.frequency) + " · " + item.nextOn).font(.ui(.caption)).foregroundStyle(theme.muted)
+                            Text(tr(item.category) + " · " + tr(freqLabel(item.frequency)) + " · " + item.nextOn).font(.ui(.caption)).foregroundStyle(theme.muted)
                         }
                         Spacer()
                         Text((item.type == "income" ? "+" : "−") + moneyText(item.amount, currency: item.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(item.type == "income" ? Color(hex: 0x2F9E6E) : theme.ink)
@@ -201,7 +201,7 @@ struct RecurringView: View {
                     .contextMenu { Button("Editar") { editing = item }; Button(item.active ? "Pausar" : "Reanudar") { Task { await store.toggleRecurringActive(item) } } }
                     Divider().overlay(theme.line)
                 }
-            }.background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+            }.glassCard(16)
         }
     }
 }
@@ -388,7 +388,7 @@ struct SharedView: View {
                     if let message { Text(tr(message)).font(.ui(.footnote)).foregroundStyle(theme.muted) }
                 }.padding(16)
             }
-            .background(theme.paper.ignoresSafeArea())
+            .background(AuroraBackground())
             .navigationTitle("Espacio compartido")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
@@ -399,14 +399,14 @@ struct SharedView: View {
             Text("Un presupuesto para la casa").font(.ui(.headline)).foregroundStyle(theme.ink)
             TextField("Nombre del espacio", text: $spaceName).textFieldStyle(.roundedBorder)
             Button("Crear espacio") { Task { message = await store.createHousehold(name: spaceName) ? "Espacio creado" : "No pudimos crear el espacio." } }.buttonStyle(.borderedProminent).tint(theme.accent).disabled(spaceName.trimmingCharacters(in: .whitespaces).isEmpty)
-        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+        }.padding(18).glassCard(16)
     }
     private var joinForm: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Tengo un código").font(.ui(.headline)).foregroundStyle(theme.ink)
             TextField("Código de invitación", text: $inviteCodeInput).textFieldStyle(.roundedBorder).textInputAutocapitalization(.characters).autocorrectionDisabled()
             Button("Unirse") { Task { message = await store.joinHousehold(code: inviteCodeInput) ? "Te unes al espacio." : "Código no válido." } }.buttonStyle(.bordered).disabled(inviteCodeInput.trimmingCharacters(in: .whitespaces).isEmpty)
-        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+        }.padding(18).glassCard(16)
     }
     private func spaceContent(_ space: Household) -> some View {
         let total = store.sharedExpenses.reduce(0.0) { $0 + $1.amount }
@@ -423,7 +423,7 @@ struct SharedView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) { Text("Mi balance").font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(myBalance)).font(.ui(.headline)).foregroundStyle(myBalance < 0 ? Color(hex: 0xE05260) : theme.ink) }
-            }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+            }.padding(18).glassCard(16)
             HStack(spacing: 12) {
                 statBox(title: "Total compartido", value: total)
                 statBox(title: "Por persona", value: share)
@@ -442,7 +442,7 @@ struct SharedView: View {
                     let formatter = Fmt.day
                     Task { message = await store.addSharedExpense(merchant: merchant, amount: amount, category: category, date: formatter.string(from: expenseDate)) ? "Gasto registrado" : "No pudimos guardar el gasto."; merchant = ""; amountText = "" }
                 }.buttonStyle(.borderedProminent).tint(theme.accent).disabled(merchant.trimmingCharacters(in: .whitespaces).isEmpty)
-            }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+            }.padding(18).glassCard(16)
             VStack(spacing: 0) {
                 ForEach(store.sharedExpenses) { expense in
                     HStack {
@@ -452,12 +452,12 @@ struct SharedView: View {
                     Divider().overlay(theme.line)
                 }
                 if store.sharedExpenses.isEmpty { Text("Sin gastos compartidos todavía.").foregroundStyle(theme.muted).padding(16) }
-            }.background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+            }.glassCard(16)
         }
     }
     private func statBox(title: String, value: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.headline)).foregroundStyle(theme.ink) }
-            .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
+            .padding(14).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
     }
 }
 

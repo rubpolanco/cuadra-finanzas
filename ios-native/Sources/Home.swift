@@ -30,7 +30,7 @@ func friendlyDay(_ iso: String) -> String {
 
 extension View {
     func card(_ theme: CuadraTheme, radius: CGFloat = 16) -> some View {
-        background(theme.surface).clipShape(RoundedRectangle(cornerRadius: radius)).overlay(RoundedRectangle(cornerRadius: radius).stroke(theme.line))
+        glassCard(radius)
     }
 }
 
@@ -115,10 +115,11 @@ struct DashboardView: View {
                     if !store.transactions.isEmpty { recentCard.stagger(6) }
                     NetWorthCard().stagger(7)
                     ForecastCard()
+                    TechConnectFooter()
                 }
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
             }
-            .background(theme.paper.ignoresSafeArea())
+            .background(AuroraBackground())
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await store.load() }
             .onAppear { withAnimation(.easeOut(duration: 1.1)) { animatedAvailable = available } }
@@ -309,7 +310,7 @@ struct DashboardView: View {
                     }.foregroundStyle(theme.ink).frame(width: 46, height: 46).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(event.title).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
-                        Text(event.detail).font(.ui(.caption)).foregroundStyle(theme.muted)
+                        Text(LocalizedStringKey(event.detail)).font(.ui(.caption)).foregroundStyle(theme.muted)
                     }
                     Spacer()
                     Text("−" + moneyText(event.amount, currency: event.currency)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).privacy(privateMode)

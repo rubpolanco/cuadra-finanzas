@@ -115,29 +115,30 @@ struct ProfileView: View {
             List {
                 hero.listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0)).listRowBackground(Color.clear)
                 Section("Perfil") {
-                    TextField("Nombre", text: $name).textContentType(.name).textInputAutocapitalization(.words).listRowBackground(theme.surface)
-                    if !store.isDemo { LabeledContent("Correo", value: store.client.userEmail ?? "").listRowBackground(theme.surface) }
+                    TextField("Nombre", text: $name).textContentType(.name).textInputAutocapitalization(.words).listRowBackground(RowGlass())
+                    if !store.isDemo { LabeledContent("Correo", value: store.client.userEmail ?? "").listRowBackground(RowGlass()) }
                     if nameChanged {
                         Button("Guardar nombre") {
                             Task { savedNote = await store.updateName(name) ? "Nombre guardado" : "No pudimos guardar el nombre." }
-                        }.listRowBackground(theme.surface)
+                        }.listRowBackground(RowGlass())
                     }
-                    if let savedNote { Text(LocalizedStringKey(savedNote)).font(.ui(.footnote)).foregroundStyle(theme.muted).listRowBackground(theme.surface) }
+                    if let savedNote { Text(LocalizedStringKey(savedNote)).font(.ui(.footnote)).foregroundStyle(theme.muted).listRowBackground(RowGlass()) }
                 }
                 Section("Finanzas") {
                     NavigationLink { CurrencySettingsView() } label: {
                         LabeledContent("Moneda y tasas", value: "\(base) · \(Money.symbol)")
-                    }.listRowBackground(theme.surface)
+                    }.listRowBackground(RowGlass())
                 }
                 Section("Cuenta") {
-                    if !store.isDemo { Button("Cambiar contraseña") { showPassword = true }.listRowBackground(theme.surface) }
-                    Button("Ajustes de la app") { showSettings = true }.listRowBackground(theme.surface)
+                    if !store.isDemo { Button("Cambiar contraseña") { showPassword = true }.listRowBackground(RowGlass()) }
+                    Button("Ajustes de la app") { showSettings = true }.listRowBackground(RowGlass())
                 }
                 Section {
-                    Button(LocalizedStringKey(store.isDemo ? "Salir de la demostración" : "Cerrar sesión"), role: .destructive) { confirmSignOut = true }.listRowBackground(theme.surface)
+                    Button(LocalizedStringKey(store.isDemo ? "Salir de la demostración" : "Cerrar sesión"), role: .destructive) { confirmSignOut = true }.listRowBackground(RowGlass())
                 }
+                Section { TechConnectFooter().listRowBackground(Color.clear) }
             }
-            .scrollContentBackground(.hidden).background(theme.paper.ignoresSafeArea())
+            .scrollContentBackground(.hidden).background(AuroraBackground())
             .navigationTitle("Perfil").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
             .onAppear { name = store.client.fullName ?? "" }
@@ -235,7 +236,7 @@ struct CurrencySettingsView: View {
                     Store.setBase(code); base = code; load(); store.objectWillChange.send()
                 })) {
                     ForEach(Store.currencyCodes, id: \.self) { code in Text("\(code) · \(CurrencyInfo.name(code))").tag(code) }
-                }.listRowBackground(theme.surface)
+                }.listRowBackground(RowGlass())
             } header: { Text("Moneda principal") } footer: { Text("Totales, presupuestos y metas se muestran en esta moneda.") }
             Section {
                 ForEach(others, id: \.self) { code in
@@ -249,7 +250,7 @@ struct CurrencySettingsView: View {
                         TextField("0", text: binding(code)).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 76)
                             .padding(.vertical, 6).padding(.horizontal, 8).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 8))
                         Text(Money.symbol).font(.ui(.footnote)).foregroundStyle(theme.muted)
-                    }.listRowBackground(theme.surface)
+                    }.listRowBackground(RowGlass())
                 }
                 .onDelete { offsets in
                     for index in offsets {
@@ -258,10 +259,10 @@ struct CurrencySettingsView: View {
                     }
                     load()
                 }
-                Button { showAdd = true } label: { Label("Agregar moneda", systemImage: "plus.circle.fill") }.listRowBackground(theme.surface)
+                Button { showAdd = true } label: { Label("Agregar moneda", systemImage: "plus.circle.fill") }.listRowBackground(RowGlass())
             } header: { Text("Tasas de cambio") } footer: { Text("Escribe cuánto vale 1 unidad de cada moneda. Las tasas son manuales.") }
         }
-        .scrollContentBackground(.hidden).background(theme.paper.ignoresSafeArea())
+        .scrollContentBackground(.hidden).background(AuroraBackground())
         .navigationTitle("Moneda y tasas").navigationBarTitleDisplayMode(.inline)
         .onAppear { load() }
         .sheet(isPresented: $showAdd, onDismiss: { load() }) { AddCurrencySheet() }
@@ -322,8 +323,8 @@ struct NamePromptSheet: View {
             Button("Ahora no") { prompted = true; dismiss() }.font(.ui(.subheadline, .semibold)).foregroundStyle(theme.muted)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 24).background(theme.paper.ignoresSafeArea())
-        .presentationDetents([.medium]).presentationBackground(theme.paper)
+        .padding(.horizontal, 24).background(AuroraBackground())
+        .presentationDetents([.medium]).presentationBackground { AuroraBackground() }
         .onDisappear { prompted = true }
     }
 }
