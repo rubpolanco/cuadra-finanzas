@@ -359,3 +359,30 @@ struct AggregateTests {
         #expect(Int(19.99 * 100) == 1998)
     }
 }
+
+struct PrivacyManifestTests {
+    private func manifest() throws -> [String: Any] {
+        let url = try #require(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        return try #require(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
+    }
+
+    @Test func declaresNoTrackingAndUserDefaultsReason() throws {
+        let plist = try manifest()
+        #expect(plist["NSPrivacyTracking"] as? Bool == false)
+        let apis = try #require(plist["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+        #expect(apis.count == 1)
+        #expect(apis[0]["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategoryUserDefaults")
+        #expect(apis[0]["NSPrivacyAccessedAPITypeReasons"] as? [String] == ["CA92.1"])
+    }
+
+    @Test func collectedDataIsNeverUsedForTracking() throws {
+        let types = try #require(try manifest()["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
+        #expect(!types.isEmpty)
+        #expect(types.allSatisfy { $0["NSPrivacyCollectedDataTypeTracking"] as? Bool == false })
+    }
+
+    @Test func appRunsOnIPhoneOnly() {
+        let families = Bundle.main.infoDictionary?["UIDeviceFamily"] as? [Int]
+        #expect(families == [1])
+    }
+}
