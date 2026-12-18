@@ -54,7 +54,6 @@ final class Diagnostics: NSObject, MXMetricManagerSubscriber {
     func didReceive(_ payloads: [MXMetricPayload]) {
         for payload in payloads {
             var props: [String: String] = [:]
-            if let launch = payload.applicationLaunchMetrics { props["resume_ms"] = String(Int(launch.histogrammedResumeTime.bucketEnumerator.allObjects.count)) }
             if let memory = payload.memoryMetrics { props["peak_mb"] = String(Int(memory.peakMemoryUsage.converted(to: .megabytes).value)) }
             if let exits = payload.applicationExitMetrics { props["bg_abnormal"] = String(exits.backgroundExitData.cumulativeAbnormalExitCount) }
             record("metrics", props)
