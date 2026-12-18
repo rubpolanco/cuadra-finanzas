@@ -31,8 +31,28 @@ enum Keychain {
     }
 }
 
+/// The server calls the Store depends on. SupabaseClient is the real one.
 @MainActor
-final class SupabaseClient {
+protocol RemoteSource {
+    var isSignedIn: Bool { get }
+    func fetchUserEmail() async
+    func send(_ op: PendingOp) async -> SupabaseClient.SendOutcome
+    func fetchTransactions() async throws -> [Tx]
+    func fetchAccounts() async throws -> [Account]
+    func fetchDebts() async throws -> [Debt]
+    func fetchGoals() async throws -> [Goal]
+    func fetchBudgets(month: String) async throws -> [BudgetRow]
+    func fetchTransfers() async throws -> [Transfer]
+    func fetchDebtPayments() async throws -> [DebtPayment]
+    func fetchRecurring() async throws -> [RecurringItem]
+    func fetchRules() async throws -> [TxRule]
+    func fetchHouseholds() async throws -> [Household]
+    func fetchMembers(householdId: String) async throws -> [HouseholdMember]
+    func fetchSharedExpenses(householdId: String) async throws -> [SharedExpense]
+}
+
+@MainActor
+final class SupabaseClient: RemoteSource {
     nonisolated static let baseURL = "https://ukcxorhnarortizfqvcj.supabase.co"
     nonisolated static let publishableKey = "sb_publishable_bKJ6u-eh1m16Y7-KIGKkJA_U1c8KWaw"
     @Published var accessToken: String? {
@@ -316,6 +336,7 @@ final class Store: ObservableObject {
         guard !isDemo, let uid = client.userId else { return }
         let body = payload.flatMap { try? JSONSerialization.data(withJSONObject: $0) }
         outbox.append(PendingOp(id: UUID().uuidString, method: method, path: path, body: body, upsert: upsert))
+        localEdits += 1
         storageFailed = !Persistence.saveOutbox(outbox, uid: uid); pendingCount = outbox.count
         scheduleFlush()
     }
@@ -349,7 +370,7 @@ final class Store: ObservableObject {
         flushTask?.cancel()
         queueLoop: while !outbox.isEmpty {
             let batch = nextBatch()
-            switch await client.send(batch.op) {
+            switch await remote.send(batch.op) {
             case .done, .drop: outbox.removeFirst(min(batch.count, outbox.count))
             case .retry: break queueLoop
             }
@@ -384,6 +405,9 @@ final class Store: ObservableObject {
         Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments), uid: uid)
     }
     let client = SupabaseClient()
+    /// Where data comes from; tests replace it with a fake.
+    lazy var remote: any RemoteSource = client
+    private var localEdits = 0
     static var rates: [String: Double] = {
         if let data = UserDefaults.standard.data(forKey: "cuadra.rates"), let decoded = try? JSONDecoder().decode([String: Double].self, from: data), !decoded.isEmpty { return decoded }
         return ["DOP": 1, "USD": 60.5, "EUR": 64.2, "GBP": 77.1, "CAD": 43.1]
@@ -413,34 +437,45 @@ final class Store: ObservableObject {
             }
             return
         }
-        guard client.isSignedIn else { return }
+        guard remote.isSignedIn else { return }
         await flushOutbox()
         if !outbox.isEmpty { syncFailed = true; return }
-        await client.fetchUserEmail()
-        async let tx = client.fetchTransactions()
-        async let acc = client.fetchAccounts()
-        async let dbt = client.fetchDebts()
-        async let gls = client.fetchGoals()
-        let monthFormatter = Fmt.month
-        async let bdg = client.fetchBudgets(month: monthFormatter.string(from: Date()))
+        await remote.fetchUserEmail()
+        let editsAtStart = localEdits
+        async let tx = remote.fetchTransactions()
+        async let acc = remote.fetchAccounts()
+        async let dbt = remote.fetchDebts()
+        async let gls = remote.fetchGoals()
+        async let bdg = remote.fetchBudgets(month: Fmt.month.string(from: Date()))
+        async let trf = remote.fetchTransfers()
+        async let pay = remote.fetchDebtPayments()
+        async let rec = remote.fetchRecurring()
+        async let rls = remote.fetchRules()
+        async let hsh = remote.fetchHouseholds()
+        let txResult = try? await tx, accResult = try? await acc, dbtResult = try? await dbt, glsResult = try? await gls
+        let bdgResult = try? await bdg, trfResult = try? await trf, payResult = try? await pay
+        let recResult = try? await rec, rlsResult = try? await rls, hshResult = try? await hsh
+        var members: [HouseholdMember] = [], shared: [SharedExpense] = []
+        if let first = hshResult?.first {
+            members = (try? await remote.fetchMembers(householdId: first.id ?? "")) ?? []
+            shared = (try? await remote.fetchSharedExpenses(householdId: first.id ?? "")) ?? []
+        }
+        // A change made while the download was in flight is newer than what the server sent. Keep it
+        // (it is still queued for upload) and let the next sync reconcile, instead of overwriting it.
+        guard localEdits == editsAtStart else { return }
         var failed = false
         func keep<T>(_ value: T?, _ old: T) -> T { if value == nil { failed = true }; return value ?? old }
-        transactions = keep(try? await tx, transactions)
-        accounts = keep(try? await acc, accounts)
-        debts = keep(try? await dbt, debts)
-        goals = keep(try? await gls, goals)
-        budgets = keep(try? await bdg, budgets)
-        async let trf = client.fetchTransfers()
-        async let pay = client.fetchDebtPayments()
-        async let rec = client.fetchRecurring()
-        async let rls = client.fetchRules()
-        async let hsh = client.fetchHouseholds()
-        transfers = keep(try? await trf, transfers)
-        debtPayments = keep(try? await pay, debtPayments)
-        recurringItems = keep(try? await rec, recurringItems)
-        rules = keep(try? await rls, rules)
-        households = keep(try? await hsh, households)
-        if let first = households.first { activeHouseholdId = first.id; householdMembers = (try? await client.fetchMembers(householdId: first.id ?? "")) ?? []; sharedExpenses = (try? await client.fetchSharedExpenses(householdId: first.id ?? "")) ?? [] }
+        transactions = keep(txResult, transactions)
+        accounts = keep(accResult, accounts)
+        debts = keep(dbtResult, debts)
+        goals = keep(glsResult, goals)
+        budgets = keep(bdgResult, budgets)
+        transfers = keep(trfResult, transfers)
+        debtPayments = keep(payResult, debtPayments)
+        recurringItems = keep(recResult, recurringItems)
+        rules = keep(rlsResult, rules)
+        households = keep(hshResult, households)
+        if let first = households.first { activeHouseholdId = first.id; householdMembers = members; sharedExpenses = shared }
         syncFailed = failed
         if !failed { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "cuadra.lastSync") }
         await Reminders.reschedule(recurring: recurringItems, debts: debts)

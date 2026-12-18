@@ -415,3 +415,71 @@ struct PrivacyManifestTests {
         #expect(families == [1])
     }
 }
+
+@MainActor
+final class FakeRemote: RemoteSource {
+    var isSignedIn = true
+    var transactionsResult: [Tx] = []
+    var goalsResult: [Goal] = []
+    var accountsFail = false
+    /// Runs while the transactions download is still in flight.
+    var duringDownload: (() async -> Void)?
+    struct Failure: Error {}
+    func fetchUserEmail() async {}
+    func send(_ op: PendingOp) async -> SupabaseClient.SendOutcome { .done }
+    func fetchTransactions() async throws -> [Tx] { await duringDownload?(); return transactionsResult }
+    func fetchAccounts() async throws -> [Account] { if accountsFail { throw Failure() }; return [] }
+    func fetchDebts() async throws -> [Debt] { [] }
+    func fetchGoals() async throws -> [Goal] { goalsResult }
+    func fetchBudgets(month: String) async throws -> [BudgetRow] { [] }
+    func fetchTransfers() async throws -> [Transfer] { [] }
+    func fetchDebtPayments() async throws -> [DebtPayment] { [] }
+    func fetchRecurring() async throws -> [RecurringItem] { [] }
+    func fetchRules() async throws -> [TxRule] { [] }
+    func fetchHouseholds() async throws -> [Household] { [] }
+    func fetchMembers(householdId: String) async throws -> [HouseholdMember] { [] }
+    func fetchSharedExpenses(householdId: String) async throws -> [SharedExpense] { [] }
+}
+
+@Suite(.serialized) @MainActor
+struct SyncTests {
+    private func makeStore(_ remote: FakeRemote, uid: String) -> Store {
+        let store = Store()
+        store.client.userId = uid
+        store.client.accessToken = "unit-test-token"
+        store.signedIn = true
+        store.remote = remote
+        return store
+    }
+
+    @Test func downloadReplacesLocalData() async {
+        let remote = FakeRemote()
+        remote.transactionsResult = [Tx(id: "s", merchant: "Server", category: "C", accountName: "A", amountCents: -500, currency: "DOP", occurredOn: "2026-01-01", reviewed: true, tags: nil)]
+        let store = makeStore(remote, uid: "unit-test-sync-1")
+        defer { store.signOutAll() }
+        await store.load()
+        #expect(store.transactions.map(\.merchant) == ["Server"])
+        #expect(!store.syncFailed)
+    }
+
+    @Test func editMadeDuringDownloadIsNotOverwritten() async {
+        let remote = FakeRemote()
+        let store = makeStore(remote, uid: "unit-test-sync-2")
+        defer { store.signOutAll() }
+        remote.duringDownload = { await store.addGoal(name: "Typed while syncing", target: 10, current: 0) }
+        await store.load()
+        #expect(store.goals.map(\.name) == ["Typed while syncing"])
+        #expect(store.pendingCount == 1)
+    }
+
+    @Test func failedFetchKeepsLocalDataAndFlagsTheSync() async {
+        let remote = FakeRemote()
+        remote.accountsFail = true
+        let store = makeStore(remote, uid: "unit-test-sync-3")
+        defer { store.signOutAll() }
+        store.accounts = [Account(id: "a", name: "N", institution: "I", accountType: "checking", currency: "DOP", balanceCents: 100, lastFour: nil, origin: "manual")]
+        await store.load()
+        #expect(store.accounts.count == 1)
+        #expect(store.syncFailed)
+    }
+}
