@@ -516,16 +516,16 @@ struct SyncTests {
         #expect(store.transactions.count == 1)
     }
 
-    @Test func queuedTransactionCarriesAUniqueFingerprint() async throws {
+    @Test func queuedTransactionCarriesAUniqueFingerprint() async {
         let uid = "unit-test-sync-5"
         let store = makeStore(FakeRemote(), uid: uid)
         defer { store.signOutAll() }
         await store.addTransaction(merchant: "Same", signedAmount: 50, category: "Ingresos", account: "Cuenta", currency: "DOP", date: "2026-01-02", tags: [])
         await store.addTransaction(merchant: "Same", signedAmount: 50, category: "Ingresos", account: "Cuenta", currency: "DOP", date: "2026-01-02", tags: [])
-        let bodies = try Persistence.loadOutbox(uid: uid).map { op -> [String: Any] in
-            try #require(JSONSerialization.jsonObject(with: try #require(op.body)) as? [String: Any])
+        let fingerprints: [String] = Persistence.loadOutbox(uid: uid).compactMap { op in
+            guard let body = op.body, let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else { return nil }
+            return json["fingerprint"] as? String
         }
-        let fingerprints = bodies.compactMap { $0["fingerprint"] as? String }
         #expect(fingerprints.count == 2)
         #expect(Set(fingerprints).count == 2)
         #expect(fingerprints.allSatisfy { $0.hasPrefix("native|") && $0.count <= 300 })
