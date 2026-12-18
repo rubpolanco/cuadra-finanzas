@@ -424,6 +424,27 @@ test('native iOS scaffold: capacitor project, icons, splash, and CI builds an IP
   assert.equal(iconBytes[0], 0x89);
 });
 
+test('native bridge wires splash, status bar, haptics, resume sync, reminders, and share', async () => {
+  const [bridge, app, features, html, worker] = await Promise.all([
+    readFile(new URL('native-bridge.js', root), 'utf8'),
+    readApp(),
+    readFeatures(),
+    readFile(new URL('index.html', root), 'utf8'),
+    readFile(new URL('service-worker.js', root), 'utf8'),
+  ]);
+  assert.match(bridge, /isNativePlatform/);
+  assert.match(bridge, /SplashScreen/);
+  assert.match(bridge, /cuadra:resume/);
+  assert.match(bridge, /scheduleReminders/);
+  assert.match(bridge, /shareFile/);
+  assert.match(app, /cuadraNative\?\.syncStatusBar/);
+  assert.match(app, /cuadraNative\?\.haptic/);
+  assert.match(features, /enable-reminders/);
+  assert.match(features, /cuadra:resume/);
+  assert.match(html, /native-bridge\.js/);
+  assert.match(worker, /native-bridge\.js/);
+});
+
 test('transfers and recurring items are private and functional', async () => {
   const [sql, cloud, features] = await Promise.all([
     readFile(new URL('supabase/migrations/202612170002_transfers_recurring.sql', root), 'utf8'),
