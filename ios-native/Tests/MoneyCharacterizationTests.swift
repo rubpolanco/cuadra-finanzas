@@ -138,29 +138,67 @@ struct ImportCharacterizationTests {
 }
 
 @Suite(.serialized)
-struct PersistenceCharacterizationTests {
-    @Test func snapshotWithoutPaymentsStillDecodes() throws {
+struct PersistenceTests {
+    private func removeLeftovers(_ uid: String) {
+        Persistence.clear(uid: uid)
+        guard let dir = Persistence.fileURL("x")?.deletingLastPathComponent(),
+              let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return }
+        for name in names where name.contains(uid) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
+    }
+    private func sample(_ cents: Int = -999) -> Snapshot {
+        let item = Tx(id: "a", merchant: "M", category: "C", accountName: "A", amountCents: cents, currency: "DOP", occurredOn: "2026-01-01", reviewed: false, tags: ["x"])
+        return Snapshot(transactions: [item], accounts: [], debts: [], goals: [], budgets: [], transfers: [], recurring: [], rules: [], payments: nil)
+    }
+
+    @Test func snapshotWithoutVersionOrPaymentsStillDecodes() throws {
         let legacy = #"{"transactions":[],"accounts":[],"debts":[],"goals":[],"budgets":[],"transfers":[],"recurring":[],"rules":[]}"#
         let snapshot = try JSONDecoder().decode(Snapshot.self, from: Data(legacy.utf8))
         #expect(snapshot.payments == nil)
+        #expect(snapshot.version == nil)
     }
 
-    @Test func snapshotRoundTripKeepsAmounts() throws {
-        let item = Tx(id: "a", merchant: "M", category: "C", accountName: "A", amountCents: -999, currency: "DOP", occurredOn: "2026-01-01", reviewed: false, tags: ["x"])
-        let snapshot = Snapshot(transactions: [item], accounts: [], debts: [], goals: [], budgets: [], transfers: [], recurring: [], rules: [], payments: nil)
-        let back = try JSONDecoder().decode(Snapshot.self, from: JSONEncoder().encode(snapshot))
-        #expect(back.transactions == [item])
+    @Test func savedSnapshotIsStampedAndKeepsAmounts() throws {
+        let uid = "unit-test-snapshot"
+        defer { removeLeftovers(uid) }
+        try Persistence.saveNow(sample(), uid: uid)
+        let loaded = try #require(Persistence.load(uid: uid))
+        #expect(loaded.version == Persistence.snapshotVersion)
+        #expect(loaded.transactions == sample().transactions)
+    }
+
+    @Test func unreadableSnapshotIsMovedAsideNotOverwritten() throws {
+        let uid = "unit-test-corrupt"
+        defer { removeLeftovers(uid) }
+        let url = try #require(Persistence.fileURL("snapshot-\(uid)"))
+        try Data("{not json".utf8).write(to: url)
+        #expect(Persistence.load(uid: uid) == nil)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        let dir = url.deletingLastPathComponent()
+        let kept = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.contains(uid) && $0.contains("unreadable") }
+        #expect(kept.count == 1)
+        let preserved = try Data(contentsOf: dir.appendingPathComponent(kept[0]))
+        #expect(String(decoding: preserved, as: UTF8.self) == "{not json")
     }
 
     @Test func outboxSurvivesWriteAndReload() {
         let uid = "unit-test-outbox"
-        defer { Persistence.clear(uid: uid) }
+        defer { removeLeftovers(uid) }
         let op = PendingOp(id: "1", method: "POST", path: "/rest/v1/x", body: Data([1, 2, 3]), upsert: true)
-        Persistence.saveOutbox([op], uid: uid)
+        #expect(Persistence.saveOutbox([op], uid: uid))
         let loaded = Persistence.loadOutbox(uid: uid)
         #expect(loaded.count == 1)
         #expect(loaded.first?.body == Data([1, 2, 3]))
-        Persistence.saveOutbox([], uid: uid)
+        #expect(Persistence.saveOutbox([], uid: uid))
         #expect(Persistence.loadOutbox(uid: uid).isEmpty)
+    }
+
+    @Test func unreadableOutboxIsPreserved() throws {
+        let uid = "unit-test-outbox-corrupt"
+        defer { removeLeftovers(uid) }
+        let url = try #require(Persistence.fileURL("outbox-\(uid)"))
+        try Data("garbage".utf8).write(to: url)
+        #expect(Persistence.loadOutbox(uid: uid).isEmpty)
+        let dir = url.deletingLastPathComponent()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).contains { $0.contains(uid) && $0.contains("unreadable") })
     }
 }

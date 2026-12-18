@@ -11,6 +11,8 @@ struct Snapshot: Codable {
     var recurring: [RecurringItem]
     var rules: [TxRule]
     var payments: [DebtPayment]?
+    /// nil means a file written before versioning existed (treated as version 1).
+    var version: Int? = nil
 }
 
 /// A write that has been applied locally and still has to reach Supabase.
@@ -23,32 +25,58 @@ struct PendingOp: Codable {
 }
 
 enum Persistence {
-    static func saveOutbox(_ ops: [PendingOp], uid: String) {
-        guard let url = url("outbox-\(uid)") else { return }
-        if ops.isEmpty { try? FileManager.default.removeItem(at: url); return }
-        if let data = try? JSONEncoder().encode(ops) { try? data.write(to: url, options: [.atomic, .completeFileProtection]) }
+    static let snapshotVersion = 1
+
+    /// Writes the outbox. Returns false when the file could not be written, so callers can tell pending writes are not durable.
+    @discardableResult
+    static func saveOutbox(_ ops: [PendingOp], uid: String) -> Bool {
+        guard let url = fileURL("outbox-\(uid)") else { return false }
+        if ops.isEmpty { try? FileManager.default.removeItem(at: url); return true }
+        do {
+            try JSONEncoder().encode(ops).write(to: url, options: [.atomic, .completeFileProtection])
+            return true
+        } catch {
+            Diagnostics.shared.record("persist_failed", ["file": "outbox", "error": String(describing: type(of: error))])
+            return false
+        }
     }
     static func loadOutbox(uid: String) -> [PendingOp] {
-        guard let url = url("outbox-\(uid)"), let data = try? Data(contentsOf: url) else { return [] }
-        return (try? JSONDecoder().decode([PendingOp].self, from: data)) ?? []
+        load([PendingOp].self, name: "outbox-\(uid)") ?? []
     }
-    private static func url(_ name: String) -> URL? {
+    static func fileURL(_ name: String) -> URL? {
         guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("\(name).json")
     }
+
+    /// Synchronous write, used by the background save and by tests.
+    static func saveNow(_ snapshot: Snapshot, uid: String) throws {
+        guard let url = fileURL("snapshot-\(uid)") else { throw CocoaError(.fileNoSuchFile) }
+        var stamped = snapshot
+        stamped.version = snapshotVersion
+        try JSONEncoder().encode(stamped).write(to: url, options: [.atomic, .completeFileProtection])
+    }
     static func save(_ snapshot: Snapshot, uid: String) {
-        guard let url = url("snapshot-\(uid)") else { return }
         Task.detached(priority: .utility) {
-            guard let data = try? JSONEncoder().encode(snapshot) else { return }
-            try? data.write(to: url, options: [.atomic, .completeFileProtection])
+            do { try saveNow(snapshot, uid: uid) }
+            catch { Diagnostics.shared.record("persist_failed", ["file": "snapshot", "error": String(describing: type(of: error))]) }
         }
     }
     static func load(uid: String) -> Snapshot? {
-        guard let url = url("snapshot-\(uid)"), let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(Snapshot.self, from: data)
+        load(Snapshot.self, name: "snapshot-\(uid)")
+    }
+
+    /// A file that exists but cannot be decoded is moved aside, never overwritten, so it can still be recovered.
+    private static func load<T: Decodable>(_ type: T.Type, name: String) -> T? {
+        guard let url = fileURL(name), let data = try? Data(contentsOf: url) else { return nil }
+        if let value = try? JSONDecoder().decode(T.self, from: data) { return value }
+        let stamp = Int(Date().timeIntervalSince1970)
+        let aside = url.deletingLastPathComponent().appendingPathComponent("\(name).unreadable-\(stamp).json")
+        try? FileManager.default.moveItem(at: url, to: aside)
+        Diagnostics.shared.record("persist_unreadable", ["file": name.hasPrefix("outbox") ? "outbox" : "snapshot"])
+        return nil
     }
     static func clear(uid: String) {
-        for name in ["snapshot-\(uid)", "outbox-\(uid)"] { if let url = url(name) { try? FileManager.default.removeItem(at: url) } }
+        for name in ["snapshot-\(uid)", "outbox-\(uid)"] { if let url = fileURL(name) { try? FileManager.default.removeItem(at: url) } }
     }
 }
