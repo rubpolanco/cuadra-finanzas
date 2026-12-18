@@ -1,0 +1,158 @@
+import Testing
+import Foundation
+@testable import Cuadra
+
+/// Characterization tests: they pin what the app does today, with synthetic data only.
+/// A test marked KNOWN DEFECT documents behavior that looks wrong; changing it needs an explicit decision.
+
+@Suite(.serialized) @MainActor
+struct MoneyCharacterizationTests {
+    private func tx(_ cents: Int, currency: String = "DOP", on day: String = "2026-01-05") -> Tx {
+        Tx(id: "t", merchant: "Synthetic", category: "Hogar", accountName: "Test", amountCents: cents, currency: currency, occurredOn: day, reviewed: true, tags: nil)
+    }
+
+    @Test func amountIsCentsDividedByOneHundred() {
+        #expect(tx(-284000).amount == -2840.0)
+        #expect(tx(1).amount == 0.01)
+    }
+
+    @Test func decodesServerJSONWithSnakeCaseKeys() throws {
+        let json = #"{"id":"x","merchant":"M","category":"C","account_name":"A","amount_cents":12345,"currency":"USD","occurred_on":"2026-02-03","reviewed":false}"#
+        let decoded = try JSONDecoder().decode(Tx.self, from: Data(json.utf8))
+        #expect(decoded.amountCents == 12345)
+        #expect(decoded.accountName == "A")
+        #expect(decoded.tags == nil)
+    }
+
+    @Test func integerCentsSumIsExactButDoubleSumIsOnlyClose() {
+        let items = Array(repeating: tx(10), count: 10)
+        #expect(items.reduce(0) { $0 + $1.amountCents } == 100)
+        let doubleSum = items.reduce(0.0) { $0 + $1.amount }
+        #expect(abs(doubleSum - 1.0) < 1e-9)
+    }
+
+    @Test func moneyTextRoundsToWholeUnitsAndDropsCents() {
+        // KNOWN DEFECT: cents are never shown, 1234.56 displays as 1235.
+        let digits = moneyText(1234.56, currency: "DOP").filter(\.isNumber)
+        #expect(digits == "1235")
+    }
+
+    @Test func convertedUsesRateTableAndFallsBackToOne() {
+        let saved = Store.rates
+        defer { Store.rates = saved }
+        Store.rates = ["DOP": 1, "USD": 60.5]
+        let store = Store()
+        #expect(store.converted(100, from: "USD") == 6050)
+        #expect(store.converted(100, from: "DOP") == 100)
+        // KNOWN RISK: an unknown currency is silently treated as the base currency.
+        #expect(store.converted(100, from: "XXX") == 100)
+    }
+}
+
+struct DateRuleCharacterizationTests {
+    @Test func monthlyAdvanceClampsToMonthEnd() {
+        #expect(advanceDateString("2026-01-31", frequency: "monthly") == "2026-02-28")
+    }
+
+    @Test func monthlyAdvanceDriftsAfterClamping() {
+        // KNOWN DEFECT: a bill on the 31st becomes the 28th for every later month.
+        let first = advanceDateString("2026-01-31", frequency: "monthly")
+        #expect(advanceDateString(first, frequency: "monthly") == "2026-03-28")
+    }
+
+    @Test func weeklyAndYearlyAdvance() {
+        #expect(advanceDateString("2026-12-28", frequency: "weekly") == "2027-01-04")
+        #expect(advanceDateString("2024-02-29", frequency: "yearly") == "2025-02-28")
+    }
+
+    @Test func invalidDateIsReturnedUnchanged() {
+        #expect(advanceDateString("not-a-date", frequency: "monthly") == "not-a-date")
+    }
+
+    @Test func dueDayIsCappedAtTwentyEight() {
+        let date = nextDueDate(dueDay: 31)
+        #expect(date.map { Calendar.current.component(.day, from: $0) } == 28)
+        #expect(nextDueDate(dueDay: nil) == nil)
+    }
+
+    @Test func reportPeriodCutoffs() {
+        #expect(ReportPeriod.all.cutoff == "0000-00-00")
+        #expect(ReportPeriod.month.cutoff.hasSuffix("-01"))
+        #expect(ReportPeriod.year.cutoff.hasSuffix("-01-01"))
+        #expect(ReportPeriod.quarter.cutoff < ReportPeriod.month.cutoff)
+    }
+}
+
+struct ImportCharacterizationTests {
+    @Test func csvHandlesQuotedCommasAndEscapedQuotes() {
+        let rows = parseCsvText("a,b\n1,\"x,y\"\n2,\"say \"\"hi\"\"\"")
+        #expect(rows == [["a", "b"], ["1", "x,y"], ["2", "say \"hi\""]])
+    }
+
+    @Test func amountParsing() {
+        #expect(parseImportAmount("RD$1,234.50") == 1234.5)
+        #expect(parseImportAmount("(500.00)") == -500)
+        #expect(parseImportAmount("12") == 12)
+    }
+
+    @Test func ambiguousAmountFormatsAreMisread() {
+        // KNOWN DEFECT: thousands separators without decimals read as decimals.
+        #expect(parseImportAmount("1,234") == 1.234)
+        // KNOWN DEFECT: European format 1.234,56 is not recognised.
+        #expect(parseImportAmount("1.234,56") != 1234.56)
+    }
+
+    @Test func dateParsing() {
+        #expect(parseImportDate("2026-03-04T10:00:00") == "2026-03-04")
+        #expect(parseImportDate("25/12/2026") == "2026-12-25")
+        #expect(parseImportDate("garbage") == "")
+    }
+
+    @Test func slashDatesAreReadMonthFirst() {
+        // KNOWN DEFECT for Dominican users: 05/12/2026 is read as May 12, not 5 December.
+        #expect(parseImportDate("05/12/2026") == "2026-05-12")
+    }
+
+    @Test func normalizesBankCsv() {
+        let rows = parseCsvText("Fecha,Descripción,Monto\n2026-01-05,Super,\"-1,200.50\"")
+        let imported = normalizeImportedCsv(rows)
+        #expect(imported.count == 1)
+        #expect(imported[0].merchant == "Super")
+        #expect(imported[0].amount == -1200.5)
+        #expect(imported[0].category == "Sin categoría")
+        #expect(imported[0].date == "2026-01-05")
+    }
+
+    @Test func skipsZeroAndEmptyRows() {
+        let rows = parseCsvText("date,description,amount\n2026-01-05,,10\n2026-01-06,Zero,0")
+        #expect(normalizeImportedCsv(rows).isEmpty)
+    }
+}
+
+@Suite(.serialized)
+struct PersistenceCharacterizationTests {
+    @Test func snapshotWithoutPaymentsStillDecodes() throws {
+        let legacy = #"{"transactions":[],"accounts":[],"debts":[],"goals":[],"budgets":[],"transfers":[],"recurring":[],"rules":[]}"#
+        let snapshot = try JSONDecoder().decode(Snapshot.self, from: Data(legacy.utf8))
+        #expect(snapshot.payments == nil)
+    }
+
+    @Test func snapshotRoundTripKeepsAmounts() throws {
+        let item = Tx(id: "a", merchant: "M", category: "C", accountName: "A", amountCents: -999, currency: "DOP", occurredOn: "2026-01-01", reviewed: false, tags: ["x"])
+        let snapshot = Snapshot(transactions: [item], accounts: [], debts: [], goals: [], budgets: [], transfers: [], recurring: [], rules: [], payments: nil)
+        let back = try JSONDecoder().decode(Snapshot.self, from: JSONEncoder().encode(snapshot))
+        #expect(back.transactions == [item])
+    }
+
+    @Test func outboxSurvivesWriteAndReload() {
+        let uid = "unit-test-outbox"
+        defer { Persistence.clear(uid: uid) }
+        let op = PendingOp(id: "1", method: "POST", path: "/rest/v1/x", body: Data([1, 2, 3]), upsert: true)
+        Persistence.saveOutbox([op], uid: uid)
+        let loaded = Persistence.loadOutbox(uid: uid)
+        #expect(loaded.count == 1)
+        #expect(loaded.first?.body == Data([1, 2, 3]))
+        Persistence.saveOutbox([], uid: uid)
+        #expect(Persistence.loadOutbox(uid: uid).isEmpty)
+    }
+}

@@ -13,6 +13,9 @@ targets:
     platform: iOS
     sources:
       - Sources
+    scheme:
+      testTargets:
+        - CuadraTests
     info:
       path: Sources/Info.plist
       properties:
@@ -40,3 +43,14 @@ targets:
         GENERATE_INFOPLIST_FILE: 'YES'
         MARKETING_VERSION: '1.0'
         CURRENT_PROJECT_VERSION: '1'
+  CuadraTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: Cuadra
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.techconnectdr.cuadra.tests
+        GENERATE_INFOPLIST_FILE: 'YES'
