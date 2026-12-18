@@ -321,3 +321,6 @@
 "Fecha límite: %@" = "Due date: %@";
 "Vence" = "Due";
 "Desde ahora" = "From now on";
+"Nunca" = "Never";
+"Deuda" = "Debt";
+"Cuenta ahora" = "Account now";

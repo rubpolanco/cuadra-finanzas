@@ -155,7 +155,7 @@ struct MoreSheet: View {
                             Text(LocalizedStringKey(entry.detail)).font(.ui(.caption)).foregroundStyle(theme.muted).multilineTextAlignment(.leading).lineLimit(2)
                         }
                         .padding(14).frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
-                        .background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
+                        .background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line)).shadow(color: .black.opacity(0.06), radius: 6, y: 2)
                     }.buttonStyle(Pressable(scale: 0.97))
                 }
             }

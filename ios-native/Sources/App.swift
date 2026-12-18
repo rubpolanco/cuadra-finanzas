@@ -80,9 +80,12 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Idioma") {
+                    Picker("Idioma", selection: $langRaw) { ForEach(AppLanguage.allCases) { Text($0.label).tag($0.rawValue) } }.pickerStyle(.segmented)
+                }
                 Section("Tema") {
                     Picker("Tema", selection: $themeRaw) {
-                        ForEach(AppTheme.allCases, id: \.self) { option in Text(option.label).tag(option.rawValue) }
+                        ForEach(AppTheme.allCases, id: \.self) { option in Text(LocalizedStringKey(option.label)).tag(option.rawValue) }
                     }.pickerStyle(.segmented)
                 }
                 Section("Tipos de cambio") {
@@ -92,14 +95,11 @@ struct SettingsView: View {
                     Button("Guardar tasas") { for code in ["USD", "EUR", "GBP", "CAD"] { if let value = Double(ratesText[code] ?? ""), value > 0 { Store.rates[code] = value } }; Store.persistRates() }
                 }
                 Section("Respaldo en la nube") {
-                    LabeledContent("Última sincronización", value: lastSync == 0 ? "Nunca" : Date(timeIntervalSince1970: lastSync).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "es_DO"))))
+                    LabeledContent("Última sincronización", value: lastSync == 0 ? String(localized: "Nunca") : Date(timeIntervalSince1970: lastSync).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(AppLanguage.current.locale)))
                     if store.pendingCount > 0 { Text("\(store.pendingCount) cambios esperan conexión para subirse.").font(.footnote).foregroundStyle(theme.muted) }
                     Button("Sincronizar ahora") { Task { await store.load() } }
                     if let backupURL { ShareLink("Exportar copia completa (JSON)", item: backupURL) }
                     if !store.isDemo { Button("Restaurar desde copia") { showRestore = true } }
-                }
-                Section("Idioma") {
-                    Picker("Idioma", selection: $langRaw) { ForEach(AppLanguage.allCases) { Text($0.label).tag($0.rawValue) } }.pickerStyle(.segmented)
                 }
                 Section("Seguridad") {
                     Toggle("Bloqueo con Face ID", isOn: $lockOn)
