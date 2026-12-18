@@ -72,6 +72,7 @@ struct DashboardView: View {
     @State private var showAdd = false
     @State private var addIncome = false
     @State private var showSettings = false
+    @State private var showProfile = false
     @State private var showAddAccount = false
     @State private var showTransfer = false
     @State private var showDebt = false
@@ -124,6 +125,7 @@ struct DashboardView: View {
             .onChange(of: available) { _, newValue in withAnimation(.easeOut(duration: 0.8)) { animatedAvailable = newValue } }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: addIncome) }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .sheet(isPresented: $showProfile) { ProfileView() }
             .sheet(isPresented: $showAddAccount) { AddAccountSheet() }
             .sheet(isPresented: $showTransfer) { TransferSheet() }
             .sheet(isPresented: $showDebt) { DebtSheet(item: nil) }
@@ -138,9 +140,7 @@ struct DashboardView: View {
             BrandLockup()
             Spacer()
             Button { showCommand = true } label: { Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.ink).frame(width: 44, height: 44) }.accessibilityLabel("Buscar")
-            Button { showSettings = true } label: {
-                Text(store.greetingInitial).font(.ui(.subheadline, .bold)).foregroundStyle(theme.accent).frame(width: 40, height: 40).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.line))
-            }.accessibilityLabel("Cuenta y ajustes")
+            Button { showProfile = true } label: { AvatarBadge(name: store.displayName, size: 40) }.accessibilityLabel("Perfil")
         }
     }
     private var monthHeader: some View {

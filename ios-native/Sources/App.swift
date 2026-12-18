@@ -73,7 +73,6 @@ struct SettingsView: View {
     @AppStorage("cuadra.lock") private var lockOn = false
     @AppStorage("cuadra.reminders") private var remindersOn = false
     @AppStorage("cuadra.private") private var privateMode = false
-    @State private var ratesText: [String: String] = [:]
     private var csvText: String {
         let header = "date,description,category,account,amount,currency,reviewed"
         let rows = store.transactions.map { "\($0.occurredOn),\($0.merchant),\($0.category),\($0.accountName),\($0.amount),\($0.currency),\($0.reviewed ? "yes" : "no")" }
@@ -90,12 +89,7 @@ struct SettingsView: View {
                         ForEach(AppTheme.allCases, id: \.self) { option in Text(LocalizedStringKey(option.label)).tag(option.rawValue) }
                     }.pickerStyle(.segmented)
                 }
-                Section("Tipos de cambio") {
-                    ForEach(["USD", "EUR", "GBP", "CAD"], id: \.self) { code in
-                        HStack { Text(code); Spacer(); TextField(code, text: Binding(get: { ratesText[code] ?? "" }, set: { ratesText[code] = $0 })).keyboardType(.decimalPad).frame(width: 100).multilineTextAlignment(.trailing) }
-                    }
-                    Button("Guardar tasas") { for code in ["USD", "EUR", "GBP", "CAD"] { if let value = Double(ratesText[code] ?? ""), value > 0 { Store.rates[code] = value } }; Store.persistRates() }
-                }
+                Section("Moneda") { NavigationLink { CurrencySettingsView() } label: { LabeledContent("Moneda y tasas", value: Money.base) } }
                 Section("Respaldo en la nube") {
                     LabeledContent("Última sincronización", value: lastSync == 0 ? tr("Nunca") : Date(timeIntervalSince1970: lastSync).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(AppLanguage.current.locale)))
                     if store.pendingCount > 0 { Text("\(store.pendingCount) cambios esperan conexión para subirse.").font(.footnote).foregroundStyle(theme.muted) }
@@ -146,7 +140,6 @@ struct SettingsView: View {
                 }
             }
             .alert("Respaldo", isPresented: Binding(get: { backupNote != nil }, set: { if !$0 { backupNote = nil } })) { Button("OK") { backupNote = nil } } message: { Text(backupNote ?? "") }
-            .onAppear { for code in ["USD", "EUR", "GBP", "CAD"] where ratesText[code] == nil { ratesText[code] = "\(Store.rates[code] ?? 1)" } }
         }
     }
 }

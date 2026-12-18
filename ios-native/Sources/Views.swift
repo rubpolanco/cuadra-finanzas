@@ -79,7 +79,11 @@ struct TransactionsView: View {
             VStack(spacing: 0) {
                 reviewBar
                 if filtered.isEmpty {
-                    ContentUnavailableView(onlyPending ? "Todo revisado" : "Sin movimientos", systemImage: onlyPending ? "checkmark.circle" : "list.bullet", description: Text(onlyPending ? "No tienes movimientos por revisar." : "Agrega tu primer movimiento con el botón +."))
+                    ScrollView {
+                        if onlyPending { EmptyState(icon: "checkmark.circle", title: "Todo revisado", message: "No tienes movimientos por revisar.") }
+                        else if !search.isEmpty { EmptyState(icon: "magnifyingglass", title: "Sin resultados", message: "Prueba con otra búsqueda.") }
+                        else { EmptyState(icon: "list.bullet", title: "Sin movimientos", message: "Registra tu primer gasto o ingreso, o importa el CSV de tu banco.", action: "Agregar movimiento") { showAdd = true } }
+                    }
                 } else {
                     List {
                         ForEach(groups, id: \.key) { group in
@@ -144,7 +148,7 @@ struct AddTransactionSheet: View {
     @State private var date = Date()
     @State private var tagsText = ""
     @State private var smartText = ""
-    @State private var currency = "DOP"
+    @State private var currency = Money.base
     @StateObject private var voice = VoiceCapture()
     @State private var useSplits = false
     @State private var splitCategory1 = "Alimentación"
@@ -170,7 +174,7 @@ struct AddTransactionSheet: View {
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
-                    Picker("Moneda", selection: $currency) { ForEach(["DOP", "USD", "EUR", "GBP", "CAD"], id: \.self) { Text(tr($0)).tag($0) } }
+                    Picker("Moneda", selection: $currency) { ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) } }
                     Picker("Categoría", selection: $category) { ForEach(categories, id: \.self) { Text(tr($0)).tag($0) } }
                     Picker("Cuenta", selection: $account) {
                         ForEach(store.accounts.isEmpty ? ["Efectivo"] : store.accounts.map { "\($0.institution) · \($0.name)" }, id: \.self) { Text(tr($0)).tag($0) }
@@ -253,6 +257,9 @@ struct BudgetsView: View {
                         summaryCard(title: "Ingresos", value: income)
                         summaryCard(title: "Por asignar", value: income - plannedTotal)
                     }
+                    if store.budgets.isEmpty {
+                        EmptyState(icon: "chart.pie", title: "Define tu presupuesto", message: "Asigna un monto a cada categoría y mira cuánto te queda en el mes.", action: "Definir presupuesto") { showBudgetEdit = true }
+                    } else {
                     VStack(spacing: 0) {
                         ForEach(categories, id: \.self) { category in
                             let planned = Double(store.budgets.first { $0.category == category }?.plannedCents ?? 0) / 100
@@ -264,6 +271,7 @@ struct BudgetsView: View {
                             }.padding(14)
                         }
                     }.background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+                    }
                 }.padding(16)
             }
             .background(theme.paper.ignoresSafeArea())
@@ -305,7 +313,7 @@ struct GoalsView: View {
                             Button("Aportar") { contributing = goal }.font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent)
                         }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line)).contextMenu { Button("Eliminar meta", role: .destructive) { Task { await store.deleteGoal(goal) } } }
                     }
-                    if store.goals.isEmpty { ContentUnavailableView("Sin metas todavía", systemImage: "target", description: Text("Tus metas aparecerán aquí.")) }
+                    if store.goals.isEmpty { EmptyState(icon: "target", title: "Sin metas todavía", message: "Crea una meta de ahorro con monto y fecha, y sigue tu avance.", action: "Crear meta") { showAddGoal = true } }
                 }.padding(16)
             }
             .background(theme.paper.ignoresSafeArea())
@@ -348,7 +356,7 @@ struct DebtsView: View {
                             HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.buttonStyle(.borderedProminent).tint(theme.accent); Button("Simular") { simulating = debt }.buttonStyle(.bordered); Button("Editar") { editingDebt = debt }.buttonStyle(.bordered) }
                         }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line)).contextMenu { Button("Eliminar deuda", role: .destructive) { Task { await store.deleteDebt(debt) } } }
                     }
-                    if store.debts.isEmpty { ContentUnavailableView("Sin deudas", systemImage: "creditcard", description: Text("Tus deudas aparecerán aquí.")) }
+                    if store.debts.isEmpty { EmptyState(icon: "creditcard", title: "Sin deudas", message: "Registra una deuda para ver su plan de pago y cuánto te falta.", action: "Agregar deuda") { showAddDebt = true } }
                 }.padding(16)
             }
             .background(theme.paper.ignoresSafeArea())
@@ -397,6 +405,7 @@ struct PayDebtSheet: View {
 
 struct ReportsView: View {
     @EnvironmentObject var store: Store
+    @State private var showAdd = false
     @Environment(\.cuadraTheme) var theme
     private var categoryTotals: [(name: String, value: Double)] {
         var totals: [String: Double] = [:]
@@ -407,15 +416,20 @@ struct ReportsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    donutSection
-                    CashFlowCard()
-                    heatmapSection
-                    merchantsSection
+                    if store.transactions.isEmpty {
+                        EmptyState(icon: "chart.bar.xaxis", title: "Aún no hay reportes", message: "Registra tus gastos e ingresos y aquí verás en qué se va tu dinero.", action: "Agregar movimiento") { showAdd = true }
+                    } else {
+                        donutSection
+                        CashFlowCard()
+                        heatmapSection
+                        merchantsSection
+                    }
                 }.padding(16)
             }
             .background(theme.paper.ignoresSafeArea())
             .navigationTitle("Reportes")
             .refreshable { await store.load() }
+            .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
         }
     }
     private var donutSection: some View {
@@ -543,8 +557,8 @@ struct AddGoalSheet: View {
             Form {
                 Section("Nueva meta") {
                     TextField("Nombre", text: $name)
-                    TextField("Meta (RD$)", text: $targetText).keyboardType(.decimalPad)
-                    TextField("Ahorrado (RD$)", text: $currentText).keyboardType(.decimalPad)
+                    TextField(trf("Meta (%@)", Money.symbol), text: $targetText).keyboardType(.decimalPad)
+                    TextField(trf("Ahorrado (%@)", Money.symbol), text: $currentText).keyboardType(.decimalPad)
                 }
                 Section("Foto (opcional)") {
                     PhotosPicker(selection: $photoItem, matching: .images) { Label("Elegir foto", systemImage: "photo") }
@@ -578,7 +592,7 @@ struct AddAccountSheet: View {
     @State private var name = ""
     @State private var institution = ""
     @State private var type = "checking"
-    @State private var currency = "DOP"
+    @State private var currency = Money.base
     @State private var balanceText = ""
     @State private var last4 = ""
     @State private var origin = "manual"
@@ -590,7 +604,7 @@ struct AddAccountSheet: View {
                     TextField("Nombre de la cuenta", text: $name)
                     TextField("Institución u origen", text: $institution)
                     Picker("Tipo", selection: $type) { Text("Corriente").tag("checking"); Text("Ahorros").tag("savings"); Text("Efectivo").tag("cash"); Text("Tarjeta de crédito").tag("credit"); Text("Billetera digital").tag("wallet"); Text("Inversión").tag("investment") }
-                    Picker("Moneda", selection: $currency) { Text("DOP · RD$").tag("DOP"); Text("USD").tag("USD"); Text("EUR").tag("EUR"); Text("GBP").tag("GBP"); Text("CAD").tag("CAD") }
+                    Picker("Moneda", selection: $currency) { ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) } }
                     TextField("Saldo actual", text: $balanceText).keyboardType(.decimalPad)
                     TextField("Últimos 4 dígitos (opcional)", text: $last4).keyboardType(.numberPad)
                     Picker("Origen", selection: $origin) { Text("Manual").tag("manual"); Text("Banco RD").tag("local_bank"); Text("Banco internacional").tag("international_bank"); Text("PayPal").tag("paypal"); Text("Wise").tag("wise"); Text("Revolut").tag("revolut") }

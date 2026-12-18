@@ -5,7 +5,11 @@ struct AuthResponse: Decodable {
     let refreshToken: String?
     let user: AuthUser
     enum CodingKeys: String, CodingKey { case accessToken = "access_token", refreshToken = "refresh_token", user }
-    struct AuthUser: Decodable { let id: String; let email: String? }
+    struct AuthUser: Decodable {
+        let id: String; let email: String?; let userMetadata: Meta?
+        struct Meta: Decodable { let fullName: String?; enum CodingKeys: String, CodingKey { case fullName = "full_name" } }
+        enum CodingKeys: String, CodingKey { case id, email, userMetadata = "user_metadata" }
+    }
 }
 
 struct Tx: Identifiable, Codable, Hashable {

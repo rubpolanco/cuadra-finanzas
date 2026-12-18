@@ -1,13 +1,16 @@
 import SwiftUI
 
-private enum Field { case email, password }
+private enum Field { case name, email, password }
 
 struct LoginView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @FocusState private var focus: Field?
     @Namespace private var modeNS
-    @State private var email = ""
+    @State private var name = ""
+    @State private var email = UserDefaults.standard.string(forKey: "cuadra.lastEmail") ?? ""
+    @State private var info: String?
+    @State private var currencyCode = Money.base
     @State private var password = ""
     @State private var signUpMode = false
     @State private var showPassword = false
@@ -24,7 +27,8 @@ struct LoginView: View {
         if password.contains(where: { !$0.isLetter && !$0.isNumber }) { score += 1 }
         return password.isEmpty ? 0 : max(1, score)
     }
-    private var canSubmit: Bool { !busy && email.contains("@") && password.count >= 12 }
+    private var canSubmit: Bool { !busy && email.contains("@") && password.count >= (signUpMode ? 12 : 6) && (!signUpMode || !name.trimmingCharacters(in: .whitespaces).isEmpty) }
+    private var passwordPlaceholder: LocalizedStringKey { signUpMode ? "Mínimo 12 caracteres" : "Tu contraseña" }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -72,6 +76,14 @@ struct LoginView: View {
         VStack(alignment: .leading, spacing: 18) {
             modeSwitch
             VStack(alignment: .leading, spacing: 14) {
+                if signUpMode {
+                    field("Nombre", icon: "person", focused: focus == .name) {
+                        TextField("Tu nombre", text: $name)
+                            .textContentType(.name).textInputAutocapitalization(.words)
+                            .submitLabel(.next).focused($focus, equals: .name)
+                            .onSubmit { focus = .email }
+                    }.transition(.opacity.combined(with: .move(edge: .top)))
+                }
                 field("Correo electrónico", icon: "envelope", focused: focus == .email) {
                     TextField("tu@correo.com", text: $email)
                         .keyboardType(.emailAddress).textContentType(.emailAddress)
@@ -82,7 +94,7 @@ struct LoginView: View {
                 field("Contraseña", icon: "lock", focused: focus == .password) {
                     HStack {
                         Group {
-                            if showPassword { TextField("Mínimo 12 caracteres", text: $password) } else { SecureField("Mínimo 12 caracteres", text: $password) }
+                            if showPassword { TextField(passwordPlaceholder, text: $password) } else { SecureField(passwordPlaceholder, text: $password) }
                         }
                         .textContentType(signUpMode ? .newPassword : .password)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -93,7 +105,17 @@ struct LoginView: View {
                         }.accessibilityLabel(showPassword ? "Ocultar contraseña" : "Mostrar contraseña")
                     }
                 }
-                if signUpMode { strengthMeter.transition(.opacity.combined(with: .move(edge: .top))) }
+                if signUpMode {
+                    strengthMeter.transition(.opacity.combined(with: .move(edge: .top)))
+                    field("Moneda principal", icon: "banknote", focused: false) {
+                        Picker("Moneda principal", selection: $currencyCode) {
+                            ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) }
+                        }.pickerStyle(.menu).tint(theme.ink).frame(maxWidth: .infinity, alignment: .leading)
+                    }.transition(.opacity.combined(with: .move(edge: .top)))
+                } else {
+                    Button("¿Olvidaste tu contraseña?") { Task { await recover() } }
+                        .font(.ui(.footnote, .semibold)).foregroundStyle(theme.accent).frame(maxWidth: .infinity, alignment: .trailing)
+                }
             }
             if let errorText {
                 HStack(alignment: .top, spacing: 10) {
@@ -104,6 +126,11 @@ struct LoginView: View {
                 .background(Color(hex: 0xD64545).opacity(0.1)).clipShape(RoundedRectangle(cornerRadius: 12))
                 .modifier(Shake(animatableData: CGFloat(errorCount)))
                 .transition(.opacity)
+            }
+            if let info {
+                Label { Text(tr(info)).font(.ui(.footnote)).foregroundStyle(theme.ink) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color(hex: 0x2F9E6E)) }
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(hex: 0x2F9E6E).opacity(0.1)).clipShape(RoundedRectangle(cornerRadius: 12))
             }
             Button { Task { await submit() } } label: {
                 ZStack {
@@ -140,7 +167,7 @@ struct LoginView: View {
     private var modeSwitch: some View {
         HStack(spacing: 0) {
             ForEach([false, true], id: \.self) { mode in
-                Button { signUpMode = mode; errorText = nil } label: {
+                Button { signUpMode = mode; errorText = nil; info = nil } label: {
                     Text(LocalizedStringKey(mode ? "Crear cuenta" : "Iniciar sesión")).font(.ui(.subheadline, .semibold))
                         .foregroundStyle(signUpMode == mode ? theme.ink : theme.muted)
                         .frame(maxWidth: .infinity).frame(height: 40)
@@ -186,11 +213,32 @@ struct LoginView: View {
         focus = nil
         busy = true; errorText = nil; defer { busy = false }
         do {
-            try await store.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password, signUp: signUpMode)
+            let address = email.trimmingCharacters(in: .whitespaces)
+            try await store.signIn(email: address, password: password, signUp: signUpMode, name: name.trimmingCharacters(in: .whitespaces))
+            UserDefaults.standard.set(address, forKey: "cuadra.lastEmail")
+            if signUpMode, currencyCode != Money.base { Store.setBase(currencyCode) }
             Diagnostics.shared.record(signUpMode ? "sign_up" : "sign_in")
         } catch {
-            errorText = error.localizedDescription
-            withAnimation(.linear(duration: 0.4)) { errorCount += 1 }
+            let message = error.localizedDescription
+            if message == tr("Revisa tu correo para confirmar tu cuenta.") {
+                info = "Revisa tu correo para confirmar tu cuenta."; signUpMode = false
+            } else {
+                if message.localizedCaseInsensitiveContains("invalid login") { errorText = "Correo o contraseña incorrectos." }
+                else if message.localizedCaseInsensitiveContains("already registered") { errorText = "Ese correo ya tiene una cuenta. Inicia sesión." }
+                else { errorText = message }
+                withAnimation(.linear(duration: 0.4)) { errorCount += 1 }
+            }
         }
+    }
+
+    private func recover() async {
+        let address = email.trimmingCharacters(in: .whitespaces)
+        guard address.contains("@") else {
+            errorText = "Escribe tu correo para enviarte el enlace."
+            withAnimation(.linear(duration: 0.4)) { errorCount += 1 }
+            return
+        }
+        busy = true; errorText = nil; info = nil; defer { busy = false }
+        do { try await store.client.recover(email: address); info = "Te enviamos un enlace para restablecer tu contraseña." } catch { errorText = error.localizedDescription }
     }
 }

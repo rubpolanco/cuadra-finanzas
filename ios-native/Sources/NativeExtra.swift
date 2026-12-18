@@ -180,7 +180,7 @@ struct RecurringView: View {
     }
     @ViewBuilder private var itemsList: some View {
         if filtered.isEmpty {
-            ContentUnavailableView("Sin recurrentes", systemImage: "calendar", description: Text("Agrega un cobro o ingreso recurrente con el botón +."))
+            EmptyState(icon: "calendar.badge.clock", title: "Sin recurrentes", message: "Programa tu renta, suscripciones o salario y Cuadra te avisa antes de cada fecha.", action: "Agregar recurrente") { showAdd = true }
         } else {
             VStack(spacing: 0) {
                 ForEach(filtered) { item in
@@ -378,7 +378,7 @@ struct SharedView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if store.isDemo {
-                        ContentUnavailableView("Disponible con tu cuenta", systemImage: "person.2.fill", description: Text("Inicia sesión para crear un espacio compartido con otra persona."))
+                        EmptyState(icon: "person.2.fill", title: "Disponible con tu cuenta", message: "Crea una cuenta para compartir los gastos del hogar con otra persona.", action: "Crear cuenta") { dismiss(); store.signOutAll() }
                     } else if store.households.isEmpty {
                         createForm
                         joinForm

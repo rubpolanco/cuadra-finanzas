@@ -53,7 +53,7 @@ enum Fmt {
 
 private var moneyFormatters: [String: NumberFormatter] = [:]
 
-func moneyText(_ value: Double, currency: String = "DOP") -> String {
+func moneyText(_ value: Double, currency: String = Money.base) -> String {
     let formatter: NumberFormatter
     if let cached = moneyFormatters[currency] { formatter = cached } else {
         formatter = NumberFormatter()

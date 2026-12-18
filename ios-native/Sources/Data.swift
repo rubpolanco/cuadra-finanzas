@@ -46,7 +46,11 @@ final class SupabaseClient {
     @Published var userEmail: String? {
         didSet { if let userEmail { Keychain.set(userEmail, for: "userEmail") } else { Keychain.remove("userEmail") } }
     }
+    @Published var fullName: String? {
+        didSet { UserDefaults.standard.set(fullName, forKey: "cuadra.name") }
+    }
     init() {
+        fullName = UserDefaults.standard.string(forKey: "cuadra.name")
         accessToken = Keychain.get("accessToken")
         refreshToken = Keychain.get("refreshToken")
         userId = Keychain.get("userId")
@@ -54,7 +58,7 @@ final class SupabaseClient {
     }
     var isSignedIn: Bool { accessToken != nil && userId != nil }
     func signOut() {
-        accessToken = nil; refreshToken = nil; userId = nil; userEmail = nil
+        accessToken = nil; refreshToken = nil; userId = nil; userEmail = nil; fullName = nil
     }
     func refreshSession() async throws {
         guard let token = refreshToken else { throw ClientError.message(tr("Sesión expirada")) }
@@ -104,17 +108,30 @@ final class SupabaseClient {
         } catch { return .retry }
     }
     func fetchUserEmail() async {
-        guard userEmail == nil else { return }
-        struct CurrentUser: Decodable { let email: String? }
-        if let data = try? await request("/auth/v1/user"), let decoded = try? JSONDecoder().decode(CurrentUser.self, from: data) { userEmail = decoded.email }
+        guard userEmail == nil || fullName == nil else { return }
+        if let data = try? await request("/auth/v1/user"), let decoded = try? JSONDecoder().decode(AuthResponse.AuthUser.self, from: data) {
+            userEmail = decoded.email
+            if let name = decoded.userMetadata?.fullName, !name.isEmpty { fullName = name }
+        }
     }
-    func signIn(email: String, password: String, signUp: Bool) async throws {
-        let payload = ["email": email, "password": password]
-        let body = try JSONEncoder().encode(payload)
+    func updateProfile(name: String? = nil, password: String? = nil) async throws {
+        var payload: [String: Any] = [:]
+        if let name { payload["data"] = ["full_name": name] }
+        if let password { payload["password"] = password }
+        _ = try await request("/auth/v1/user", method: "PUT", body: try JSONSerialization.data(withJSONObject: payload))
+    }
+    func recover(email: String) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["email": email])
+        _ = try await request("/auth/v1/recover", method: "POST", body: body, auth: false)
+    }
+    func signIn(email: String, password: String, signUp: Bool, name: String? = nil) async throws {
+        var payload: [String: Any] = ["email": email, "password": password]
+        if signUp, let name, !name.isEmpty { payload["data"] = ["full_name": name] }
+        let body = try JSONSerialization.data(withJSONObject: payload)
         let path = signUp ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password"
         let data = try await request(path, method: "POST", body: body, auth: false)
-        let decoded = try JSONDecoder().decode(AuthResponse.self, from: data)
-        guard let token = decoded.accessToken else { throw ClientError.message(tr("Revisa tu correo para confirmar tu cuenta.")) }
+        guard let decoded = try? JSONDecoder().decode(AuthResponse.self, from: data), let token = decoded.accessToken else { throw ClientError.message(tr("Revisa tu correo para confirmar tu cuenta.")) }
+        if let saved = decoded.user.userMetadata?.fullName, !saved.isEmpty { fullName = saved } else if signUp, let name, !name.isEmpty { fullName = name }
         accessToken = token
         refreshToken = decoded.refreshToken
         userId = decoded.user.id
@@ -367,9 +384,8 @@ final class Store: ObservableObject {
     var debtsTotalDOP: Double { debts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
     var netWorthDOP: Double { accountsTotalDOP - debtsTotalDOP }
     var greetingName: String {
-        if isDemo { return "Ruben" }
-        if let email = client.userEmail, let name = email.split(separator: "@").first, !name.isEmpty { return String(name.prefix(1)).uppercased() + String(name.dropFirst()) }
-        return "Cuadra"
+        let full = displayName
+        return String(full.split(separator: " ").first ?? Substring(full))
     }
     var greetingInitial: String { String(greetingName.prefix(1)).uppercased() }
     func load() async {
@@ -420,8 +436,8 @@ final class Store: ObservableObject {
         let stale = Date().timeIntervalSince1970 - last > 86_400
         if stale || (transactions.isEmpty && accounts.isEmpty && debts.isEmpty) { await load() }
     }
-    func signIn(email: String, password: String, signUp: Bool) async throws {
-        try await client.signIn(email: email, password: password, signUp: signUp)
+    func signIn(email: String, password: String, signUp: Bool, name: String? = nil) async throws {
+        try await client.signIn(email: email, password: password, signUp: signUp, name: name)
         signedIn = true
         await load()
     }
@@ -462,7 +478,7 @@ final class Store: ObservableObject {
     }
     @discardableResult func addGoal(name: String, target: Double, current: Double, photo: String? = nil) async -> Bool {
         let id = UUID().uuidString
-        goals.append(Goal(id: id, name: name, targetCents: Int(target * 100), currentCents: Int(current * 100), currency: "DOP", deadline: nil, photoUrl: photo))
+        goals.append(Goal(id: id, name: name, targetCents: Int(target * 100), currentCents: Int(current * 100), currency: Money.base, deadline: nil, photoUrl: photo))
         if isDemo { return true }
         guard let uid = client.userId else { return false }
         await queue("POST", "/rest/v1/savings_goals", ["id": id, "user_id": uid, "name": name, "target_cents": Int(target * 100), "current_cents": Int(current * 100), "currency": "DOP", "photo_url": photo ?? NSNull()], upsert: true)

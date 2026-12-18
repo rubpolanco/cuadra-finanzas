@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Identifiable {
-    case more, add, settings, shared, about
+    case more, add, settings, shared, about, profile
     var id: Self { self }
 }
 
@@ -40,6 +40,7 @@ struct AppShell: View {
                 case .settings: SettingsView()
                 case .shared: SharedView()
                 case .about: AboutView()
+                case .profile: ProfileView()
                 }
             }
     }
@@ -123,6 +124,7 @@ struct MoreSheet: View {
     let open: (ShellSheet?) -> Void
     @Environment(\.cuadraTheme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var store: Store
     private struct Entry: Identifiable { let id: String; let title: String; let detail: String; let icon: String; let page: Int?; let sheet: ShellSheet? }
     private let entries = [
         Entry(id: "p", title: "Presupuesto", detail: "Planifica cada peso", icon: "chart.pie.fill", page: 2, sheet: nil),
@@ -144,6 +146,21 @@ struct MoreSheet: View {
                 Spacer()
                 Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(theme.muted).frame(width: 44, height: 44) }.accessibilityLabel("Cerrar")
             }
+            Button { open(.profile) } label: {
+                HStack(spacing: 14) {
+                    AvatarBadge(name: store.displayName, size: 52)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(store.displayName).font(.ui(.headline)).foregroundStyle(theme.ink)
+                        Text(store.profileSubtitle).font(.ui(.footnote)).foregroundStyle(theme.muted).lineLimit(1)
+                    }
+                    Spacer()
+                    Text("\(Money.base) · \(Money.symbol)").font(.ui(.caption, .semibold)).foregroundStyle(theme.accent)
+                        .padding(.horizontal, 10).padding(.vertical, 5).background(theme.raised).clipShape(Capsule())
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.muted)
+                }
+                .padding(14).frame(maxWidth: .infinity)
+                .background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+            }.buttonStyle(Pressable(scale: 0.98)).accessibilityLabel("Perfil")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 ForEach(entries) { entry in
                     Button {
