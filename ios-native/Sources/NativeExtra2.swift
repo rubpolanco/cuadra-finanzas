@@ -11,7 +11,7 @@ func nextDueDate(dueDay: Int?) -> Date? {
     return candidate
 }
 
-func forecastSummary(store: Store) -> (balance: Double, income: Double, outflow: Double, projected: Double, events: Int) {
+@MainActor func forecastSummary(store: Store) -> (balance: Double, income: Double, outflow: Double, projected: Double, events: Int) {
     let today = Calendar.current.startOfDay(for: Date())
     let end = Calendar.current.date(byAdding: .day, value: 30, to: today) ?? today
     let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
