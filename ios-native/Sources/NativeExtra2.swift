@@ -83,7 +83,7 @@ struct AccountsView: View {
                         Text(trf("%lld cuentas, convertido a %@", store.accounts.count, Money.symbol)).font(.ui(.caption)).foregroundStyle(Color(hex: 0xA9BBD6))
                     }
                     .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(theme.navy).clipShape(RoundedRectangle(cornerRadius: 20))
+                    .heroSurface()
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0)).listRowBackground(Color.clear)
                 }
                 if store.accounts.contains(where: { !digitalOrigins.contains($0.origin) }) {

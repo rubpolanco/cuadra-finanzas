@@ -89,14 +89,24 @@ struct TransactionsView: View {
     }
     private func monthTitle(_ key: String) -> String { Fmt.month.date(from: key).map { Spanish.monthYear.string(from: $0).capitalizedFirst } ?? key }
     private var reviewBar: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(pendingCount)").font(.sora(size: 28)).foregroundStyle(theme.ink)
-                Text("Por revisar").font(.ui(.caption)).foregroundStyle(theme.muted)
+        let key = Fmt.month.string(from: Date())
+        let month = store.transactions.filter { $0.occurredOn.hasPrefix(key) }
+        let income = month.filter { $0.amount > 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }
+        let spent = month.filter { $0.amount < 0 }.reduce(0) { $0 + store.converted(abs($1.amount), from: $1.currency) }
+        return VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                summaryTile("Entró", "+" + moneyText(income), Color(hex: 0x2F9E6E))
+                summaryTile("Salió", "−" + moneyText(spent), theme.ink)
+                summaryTile("Por revisar", "\(pendingCount)", theme.orange)
             }
-            Spacer()
-            Picker("Filtro", selection: $onlyPending) { Text("Todos").tag(false); Text("Por revisar").tag(true) }.pickerStyle(.segmented).frame(maxWidth: 230)
+            Picker("Filtro", selection: $onlyPending) { Text("Todos").tag(false); Text("Por revisar").tag(true) }.pickerStyle(.segmented)
         }.padding(.horizontal, 16).padding(.vertical, 10)
+    }
+    private func summaryTile(_ title: String, _ value: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted)
+            Text(value).font(.ui(.subheadline, .bold)).monospacedDigit().foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
+        }.padding(12).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
     }
     var body: some View {
         NavigationStack {
@@ -327,19 +337,26 @@ struct GoalsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     let totalCurrent = store.goals.reduce(0.0) { $0 + store.converted(Double($1.currentCents) / 100, from: $1.currency) }
                     let totalTarget = store.goals.reduce(0.0) { $0 + store.converted(Double($1.targetCents) / 100, from: $1.currency) }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Metas de ahorro").font(.ui(.caption)).foregroundStyle(theme.muted)
-                        Text(moneyText(totalCurrent)).font(.sora(size: 34, .bold)).foregroundStyle(theme.ink)
-                        Text("\(moneyText(totalTarget)) · \(totalTarget > 0 ? Int(totalCurrent / totalTarget * 100) : 0)%").font(.ui(.subheadline)).foregroundStyle(theme.muted)
-                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Metas de ahorro").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xA9BBD6))
+                        Text(moneyText(totalCurrent)).font(.sora(size: 38, .bold)).foregroundStyle(.white)
+                        Text("\(moneyText(totalTarget)) · \(totalTarget > 0 ? Int(totalCurrent / totalTarget * 100) : 0)%").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xA9BBD6))
+                    }.padding(22).frame(maxWidth: .infinity, alignment: .leading).heroSurface()
                     ForEach(store.goals) { goal in
                         VStack(alignment: .leading, spacing: 10) {
                             if let photoUrl = goal.photoUrl, let photoData = Data(base64Encoded: photoUrl.components(separatedBy: ",").last ?? ""), let uiImage = UIImage(data: photoData) { Image(uiImage: uiImage).resizable().scaledToFill().frame(height: 120).clipped().clipShape(RoundedRectangle(cornerRadius: 12)) }
-                            HStack { Text(goal.name).font(.ui(.headline)).foregroundStyle(theme.ink); Spacer(); Text("\(Int(goal.progress * 100))%").font(.ui(.caption, .bold)).padding(.horizontal, 9).padding(.vertical, 4).background(theme.raised).foregroundStyle(theme.accent).clipShape(Capsule()) }
-                            ProgressView(value: goal.progress).tint(theme.accent)
-                            Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
-                            if let deadline = goal.deadline, !deadline.isEmpty { Text("Fecha límite: \(deadline)").font(.ui(.caption)).foregroundStyle(theme.muted) }
-                            Button("Aportar") { contributing = goal }.font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent)
+                            HStack(spacing: 16) {
+                                ProgressRing(progress: goal.progress, color: theme.accent)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(goal.name).font(.ui(.headline)).foregroundStyle(theme.ink)
+                                    Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
+                                    if let deadline = goal.deadline, !deadline.isEmpty { Text("Fecha límite: \(deadline)").font(.ui(.caption)).foregroundStyle(theme.muted) }
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            Button { contributing = goal } label: {
+                                Text("Aportar").font(.ui(.subheadline, .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 42).background(theme.accent).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            }.buttonStyle(Pressable(scale: 0.97))
                         }.padding(18).glassCard(16).contextMenu { Button("Eliminar meta", role: .destructive) { Task { await store.deleteGoal(goal) } } }
                     }
                     if store.goals.isEmpty { EmptyState(icon: "target", title: "Sin metas todavía", message: "Crea una meta de ahorro con monto y fecha, y sigue tu avance.", action: "Crear meta") { showAddGoal = true } }
@@ -370,7 +387,7 @@ struct DebtsView: View {
                         Text("Saldo pendiente").font(.ui(.caption)).foregroundStyle(Color(hex: 0xAABBD2))
                         Text(moneyText(store.debtsTotalDOP)).font(.sora(size: 36, .bold)).foregroundStyle(.white)
                         Text("\(store.debts.count) deudas · \(moneyText(store.debts.reduce(0) { $0 + store.converted($1.minimum, from: $1.currency) })) / mes").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xAABBD2))
-                    }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(theme.navy).clipShape(RoundedRectangle(cornerRadius: 18))
+                    }.padding(22).frame(maxWidth: .infinity, alignment: .leading).heroSurface()
                     ForEach(store.debts) { debt in
                         VStack(alignment: .leading, spacing: 10) {
                             HStack { Text(LocalizedStringKey(debt.debtType == "credit_card" ? "Tarjeta de crédito" : "Préstamo")).font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text(debt.name).font(.ui(.caption, .semibold)).foregroundStyle(theme.accent) }

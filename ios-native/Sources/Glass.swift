@@ -79,3 +79,40 @@ struct TechConnectFooter: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+struct HeroBackground: View {
+    @Environment(\.cuadraTheme) private var theme
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0x0E3A7A), Color(hex: 0x06162F)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            Circle().fill(Color(hex: 0x2F7DE1).opacity(0.40)).frame(width: 220, height: 220).blur(radius: 55).offset(x: 120, y: -90)
+            Circle().fill(theme.orange.opacity(0.20)).frame(width: 150, height: 150).blur(radius: 50).offset(x: -140, y: 120)
+        }
+    }
+}
+
+extension View {
+    /// The navy summary card used at the top of each page.
+    func heroSurface(_ radius: CGFloat = 24) -> some View {
+        background { HeroBackground() }
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
+            .shadow(color: Color(hex: 0x0B2B5A).opacity(0.30), radius: 16, y: 8)
+    }
+}
+
+struct ProgressRing: View {
+    let progress: Double
+    var color: Color
+    var size: CGFloat = 64
+    var lineWidth: CGFloat = 8
+    var body: some View {
+        ZStack {
+            Circle().stroke(color.opacity(0.16), lineWidth: lineWidth)
+            Circle().trim(from: 0, to: min(max(progress, 0), 1)).stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)).rotationEffect(.degrees(-90))
+            Text("\(Int(min(max(progress, 0), 1) * 100))%").font(.ui(.caption, .bold)).monospacedDigit().foregroundStyle(color)
+        }
+        .frame(width: size, height: size)
+        .animation(.easeOut(duration: 0.8), value: progress)
+    }
+}

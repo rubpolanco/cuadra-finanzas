@@ -159,7 +159,7 @@ struct ProfileView: View {
             }
         }
         .padding(.vertical, 24).frame(maxWidth: .infinity)
-        .background(theme.navy).clipShape(RoundedRectangle(cornerRadius: 22))
+        .heroSurface()
     }
 }
 
