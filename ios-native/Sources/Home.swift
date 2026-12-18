@@ -1,12 +1,21 @@
 import SwiftUI
 
 enum Spanish {
-    private static func make(_ format: String) -> DateFormatter { let f = DateFormatter(); f.locale = Locale(identifier: "es_DO"); f.dateFormat = format; return f }
-    static let monthYear = make("LLLL 'de' yyyy")
-    static let weekdayDay = make("EEEE d")
-    static let dayMonth = make("d MMM")
-    static let monthShort = make("MMM")
-    static let day = make("d")
+    private static var cache: [String: DateFormatter] = [:]
+    private static func make(es: String, en: String) -> DateFormatter {
+        let lang = AppLanguage.current
+        let format = lang == .spanish ? es : en
+        let key = lang.rawValue + format
+        if let hit = cache[key] { return hit }
+        let f = DateFormatter(); f.locale = lang.locale; f.dateFormat = format
+        cache[key] = f
+        return f
+    }
+    static var monthYear: DateFormatter { make(es: "LLLL 'de' yyyy", en: "LLLL yyyy") }
+    static var weekdayDay: DateFormatter { make(es: "EEEE d", en: "EEEE d") }
+    static var dayMonth: DateFormatter { make(es: "d MMM", en: "MMM d") }
+    static var monthShort: DateFormatter { make(es: "MMM", en: "MMM") }
+    static var day: DateFormatter { make(es: "d", en: "d") }
 }
 
 extension String { var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() } }
@@ -144,7 +153,9 @@ struct DashboardView: View {
     private var syncBanner: some View {
         HStack(spacing: 10) {
             Image(systemName: store.pendingCount > 0 ? "arrow.triangle.2.circlepath" : "wifi.slash").foregroundStyle(theme.orange)
-            Text(store.pendingCount > 0 ? "\(store.pendingCount) cambios pendientes de subir. Se sincronizan al volver la conexión." : "Sin conexión. Mostrando tus últimos datos guardados.").font(.ui(.footnote)).foregroundStyle(theme.ink)
+            Group {
+                if store.pendingCount > 0 { Text("\(store.pendingCount) cambios pendientes de subir. Se sincronizan al volver la conexión.") } else { Text("Sin conexión. Mostrando tus últimos datos guardados.") }
+            }.font(.ui(.footnote)).foregroundStyle(theme.ink)
             Spacer()
             Button("Reintentar") { Task { await store.load() } }.font(.ui(.footnote, .semibold)).frame(minHeight: 44)
         }.padding(.horizontal, 14).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
@@ -197,7 +208,7 @@ struct DashboardView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Ritmo de gasto").font(.ui(.caption)).foregroundStyle(onNavy)
-                    Text(moneyText(stats.spent / Double(day)) + " por día").font(.ui(.subheadline, .semibold)).foregroundStyle(.white).privacy(privateMode)
+                    Text("\(moneyText(stats.spent / Double(day))) por día").font(.ui(.subheadline, .semibold)).foregroundStyle(.white).privacy(privateMode)
                 }
                 Spacer()
                 VStack(alignment: .leading, spacing: 3) {
@@ -213,7 +224,7 @@ struct DashboardView: View {
     }
     private func statCell(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.ui(.caption)).foregroundStyle(onNavy).lineLimit(1).minimumScaleFactor(0.7)
+            Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(onNavy).lineLimit(1).minimumScaleFactor(0.7)
             Text(value).font(.ui(.footnote, .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).privacy(privateMode)
         }.padding(.horizontal, 10).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -234,7 +245,7 @@ struct DashboardView: View {
                 Image(systemName: icon).font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44)
                     .background(filled ? theme.accent : theme.raised).foregroundStyle(filled ? Color.white : theme.accent)
                     .clipShape(RoundedRectangle(cornerRadius: 13))
-                Text(title).font(.ui(.caption, .medium)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.8)
+                Text(LocalizedStringKey(title)).font(.ui(.caption, .medium)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.8)
             }.frame(maxWidth: .infinity)
         }.buttonStyle(Pressable())
     }
@@ -269,7 +280,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Próximo pago").font(.ui(.caption, .medium)).foregroundStyle(theme.muted)
                 Text(event.title).font(.ui(.headline)).foregroundStyle(theme.ink)
-                Text("\(event.detail) el \(Spanish.dayMonth.string(from: event.date).replacingOccurrences(of: ".", with: "")) · \(moneyText(event.amount, currency: event.currency))").font(.ui(.subheadline)).foregroundStyle(theme.muted)
+                (Text(LocalizedStringKey(event.detail)) + Text(" \(Spanish.dayMonth.string(from: event.date).replacingOccurrences(of: ".", with: "")) · \(moneyText(event.amount, currency: event.currency))")).font(.ui(.subheadline)).foregroundStyle(theme.muted)
                 if let debt = event.debt {
                     Button("Registrar pago") { paying = debt }.font(.ui(.subheadline, .semibold)).foregroundStyle(.white).padding(.horizontal, 16).frame(minHeight: 44).background(theme.navy).clipShape(RoundedRectangle(cornerRadius: 12)).padding(.top, 4)
                 }
@@ -319,9 +330,9 @@ struct DashboardView: View {
 
     private func header(_ title: String, action: String, _ run: @escaping () -> Void) -> some View {
         HStack {
-            Text(title).font(.ui(.headline)).foregroundStyle(theme.ink)
+            Text(LocalizedStringKey(title)).font(.ui(.headline)).foregroundStyle(theme.ink)
             Spacer()
-            Button(action: run) { Text(action).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent).frame(minHeight: 44) }
+            Button(action: run) { Text(LocalizedStringKey(action)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent).frame(minHeight: 44) }
         }
     }
 }

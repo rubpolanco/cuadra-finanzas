@@ -43,7 +43,7 @@ struct AboutContent: View {
         Link(destination: URL(string: url)!) {
             HStack(spacing: 14) {
                 Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(theme.accent).frame(width: 24)
-                Text(title).font(.ui(.body)).foregroundStyle(theme.ink)
+                Text(LocalizedStringKey(title)).font(.ui(.body)).foregroundStyle(theme.ink)
                 Spacer()
                 Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.muted)
             }

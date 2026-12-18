@@ -120,7 +120,7 @@ extension TransactionsView {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { importSummary = "No pudimos leer el archivo."; return }
-        let rows = normalizeImportedCsv(parseCsvText(text))
+        let rows = normalizeImportedCsv(parseCsvText(LocalizedStringKey(text)))
         var seen = Set(store.transactions.map { "\($0.merchant.lowercased())|\($0.amount)|\($0.accountName)|\($0.occurredOn)" })
         var added = 0; var skipped = 0
         for row in rows {
@@ -274,7 +274,7 @@ struct BudgetsView: View {
         }
     }
     private func summaryCard(title: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) { Text(title).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink) }
+        VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink) }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
     }
 }
@@ -362,7 +362,7 @@ struct DebtsView: View {
         }
     }
     private func detail(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) { Text(label).font(.ui(.caption2)).foregroundStyle(theme.muted); Text(value).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink) }
+        VStack(alignment: .leading, spacing: 2) { Text(LocalizedStringKey(label)).font(.ui(.caption2)).foregroundStyle(theme.muted); Text(value).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink) }
     }
 }
 

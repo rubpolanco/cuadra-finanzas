@@ -27,6 +27,7 @@ struct RootView: View {
     @EnvironmentObject var store: Store
     @Environment(\.colorScheme) private var systemScheme
     @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
+    @AppStorage("cuadra.lang") private var langRaw = AppLanguage.current.rawValue
     @StateObject private var lock = AppLock()
     @Environment(\.scenePhase) private var phase
     @State private var showSplash = true
@@ -41,7 +42,7 @@ struct RootView: View {
             }
         }
         .environment(\.cuadraTheme, resolved)
-        .environment(\.locale, Locale(identifier: "es_DO"))
+        .environment(\.locale, (AppLanguage(rawValue: langRaw) ?? .english).locale)
         .preferredColorScheme(resolved.isDark ? .dark : .light)
         .overlay { if showSplash { SplashView().transition(.opacity) } }
         .task { try? await Task.sleep(nanoseconds: 1_000_000_000); withAnimation(.easeOut(duration: 0.45)) { showSplash = false } }
@@ -59,6 +60,7 @@ struct RootView: View {
 struct SettingsView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
+    @AppStorage("cuadra.lang") private var langRaw = AppLanguage.current.rawValue
     @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
     @Environment(\.dismiss) private var dismiss
     @State private var showRuleSheet = false
@@ -95,6 +97,9 @@ struct SettingsView: View {
                     Button("Sincronizar ahora") { Task { await store.load() } }
                     if let backupURL { ShareLink("Exportar copia completa (JSON)", item: backupURL) }
                     if !store.isDemo { Button("Restaurar desde copia") { showRestore = true } }
+                }
+                Section("Idioma") {
+                    Picker("Idioma", selection: $langRaw) { ForEach(AppLanguage.allCases) { Text($0.label).tag($0.rawValue) } }.pickerStyle(.segmented)
                 }
                 Section("Seguridad") {
                     Toggle("Bloqueo con Face ID", isOn: $lockOn)

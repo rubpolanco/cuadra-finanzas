@@ -40,7 +40,7 @@ struct NetWorthCard: View {
         }
     }
     private func row(_ title: String, _ value: Double) -> some View {
-        HStack { Text(title).font(.ui(.subheadline)).foregroundStyle(theme.muted); Spacer(); Text((value < 0 ? "−" : "") + moneyText(abs(value))).font(.subheadline.monospacedDigit()).foregroundStyle(theme.ink).privacy(privateMode) }
+        HStack { Text(LocalizedStringKey(title)).font(.ui(.subheadline)).foregroundStyle(theme.muted); Spacer(); Text((value < 0 ? "−" : "") + moneyText(abs(value))).font(.subheadline.monospacedDigit()).foregroundStyle(theme.ink).privacy(privateMode) }
     }
 }
 
@@ -60,7 +60,7 @@ struct CashFlowCard: View {
         var out: [Point] = []
         for back in (0..<6).reversed() {
             guard let date = Calendar.current.date(byAdding: .month, value: -back, to: Date()) else { continue }
-            let label = date.formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: "es_DO")))
+            let label = date.formatted(.dateTime.month(.abbreviated).locale(AppLanguage.current.locale))
             let entry = totals[Fmt.month.string(from: date)] ?? (0, 0)
             out.append(Point(month: label, kind: "Entró", value: entry.income))
             out.append(Point(month: label, kind: "Salió", value: entry.spent))

@@ -10,7 +10,7 @@ final class VoiceCapture: ObservableObject {
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
-    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "es-DO")) ?? SFSpeechRecognizer(locale: Locale(identifier: "es-US"))
+    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: AppLanguage.current == .english ? "en-US" : "es-DO")) ?? SFSpeechRecognizer(locale: Locale(identifier: "es-US"))
 
     func toggle() async { if listening { stop() } else { await start() } }
 

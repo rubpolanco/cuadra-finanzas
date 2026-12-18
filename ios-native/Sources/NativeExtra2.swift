@@ -59,7 +59,7 @@ struct ForecastCard: View {
         }
     }
     private func forecastStat(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) { Text(title).font(.ui(.caption)).foregroundStyle(theme.muted); Text(value).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink) }
+        VStack(alignment: .leading, spacing: 3) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(value).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink) }
             .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }

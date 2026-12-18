@@ -95,7 +95,7 @@ struct CuadraTabBar: View {
                 .background {
                     if on { Capsule().fill(theme.accent.opacity(0.14)).matchedGeometryEffect(id: "pill", in: pill) }
                 }
-            Text(title).font(.ui(.caption2, .medium)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(LocalizedStringKey(title)).font(.ui(.caption2, .medium)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(on ? theme.accent : theme.muted)
         .frame(maxWidth: .infinity, minHeight: 49)
@@ -151,8 +151,8 @@ struct MoreSheet: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Image(systemName: entry.icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.accent)
                                 .frame(width: 38, height: 38).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 11))
-                            Text(entry.title).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
-                            Text(entry.detail).font(.ui(.caption)).foregroundStyle(theme.muted).multilineTextAlignment(.leading).lineLimit(2)
+                            Text(LocalizedStringKey(entry.title)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                            Text(LocalizedStringKey(entry.detail)).font(.ui(.caption)).foregroundStyle(theme.muted).multilineTextAlignment(.leading).lineLimit(2)
                         }
                         .padding(14).frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
                         .background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))

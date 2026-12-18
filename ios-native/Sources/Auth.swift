@@ -29,6 +29,7 @@ struct LoginView: View {
     var body: some View {
         ZStack(alignment: .top) {
             theme.navy.ignoresSafeArea()
+            LanguagePill(onDark: true).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 20).padding(.top, 8).zIndex(1)
             ScrollView {
                 VStack(spacing: 0) {
                     hero
@@ -52,7 +53,7 @@ struct LoginView: View {
                 }
             }
             .stagger(0)
-            Text(signUpMode ? "Empieza a poner\ntu dinero en orden." : "Tu dinero,\nen orden.")
+            Text(LocalizedStringKey(signUpMode ? "Empieza a poner\ntu dinero en orden." : "Tu dinero,\nen orden."))
                 .font(.sora(size: 36, .bold)).foregroundStyle(.white).lineSpacing(2).contentTransition(.opacity).stagger(1)
             HStack(spacing: 18) {
                 trust("lock.shield.fill", "Privado")
@@ -60,11 +61,11 @@ struct LoginView: View {
                 trust("wifi.slash", "Sin conexión")
             }.stagger(2)
         }
-        .padding(.horizontal, 28).padding(.top, 36).padding(.bottom, 44)
+        .padding(.horizontal, 28).padding(.top, 60).padding(.bottom, 44)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     private func trust(_ icon: String, _ text: String) -> some View {
-        HStack(spacing: 6) { Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: 0x7DB6F7)); Text(text).font(.ui(.footnote, .medium)).foregroundStyle(Color(hex: 0xE6EEFB)) }
+        HStack(spacing: 6) { Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: 0x7DB6F7)); Text(LocalizedStringKey(text)).font(.ui(.footnote, .medium)).foregroundStyle(Color(hex: 0xE6EEFB)) }
     }
 
     private var formCard: some View {
@@ -106,7 +107,7 @@ struct LoginView: View {
             }
             Button { Task { await submit() } } label: {
                 ZStack {
-                    Text(signUpMode ? "Crear cuenta" : "Iniciar sesión").font(.ui(.body, .semibold)).opacity(busy ? 0 : 1)
+                    Text(LocalizedStringKey(signUpMode ? "Crear cuenta" : "Iniciar sesión")).font(.ui(.body, .semibold)).opacity(busy ? 0 : 1)
                     if busy { ProgressView().tint(.white) }
                 }
                 .frame(maxWidth: .infinity).frame(height: 54)
@@ -139,7 +140,7 @@ struct LoginView: View {
         HStack(spacing: 0) {
             ForEach([false, true], id: \.self) { mode in
                 Button { signUpMode = mode; errorText = nil } label: {
-                    Text(mode ? "Crear cuenta" : "Iniciar sesión").font(.ui(.subheadline, .semibold))
+                    Text(LocalizedStringKey(mode ? "Crear cuenta" : "Iniciar sesión")).font(.ui(.subheadline, .semibold))
                         .foregroundStyle(signUpMode == mode ? theme.ink : theme.muted)
                         .frame(maxWidth: .infinity).frame(height: 40)
                         .background {
@@ -155,7 +156,7 @@ struct LoginView: View {
 
     private func field<Content: View>(_ title: String, icon: String, focused: Bool, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.ui(.caption, .semibold)).foregroundStyle(focused ? theme.accent : theme.muted)
+            Text(LocalizedStringKey(title)).font(.ui(.caption, .semibold)).foregroundStyle(focused ? theme.accent : theme.muted)
             HStack(spacing: 10) {
                 Image(systemName: icon).foregroundStyle(focused ? theme.accent : theme.muted).frame(width: 20)
                 content().font(.ui(.body))
@@ -176,7 +177,7 @@ struct LoginView: View {
                     Capsule().fill(step <= strength ? colors[strength] : theme.line).frame(height: 4)
                 }
             }
-            Text(password.count < 12 ? "Mínimo 12 caracteres (\(password.count)/12)" : labels[strength]).font(.ui(.caption)).foregroundStyle(theme.muted)
+            (password.count < 12 ? Text("Mínimo 12 caracteres (\(password.count)/12)") : Text(LocalizedStringKey(labels[strength]))).font(.ui(.caption)).foregroundStyle(theme.muted)
         }.animation(.snappy(duration: 0.25), value: strength)
     }
 

@@ -159,7 +159,7 @@ struct RecurringView: View {
         }
     }
     private func summaryCard(title: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) { Text(title).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink) }
+        VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink) }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
     }
     @ViewBuilder private var suggestionsSection: some View {
@@ -456,7 +456,7 @@ struct SharedView: View {
         }
     }
     private func statBox(title: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) { Text(title).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.headline)).foregroundStyle(theme.ink) }
+        VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.headline)).foregroundStyle(theme.ink) }
             .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
     }
 }
