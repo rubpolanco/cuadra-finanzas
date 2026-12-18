@@ -531,3 +531,33 @@ struct SyncTests {
         #expect(fingerprints.allSatisfy { $0.hasPrefix("native|") && $0.count <= 300 })
     }
 }
+
+@Suite
+struct CatalogTests {
+    @Test func namesAreUniqueAndKeepEveryLegacyName() {
+        let names = Catalog.all.map(\.name)
+        #expect(Set(names).count == names.count)
+        for legacy in Catalog.legacyNames where legacy != "Transferencia" { #expect(names.contains(legacy), "missing \(legacy)") }
+    }
+
+    @Test func budgetLinesKeepTheirOriginalGrouping() {
+        #expect(Set(Catalog.budgetCategories(for: "Hogar y servicios")).isSuperset(of: ["Hogar y servicios", "Hogar", "Servicios"]))
+        #expect(Set(Catalog.budgetCategories(for: "Vida y ocio")).isSuperset(of: ["Vida y ocio", "Entretenimiento"]))
+        #expect(Catalog.budgetCategories(for: "Alimentación").contains("Alimentación"))
+        // Shopping was never part of a budget line; it still is not.
+        #expect(!Catalog.expense.contains { $0.budgetGroup != nil && ["Compras", "Ropa y calzado", "Electrónica"].contains($0.name) })
+    }
+
+    @Test func everyCategoryHasAnIconAndIncomeAndExpenseDoNotOverlap() {
+        #expect(Catalog.all.allSatisfy { !$0.icon.isEmpty })
+        #expect(Set(Catalog.expense.map(\.name)).isDisjoint(with: Catalog.income.map(\.name)))
+        #expect(categoryIcon("Salario") == "banknote.fill")
+        #expect(categoryIcon("Algo desconocido") == "tag.fill")
+    }
+
+    @Test func tagSuggestionsAreUniqueAndShort() {
+        let tags = Catalog.tagSuggestions.flatMap(\.tags)
+        #expect(Set(tags).count == tags.count)
+        #expect(tags.allSatisfy { $0.count <= 40 })
+    }
+}

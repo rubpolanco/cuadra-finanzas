@@ -225,7 +225,7 @@ struct EditTransactionSheet: View {
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
-                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos"], id: \.self) { Text(tr($0)).tag($0) } }
+                    CategoryPicker(title: "Categoría", selection: $category, income: nil)
                     TextField("Cuenta", text: $account)
                     DatePicker("Fecha", selection: $date, displayedComponents: .date)
                     TextField("Etiquetas (separadas por coma)", text: $tagsText)

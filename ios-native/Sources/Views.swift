@@ -4,23 +4,11 @@ import UIKit
 import PhotosUI
 
 func categoryColor(_ name: String) -> Color {
-    let palette: [String: UInt32] = ["Vivienda": 0x4F9CE9, "Alimentación": 0xF07C1E, "Transporte": 0x2F9E6E, "Hogar": 0x8B6FD8, "Hogar y servicios": 0x8B6FD8, "Servicios": 0x94A3B8, "Salud": 0xE05260, "Vida y ocio": 0x12A5A5, "Entretenimiento": 0x12A5A5, "Educación": 0xD9A404, "Compras": 0xE06BA8, "Ingresos": 0x2F9E6E]
-    return Color(hex: palette[name] ?? 0x94A3B8)
+    Color(hex: Catalog.info(name)?.hex ?? 0x94A3B8)
 }
 
 func categoryIcon(_ name: String) -> String {
-    switch name {
-    case "Vivienda": return "house.fill"
-    case "Alimentación": return "fork.knife"
-    case "Transporte": return "car.fill"
-    case "Hogar", "Hogar y servicios", "Servicios": return "bolt.fill"
-    case "Salud": return "cross.case.fill"
-    case "Vida y ocio", "Entretenimiento": return "sparkles"
-    case "Educación": return "book.fill"
-    case "Ingresos", "Salario", "Nómina": return "banknote.fill"
-    case "Transferencia": return "arrow.left.arrow.right"
-    default: return "tag.fill"
-    }
+    Catalog.info(name)?.icon ?? (name == "Transferencia" ? "arrow.left.arrow.right" : "tag.fill")
 }
 
 struct CategoryTile: View {
@@ -203,13 +191,12 @@ struct AddTransactionSheet: View {
     @StateObject private var voice = VoiceCapture()
     @State private var useSplits = false
     @State private var splitCategory1 = "Alimentación"
-    @State private var splitCategory2 = "Hogar"
+    @State private var splitCategory2 = "Servicios"
     @State private var splitAmount1Text = ""
     @State private var splitAmount2Text = ""
     @State private var errorText: String?
     @State private var busy = false
     init(isIncome: Bool) { _isIncome = State(initialValue: isIncome) }
-    private let categories = ["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos"]
     var body: some View {
         NavigationStack {
             Form {
@@ -222,22 +209,27 @@ struct AddTransactionSheet: View {
                     if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.ui(.caption)).foregroundStyle(.secondary) }
                 }
                 Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented)
+                    .onChange(of: isIncome) { _, income in
+                        let list = income ? Catalog.income : Catalog.expense
+                        if !list.contains(where: { $0.name == category }) { category = list[0].name }
+                    }
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
                     Picker("Moneda", selection: $currency) { ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) } }
-                    Picker("Categoría", selection: $category) { ForEach(categories, id: \.self) { Text(tr($0)).tag($0) } }
+                    CategoryPicker(title: "Categoría", selection: $category, income: isIncome)
                     Picker("Cuenta", selection: $account) {
                         ForEach(store.accounts.isEmpty ? ["Efectivo"] : store.accounts.map { "\($0.institution) · \($0.name)" }, id: \.self) { Text(tr($0)).tag($0) }
                         if !store.accounts.isEmpty { Text("Efectivo").tag("Efectivo") }
                     }
                     DatePicker("Fecha", selection: $date, displayedComponents: .date)
                     TextField("Etiquetas (separadas por coma)", text: $tagsText)
+                    TagSuggestions(text: $tagsText)
                     Toggle("Dividir en dos categorías", isOn: $useSplits)
                     if useSplits {
-                        Picker("Primera categoría", selection: $splitCategory1) { ForEach(categories, id: \.self) { Text(tr($0)).tag($0) } }
+                        CategoryPicker(title: "Primera categoría", selection: $splitCategory1)
                         TextField("Monto primera parte", text: $splitAmount1Text).keyboardType(.decimalPad)
-                        Picker("Segunda categoría", selection: $splitCategory2) { ForEach(categories, id: \.self) { Text(tr($0)).tag($0) } }
+                        CategoryPicker(title: "Segunda categoría", selection: $splitCategory2)
                         TextField("Monto segunda parte", text: $splitAmount2Text).keyboardType(.decimalPad)
                         Text("El total dividido debe coincidir con el movimiento").font(.ui(.caption)).foregroundStyle(.secondary)
                     }
@@ -295,7 +287,7 @@ struct BudgetsView: View {
     private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
     private var monthKey: String { let f = Fmt.month; return f.string(from: Date()) }
     private func spent(_ category: String) -> Double {
-        let aliases: [String] = ["Hogar y servicios": ["Hogar y servicios", "Hogar", "Servicios"], "Vida y ocio": ["Vida y ocio", "Entretenimiento"]][category] ?? [category]
+        let aliases = Catalog.budgetCategories(for: category)
         return Aggregates.spent(in: aliases, monthPrefix: monthKey, store.transactions) { store.converted($0, from: $1) }
     }
     private var income: Double { Aggregates.totals(store.transactions, monthPrefix: monthKey) { store.converted($0, from: $1) }.income }

@@ -245,7 +245,7 @@ struct RecurringSheet: View {
                 Section("Recurrente") {
                     TextField("Nombre", text: $name)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
-                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos"], id: \.self) { Text(tr($0)).tag($0) } }
+                    CategoryPicker(title: "Categoría", selection: $category, income: nil)
                     Picker("Frecuencia", selection: $frequency) { Text("Semanal").tag("weekly"); Text("Mensual").tag("monthly"); Text("Anual").tag("yearly") }
                     DatePicker("Próxima fecha", selection: $nextOn, displayedComponents: .date)
                     Toggle("Activo", isOn: $active)
@@ -364,7 +364,7 @@ struct RuleSheet: View {
             Form {
                 Section("Nueva regla") {
                     TextField("El comercio contiene", text: $merchant)
-                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos"], id: \.self) { Text(tr($0)).tag($0) } }
+                    CategoryPicker(title: "Categoría", selection: $category, income: nil)
                     TextField("Cuenta opcional", text: $account)
                     TextField("Etiquetas opcionales", text: $tagsText)
                 }
@@ -454,7 +454,7 @@ struct SharedView: View {
                 TextField("Descripción", text: $merchant).textFieldStyle(.roundedBorder)
                 HStack {
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
-                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Compras"], id: \.self) { Text(tr($0)).tag($0) } }
+                    CategoryPicker(title: "Categoría", selection: $category, income: nil)
                 }
                 DatePicker("Fecha", selection: $expenseDate, displayedComponents: .date)
                 Button("Registrar gasto") {
