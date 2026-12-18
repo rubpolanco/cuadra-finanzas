@@ -20,12 +20,18 @@ struct AppShell: View {
         }
     }()
     var body: some View {
-        page
+        ZStack {
+            page
+                .id(selection)
+                .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 10)).combined(with: .scale(scale: 0.99)), removal: .opacity))
+        }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(.spring(response: 0.38, dampingFraction: 0.86), value: selection)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 CuadraTabBar(selection: $selection, onAdd: { sheet = .add }, onMore: { sheet = .more })
             }
             .sensoryFeedback(.selection, trigger: selection)
+            .sensoryFeedback(.impact(weight: .medium), trigger: sheet == .add)
             .sheet(item: $sheet) { item in
                 switch item {
                 case .more: MoreSheet(selection: $selection) { sheet = $0 }
@@ -55,6 +61,7 @@ struct CuadraTabBar: View {
     let onAdd: () -> Void
     let onMore: () -> Void
     @Environment(\.cuadraTheme) private var theme
+    @Namespace private var pill
     private var moreActive: Bool { [2, 3, 4, 5, 6].contains(selection) }
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
@@ -62,20 +69,32 @@ struct CuadraTabBar: View {
             tab("Movimientos", "list.bullet", 1)
             addButton
             tab("Cuentas", "building.columns.fill", 7)
-            Button(action: onMore) { label("Más", "ellipsis", moreActive) }.buttonStyle(.plain).accessibilityAddTraits(moreActive ? .isSelected : [])
+            Button(action: onMore) { label("Más", "ellipsis", moreActive, tag: 99) }.buttonStyle(Pressable(scale: 0.9)).accessibilityAddTraits(moreActive ? .isSelected : [])
         }
         .padding(.horizontal, 6).padding(.top, 6)
-        .background(.bar, ignoresSafeAreaEdges: .bottom)
-        .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
+        .background(theme.surface.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) {
+            // Hairline stops short of the raised button so no line cuts through it.
+            HStack(spacing: 0) {
+                Rectangle().fill(theme.line).frame(height: 1)
+                Color.clear.frame(width: 88, height: 1)
+                Rectangle().fill(theme.line).frame(height: 1)
+            }
+        }
+        .contentShape(Rectangle())
+        .simultaneousGesture(TapGesture(count: 2).onEnded { onAdd() })
+        .animation(.spring(response: 0.35, dampingFraction: 0.78), value: selection)
     }
     private func tab(_ title: String, _ icon: String, _ tag: Int) -> some View {
-        Button { selection = tag } label: { label(title, icon, selection == tag) }
-            .buttonStyle(.plain).accessibilityAddTraits(selection == tag ? .isSelected : [])
+        Button { selection = tag } label: { label(title, icon, selection == tag, tag: tag) }
+            .buttonStyle(Pressable(scale: 0.9)).accessibilityAddTraits(selection == tag ? .isSelected : [])
     }
-    private func label(_ title: String, _ icon: String, _ on: Bool) -> some View {
+    private func label(_ title: String, _ icon: String, _ on: Bool, tag: Int) -> some View {
         VStack(spacing: 2) {
-            Image(systemName: icon).font(.system(size: 19, weight: .semibold)).frame(width: 52, height: 30)
-                .background(on ? theme.accent.opacity(0.14) : Color.clear, in: Capsule())
+            Image(systemName: icon).font(.system(size: 19, weight: .semibold)).frame(width: 56, height: 30)
+                .background {
+                    if on { Capsule().fill(theme.accent.opacity(0.14)).matchedGeometryEffect(id: "pill", in: pill) }
+                }
             Text(title).font(.ui(.caption2, .medium)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(on ? theme.accent : theme.muted)
@@ -87,13 +106,14 @@ struct CuadraTabBar: View {
             VStack(spacing: 2) {
                 Image(systemName: "plus").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 56, height: 56).background(theme.accent, in: Circle())
-                    .shadow(color: theme.accent.opacity(0.35), radius: 10, x: 0, y: 4)
-                    .offset(y: -14)
-                Text("Agregar").font(.ui(.caption2, .medium)).foregroundStyle(theme.muted).offset(y: -14)
+                    .overlay(Circle().stroke(theme.surface, lineWidth: 6).padding(-3))
+                    .shadow(color: theme.accent.opacity(0.35), radius: 10, x: 0, y: 5)
+                    .offset(y: -18)
+                Text("Agregar").font(.ui(.caption2, .medium)).foregroundStyle(theme.muted).offset(y: -18)
             }
             .frame(maxWidth: .infinity, minHeight: 49, alignment: .bottom)
         }
-        .buttonStyle(.plain).accessibilityLabel("Agregar movimiento")
+        .buttonStyle(Pressable(scale: 0.9)).accessibilityLabel("Agregar movimiento").accessibilityHint("Toca dos veces la barra inferior para agregar rápido")
     }
 }
 
@@ -136,7 +156,7 @@ struct MoreSheet: View {
                         }
                         .padding(14).frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
                         .background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(Pressable(scale: 0.97))
                 }
             }
             Spacer(minLength: 0)

@@ -29,6 +29,7 @@ struct RootView: View {
     @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
     @StateObject private var lock = AppLock()
     @Environment(\.scenePhase) private var phase
+    @State private var showSplash = true
     var body: some View {
         let themeChoice = AppTheme(rawValue: themeRaw) ?? .system
         let resolved = CuadraTheme.resolve(themeChoice, system: systemScheme)
@@ -42,6 +43,8 @@ struct RootView: View {
         .environment(\.cuadraTheme, resolved)
         .environment(\.locale, Locale(identifier: "es_DO"))
         .preferredColorScheme(resolved.isDark ? .dark : .light)
+        .overlay { if showSplash { SplashView().transition(.opacity) } }
+        .task { try? await Task.sleep(nanoseconds: 1_000_000_000); withAnimation(.easeOut(duration: 0.45)) { showSplash = false } }
         .overlay { if lock.locked || (lock.enabled && phase != .active) { LockView { Task { await lock.unlock() } }.environment(\.cuadraTheme, resolved).transition(.opacity) } }
         .onChange(of: phase) { _, newPhase in
             if newPhase == .background { lock.lockIfNeeded(); Task { await store.flushOutbox() } }
@@ -50,94 +53,6 @@ struct RootView: View {
         }
         .task { if store.isDemo { await store.load() } else { await store.syncIfDue() } }
         .task { await lock.unlock() }
-    }
-}
-
-struct LoginView: View {
-    @EnvironmentObject var store: Store
-    @Environment(\.cuadraTheme) var theme
-    @State private var email = ""
-    @State private var password = ""
-    @State private var signUpMode = false
-    @State private var showPassword = false
-    @State private var errorText: String?
-    @State private var busy = false
-    var body: some View {
-        ZStack {
-            theme.paper.ignoresSafeArea()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    brandPanel
-                    formPanel
-                }
-            }
-        }
-    }
-    private var brandPanel: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            BrandLockup(onDark: true)
-            Text("Tu dinero,\nen orden.").font(.sora(size: 38, .bold)).foregroundStyle(.white)
-            Text("Saldos, presupuesto, deudas y metas en una sola vista, pensados para la República Dominicana.").foregroundStyle(Color(hex: 0xAEBFD6)).lineSpacing(4)
-            VStack(alignment: .leading, spacing: 10) {
-                trustRow(icon: "lock.shield.fill", text: "Cada cuenta ve únicamente sus propios registros")
-                trustRow(icon: "banknote.fill", text: "Sin credenciales bancarias: Cuadra no mueve dinero")
-                trustRow(icon: "icloud.fill", text: "Respaldo privado en la nube")
-            }
-        }
-        .padding(28)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LinearGradient(colors: [theme.navy, Color(hex: 0x12376F)], startPoint: .topLeading, endPoint: .bottomTrailing))
-    }
-    private func trustRow(icon: String, text: String) -> some View {
-        HStack(spacing: 12) { Image(systemName: icon).foregroundStyle(Color(hex: 0x7DB6F7)); Text(text).font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xE6EEFB)) }
-    }
-    private var formPanel: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(signUpMode ? "Crea tu espacio privado" : "Bienvenido de nuevo")
-                .font(.sora(size: 26, .bold)).foregroundStyle(theme.ink)
-            Picker("Modo", selection: $signUpMode) {
-                Text("Iniciar sesión").tag(false)
-                Text("Crear cuenta").tag(true)
-            }.pickerStyle(.segmented)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Correo electrónico").font(.ui(.caption, .semibold)).foregroundStyle(theme.muted)
-                TextField("tu@correo.com", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().padding(.horizontal, 12).frame(height: 48).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.line))
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Contraseña").font(.ui(.caption, .semibold)).foregroundStyle(theme.muted)
-                HStack {
-                    Group { if showPassword { TextField("Mínimo 12 caracteres", text: $password) } else { SecureField("Mínimo 12 caracteres", text: $password) } }
-                    Button { showPassword.toggle() } label: { Image(systemName: showPassword ? "eye.slash" : "eye") }
-                }
-                .padding(.horizontal, 10).background(theme.surface).overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.line))
-                if signUpMode { Text("Mínimo 12 caracteres.").font(.ui(.caption)).foregroundStyle(theme.muted) }
-            }
-            if let errorText {
-                Text(errorText).font(.ui(.footnote)).foregroundStyle(Color(hex: 0xB83A3A)).frame(maxWidth: .infinity, alignment: .leading).padding(12).background(Color(hex: 0xFFF0F0)).clipShape(RoundedRectangle(cornerRadius: 10))
-            }
-            Button {
-                Task { await submit() }
-            } label: {
-                Group { if busy { ProgressView().tint(.white) } else { Text(signUpMode ? "Crear cuenta" : "Iniciar sesión").fontWeight(.semibold) } }
-                    .frame(maxWidth: .infinity).padding(.vertical, 14).background(theme.accent).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 12))
-            }.disabled(busy || email.isEmpty || password.count < 12)
-            Button("Explorar la demostración") {
-                store.enterDemo()
-                Task { await store.load() }
-            }.frame(maxWidth: .infinity).foregroundStyle(theme.accent)
-            HStack(spacing: 8) { Image("TechConnectMark").resizable().scaledToFit().frame(width: 20, height: 20); Text("Cuadra by Tech Connect").font(.ui(.caption)).foregroundStyle(theme.muted) }.frame(maxWidth: .infinity).padding(.top, 8)
-            Spacer(minLength: 24)
-        }
-        .padding(24)
-        .background(theme.surface)
-    }
-    private func submit() async {
-        busy = true; errorText = nil; defer { busy = false }
-        do {
-            try await store.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password, signUp: signUpMode)
-        } catch {
-            errorText = error.localizedDescription
-        }
     }
 }
 

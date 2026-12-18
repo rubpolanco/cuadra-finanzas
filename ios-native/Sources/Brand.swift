@@ -4,12 +4,13 @@ import SwiftUI
 struct CuadraMark: View {
     var size: CGFloat = 32
     var tile = false
+    var forceDark = false
     @Environment(\.cuadraTheme) private var theme
     var body: some View {
         Canvas { context, canvas in
             let k = canvas.width / 64
-            let letter: Color = tile ? .white : (theme.isDark ? .white : theme.accent)
-            let rules: Color = tile ? Color(hex: 0x73B4F7) : (theme.isDark ? Color(hex: 0x73B4F7) : Color(hex: 0x4F9CE9))
+            let letter: Color = tile ? .white : ((theme.isDark || forceDark) ? .white : theme.accent)
+            let rules: Color = tile ? Color(hex: 0x73B4F7) : ((theme.isDark || forceDark) ? Color(hex: 0x73B4F7) : Color(hex: 0x4F9CE9))
             if tile { context.fill(Path(roundedRect: CGRect(x: 0, y: 0, width: canvas.width, height: canvas.width), cornerRadius: 16 * k), with: .color(Color(hex: 0x0B2B5A))) }
             var arc = Path()
             let center = CGPoint(x: 29.6 * k, y: 32 * k), radius = 21 * k

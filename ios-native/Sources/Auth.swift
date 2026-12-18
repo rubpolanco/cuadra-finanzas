@@ -1,0 +1,193 @@
+import SwiftUI
+
+private enum Field { case email, password }
+
+struct LoginView: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.cuadraTheme) var theme
+    @FocusState private var focus: Field?
+    @Namespace private var modeNS
+    @State private var email = ""
+    @State private var password = ""
+    @State private var signUpMode = false
+    @State private var showPassword = false
+    @State private var errorText: String?
+    @State private var errorCount = 0
+    @State private var busy = false
+    private let onNavy = Color(hex: 0xA9BBD6)
+
+    private var strength: Int {
+        var score = 0
+        if password.count >= 12 { score += 1 }
+        if password.count >= 16 { score += 1 }
+        if password.contains(where: \.isNumber) && password.contains(where: \.isLetter) { score += 1 }
+        if password.contains(where: { !$0.isLetter && !$0.isNumber }) { score += 1 }
+        return password.isEmpty ? 0 : max(1, score)
+    }
+    private var canSubmit: Bool { !busy && email.contains("@") && password.count >= 12 }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            theme.navy.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 0) {
+                    hero
+                    formCard
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .sensoryFeedback(.error, trigger: errorCount)
+        .animation(.snappy(duration: 0.3), value: signUpMode)
+    }
+
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                CuadraMark(size: 44, tile: true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("cuadra").font(.sora(size: 26, .bold)).foregroundStyle(.white)
+                    Text("by Tech Connect").font(.ui(.caption)).foregroundStyle(onNavy)
+                }
+            }
+            .stagger(0)
+            Text(signUpMode ? "Empieza a poner\ntu dinero en orden." : "Tu dinero,\nen orden.")
+                .font(.sora(size: 36, .bold)).foregroundStyle(.white).lineSpacing(2).contentTransition(.opacity).stagger(1)
+            HStack(spacing: 18) {
+                trust("lock.shield.fill", "Privado")
+                trust("icloud.fill", "Respaldo")
+                trust("wifi.slash", "Sin conexión")
+            }.stagger(2)
+        }
+        .padding(.horizontal, 28).padding(.top, 36).padding(.bottom, 44)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    private func trust(_ icon: String, _ text: String) -> some View {
+        HStack(spacing: 6) { Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: 0x7DB6F7)); Text(text).font(.ui(.footnote, .medium)).foregroundStyle(Color(hex: 0xE6EEFB)) }
+    }
+
+    private var formCard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            modeSwitch
+            VStack(alignment: .leading, spacing: 14) {
+                field("Correo electrónico", icon: "envelope", focused: focus == .email) {
+                    TextField("tu@correo.com", text: $email)
+                        .keyboardType(.emailAddress).textContentType(.emailAddress)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .submitLabel(.next).focused($focus, equals: .email)
+                        .onSubmit { focus = .password }
+                }
+                field("Contraseña", icon: "lock", focused: focus == .password) {
+                    HStack {
+                        Group {
+                            if showPassword { TextField("Mínimo 12 caracteres", text: $password) } else { SecureField("Mínimo 12 caracteres", text: $password) }
+                        }
+                        .textContentType(signUpMode ? .newPassword : .password)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .submitLabel(.go).focused($focus, equals: .password)
+                        .onSubmit { if canSubmit { Task { await submit() } } }
+                        Button { showPassword.toggle() } label: {
+                            Image(systemName: showPassword ? "eye.slash" : "eye").foregroundStyle(theme.muted).frame(width: 44, height: 44)
+                        }.accessibilityLabel(showPassword ? "Ocultar contraseña" : "Mostrar contraseña")
+                    }
+                }
+                if signUpMode { strengthMeter.transition(.opacity.combined(with: .move(edge: .top))) }
+            }
+            if let errorText {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color(hex: 0xD64545))
+                    Text(errorText).font(.ui(.footnote)).foregroundStyle(theme.ink)
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(hex: 0xD64545).opacity(0.1)).clipShape(RoundedRectangle(cornerRadius: 12))
+                .modifier(Shake(animatableData: CGFloat(errorCount)))
+                .transition(.opacity)
+            }
+            Button { Task { await submit() } } label: {
+                ZStack {
+                    Text(signUpMode ? "Crear cuenta" : "Iniciar sesión").font(.ui(.body, .semibold)).opacity(busy ? 0 : 1)
+                    if busy { ProgressView().tint(.white) }
+                }
+                .frame(maxWidth: .infinity).frame(height: 54)
+                .background(canSubmit || busy ? theme.accent : theme.accent.opacity(0.35))
+                .foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 16))
+            }
+            .buttonStyle(Pressable(scale: 0.97)).disabled(!canSubmit)
+            HStack { Rectangle().fill(theme.line).frame(height: 1); Text("o").font(.ui(.footnote)).foregroundStyle(theme.muted); Rectangle().fill(theme.line).frame(height: 1) }
+            Button {
+                store.enterDemo()
+                Task { await store.load() }
+            } label: {
+                Label("Explorar la demostración", systemImage: "play.circle")
+                    .font(.ui(.body, .semibold)).foregroundStyle(theme.accent)
+                    .frame(maxWidth: .infinity).frame(height: 52)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line, lineWidth: 1.5))
+            }.buttonStyle(Pressable(scale: 0.97))
+            HStack(spacing: 8) {
+                Image("TechConnectMark").resizable().scaledToFit().frame(width: 18, height: 18)
+                Text("Cuadra by Tech Connect").font(.ui(.caption)).foregroundStyle(theme.muted)
+            }.frame(maxWidth: .infinity).padding(.top, 6)
+        }
+        .padding(.horizontal, 24).padding(.top, 28).padding(.bottom, 40)
+        .frame(maxWidth: .infinity, minHeight: 560, alignment: .top)
+        .background(theme.paper.clipShape(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30)).ignoresSafeArea(edges: .bottom))
+        .animation(.snappy(duration: 0.25), value: errorText)
+    }
+
+    private var modeSwitch: some View {
+        HStack(spacing: 0) {
+            ForEach([false, true], id: \.self) { mode in
+                Button { signUpMode = mode; errorText = nil } label: {
+                    Text(mode ? "Crear cuenta" : "Iniciar sesión").font(.ui(.subheadline, .semibold))
+                        .foregroundStyle(signUpMode == mode ? theme.ink : theme.muted)
+                        .frame(maxWidth: .infinity).frame(height: 40)
+                        .background {
+                            if signUpMode == mode {
+                                RoundedRectangle(cornerRadius: 11).fill(theme.surface).shadow(color: .black.opacity(0.08), radius: 3, y: 1).matchedGeometryEffect(id: "mode", in: modeNS)
+                            }
+                        }
+                }.buttonStyle(.plain)
+            }
+        }
+        .padding(4).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func field<Content: View>(_ title: String, icon: String, focused: Bool, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.ui(.caption, .semibold)).foregroundStyle(focused ? theme.accent : theme.muted)
+            HStack(spacing: 10) {
+                Image(systemName: icon).foregroundStyle(focused ? theme.accent : theme.muted).frame(width: 20)
+                content().font(.ui(.body))
+            }
+            .padding(.horizontal, 14).frame(minHeight: 52)
+            .background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(focused ? theme.accent : theme.line, lineWidth: focused ? 2 : 1))
+            .animation(.easeOut(duration: 0.15), value: focused)
+        }
+    }
+
+    private var strengthMeter: some View {
+        let labels = ["", "Débil", "Aceptable", "Buena", "Excelente"]
+        let colors: [Color] = [theme.line, Color(hex: 0xD64545), theme.orange, Color(hex: 0x3B8EDB), Color(hex: 0x2F9E6E)]
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 5) {
+                ForEach(1...4, id: \.self) { step in
+                    Capsule().fill(step <= strength ? colors[strength] : theme.line).frame(height: 4)
+                }
+            }
+            Text(password.count < 12 ? "Mínimo 12 caracteres (\(password.count)/12)" : labels[strength]).font(.ui(.caption)).foregroundStyle(theme.muted)
+        }.animation(.snappy(duration: 0.25), value: strength)
+    }
+
+    private func submit() async {
+        focus = nil
+        busy = true; errorText = nil; defer { busy = false }
+        do {
+            try await store.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password, signUp: signUpMode)
+        } catch {
+            errorText = error.localizedDescription
+            withAnimation(.linear(duration: 0.4)) { errorCount += 1 }
+        }
+    }
+}

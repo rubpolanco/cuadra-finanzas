@@ -96,14 +96,14 @@ struct DashboardView: View {
                     monthHeader
                     if store.syncFailed || store.pendingCount > 0 { syncBanner }
                     if store.signedIn && !store.isDemo && store.accounts.isEmpty { onboardingCard }
-                    hero(stats: stats, next: upcoming.first)
-                    actionStrip
-                    if !store.accounts.isEmpty { accountsDeck }
-                    if let next = upcoming.first { nextPayment(next) }
+                    hero(stats: stats, next: upcoming.first).stagger(1)
+                    actionStrip.stagger(2)
+                    if !store.accounts.isEmpty { accountsDeck.stagger(3) }
+                    if let next = upcoming.first { nextPayment(next).stagger(4) }
                     let week = upcoming.filter { $0.date <= (Calendar.current.date(byAdding: .day, value: 7, to: Calendar.current.startOfDay(for: Date())) ?? Date()) }
-                    if !week.isEmpty { weekCard(week) }
-                    if !store.transactions.isEmpty { recentCard }
-                    NetWorthCard()
+                    if !week.isEmpty { weekCard(week).stagger(5) }
+                    if !store.transactions.isEmpty { recentCard.stagger(6) }
+                    NetWorthCard().stagger(7)
                     ForecastCard()
                 }
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
@@ -111,7 +111,7 @@ struct DashboardView: View {
             .background(theme.paper.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await store.load() }
-            .onAppear { animatedAvailable = available }
+            .onAppear { withAnimation(.easeOut(duration: 1.1)) { animatedAvailable = available } }
             .onChange(of: available) { _, newValue in withAnimation(.easeOut(duration: 0.8)) { animatedAvailable = newValue } }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: addIncome) }
             .sheet(isPresented: $showSettings) { SettingsView() }
@@ -171,7 +171,7 @@ struct DashboardView: View {
                 Spacer()
                 Button { selection = 5 } label: { Label("Ver flujo", systemImage: "arrow.right").labelStyle(TrailingIcon()).font(.ui(.subheadline, .semibold)).foregroundStyle(.white).frame(minHeight: 44) }
             }
-            Text(moneyText(animatedAvailable)).font(.sora(size: 44)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText())
+            Text(moneyText(animatedAvailable)).font(.sora(size: 44)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText(value: animatedAvailable))
                 .privacy(privateMode, radius: 8).accessibilityLabel("Disponible hoy \(moneyText(available))")
             HStack(spacing: 0) {
                 statCell("Entró", "+" + moneyText(stats.income))
@@ -236,7 +236,7 @@ struct DashboardView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 13))
                 Text(title).font(.ui(.caption, .medium)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.8)
             }.frame(maxWidth: .infinity)
-        }.buttonStyle(.plain)
+        }.buttonStyle(Pressable())
     }
 
     private var accountsDeck: some View {
