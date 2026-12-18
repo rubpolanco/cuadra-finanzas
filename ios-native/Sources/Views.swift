@@ -57,7 +57,7 @@ struct TransactionRow: View {
             }
             Spacer(minLength: 8)
             Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(tx.amount >= 0 ? Color(hex: 0x2F9E6E) : theme.ink).privacy(privateMode, radius: 5)
-        }.padding(.vertical, 10).padding(.horizontal, 14)
+        }.padding(.vertical, 10).padding(.horizontal, 14).accessibilityElement(children: .combine)
     }
 }
 
@@ -81,13 +81,20 @@ struct TransactionsView: View {
         var order: [String] = []
         var buckets: [String: [Tx]] = [:]
         for tx in filtered {
-            let key = String(tx.occurredOn.prefix(7))
+            let key = tx.occurredOn
             if buckets[key] == nil { order.append(key) }
             buckets[key, default: []].append(tx)
         }
         return order.map { (key: $0, items: buckets[$0] ?? []) }
     }
-    private func monthTitle(_ key: String) -> String { Fmt.month.date(from: key).map { Spanish.monthYear.string(from: $0).capitalizedFirst } ?? key }
+    private func dayHeader(_ group: (key: String, items: [Tx])) -> some View {
+        let net = group.items.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }
+        return HStack {
+            Text(friendlyDay(group.key)).font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted).textCase(nil)
+            Spacer()
+            Text((net >= 0 ? "+" : "−") + moneyText(abs(net))).font(.ui(.footnote, .semibold)).monospacedDigit().foregroundStyle(theme.muted).textCase(nil)
+        }
+    }
     private var reviewBar: some View {
         let key = Fmt.month.string(from: Date())
         let month = store.transactions.filter { $0.occurredOn.hasPrefix(key) }
@@ -131,7 +138,7 @@ struct TransactionsView: View {
                                         .onTapGesture { editingTx = tx }
                                 }
                             } header: {
-                                Text(monthTitle(group.key)).font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted).textCase(nil)
+                                dayHeader(group)
                             }
                         }
                     }.listStyle(.plain).scrollContentBackground(.hidden)
@@ -139,7 +146,6 @@ struct TransactionsView: View {
             }
             .background(AuroraBackground())
             .navigationTitle("Movimientos")
-            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "Buscar movimientos")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Nuevo movimiento") { showAdd = true }; Button("Importar CSV") { showImporter = true } } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel("Agregar movimiento") } }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
