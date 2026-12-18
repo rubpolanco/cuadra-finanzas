@@ -31,9 +31,10 @@ enum Keychain {
     }
 }
 
+@MainActor
 final class SupabaseClient {
-    static let baseURL = "https://ukcxorhnarortizfqvcj.supabase.co"
-    static let publishableKey = "sb_publishable_bKJ6u-eh1m16Y7-KIGKkJA_U1c8KWaw"
+    nonisolated static let baseURL = "https://ukcxorhnarortizfqvcj.supabase.co"
+    nonisolated static let publishableKey = "sb_publishable_bKJ6u-eh1m16Y7-KIGKkJA_U1c8KWaw"
     @Published var accessToken: String? {
         didSet { if let accessToken { Keychain.set(accessToken, for: "accessToken") } else { Keychain.remove("accessToken") } }
     }
@@ -467,6 +468,9 @@ final class Store: ObservableObject {
     func signOutAll() {
         if let uid = client.userId { Persistence.clear(uid: uid) }
         Task { await Reminders.clear() }
+        // Pending writes belong to the account that made them; they must not reach the next one.
+        flushTask?.cancel(); flushTask = nil
+        outbox = []; pendingCount = 0; storageFailed = false; debtPayments = []
         client.signOut(); signedIn = false; isDemo = false; syncFailed = false
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
     }

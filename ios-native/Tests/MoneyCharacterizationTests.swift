@@ -93,6 +93,26 @@ struct MoneyCharacterizationTests {
         #expect(store.netWorthDOP == store.accountsTotalDOP)
     }
 
+    @Test func signOutDropsPendingWritesAndPerAccountState() async {
+        let uid = "unit-test-signout"
+        let store = Store()
+        store.client.userId = uid
+        store.client.accessToken = "unit-test-token"
+        store.signedIn = true
+        await store.addGoal(name: "G", target: 10, current: 0)
+        store.debtPayments = [DebtPayment(id: "p", debtId: "d", amountCents: 100, paidOn: "2026-01-01")]
+        #expect(store.pendingCount == 1)
+        #expect(!Persistence.loadOutbox(uid: uid).isEmpty)
+
+        store.signOutAll()
+
+        #expect(store.pendingCount == 0)
+        #expect(store.debtPayments.isEmpty)
+        #expect(store.transactions.isEmpty)
+        #expect(Persistence.loadOutbox(uid: uid).isEmpty)
+        #expect(!store.client.isSignedIn)
+    }
+
     @Test func currencyWithoutRateIsReported() {
         let saved = Store.rates
         defer { Store.rates = saved }
@@ -234,6 +254,15 @@ struct PersistenceTests {
         #expect(kept.count == 1)
         let preserved = try Data(contentsOf: dir.appendingPathComponent(kept[0]))
         #expect(String(decoding: preserved, as: UTF8.self) == "{not json")
+    }
+
+    @Test func olderSnapshotNeverOverwritesNewer() throws {
+        let uid = "unit-test-order"
+        defer { removeLeftovers(uid) }
+        #expect(try Persistence.write(sample(-111), uid: uid, sequence: 2))
+        #expect(try Persistence.write(sample(-222), uid: uid, sequence: 1) == false)
+        let loaded = try #require(Persistence.load(uid: uid))
+        #expect(loaded.transactions.first?.amountCents == -111)
     }
 
     @Test func outboxSurvivesWriteAndReload() {

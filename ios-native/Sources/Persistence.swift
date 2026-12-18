@@ -56,11 +56,27 @@ enum Persistence {
         stamped.version = snapshotVersion
         try JSONEncoder().encode(stamped).write(to: url, options: [.atomic, .completeFileProtection])
     }
+    private static let writeLock = NSLock()
+    private static var issued = 0
+    private static var written: [String: Int] = [:]
+
     static func save(_ snapshot: Snapshot, uid: String) {
+        writeLock.lock(); issued += 1; let sequence = issued; writeLock.unlock()
         Task.detached(priority: .utility) {
-            do { try saveNow(snapshot, uid: uid) }
+            do { try write(snapshot, uid: uid, sequence: sequence) }
             catch { Diagnostics.shared.record("persist_failed", ["file": "snapshot", "error": String(describing: type(of: error))]) }
         }
+    }
+
+    /// Writes one snapshot unless a newer one for the same user already reached disk, so background
+    /// writes that finish out of order cannot put old data back. Returns false when skipped.
+    @discardableResult
+    static func write(_ snapshot: Snapshot, uid: String, sequence: Int) throws -> Bool {
+        writeLock.lock(); defer { writeLock.unlock() }
+        if let last = written[uid], sequence < last { return false }
+        try saveNow(snapshot, uid: uid)
+        written[uid] = sequence
+        return true
     }
     static func load(uid: String) -> Snapshot? {
         load(Snapshot.self, name: "snapshot-\(uid)")
