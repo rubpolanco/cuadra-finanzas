@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Security
+import Combine
 
 enum ClientError: LocalizedError {
     case message(String)
@@ -243,7 +244,20 @@ final class Store: ObservableObject {
     @Published var isDemo = false
     @Published var signedIn = false
     @Published var loading = false
-    init() { signedIn = client.isSignedIn }
+    @Published var syncFailed = false
+    private var persistSink: AnyCancellable?
+    init() {
+        signedIn = client.isSignedIn
+        if let uid = client.userId, let snap = Persistence.load(uid: uid) {
+            transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
+            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules
+        }
+        persistSink = objectWillChange.debounce(for: .seconds(1.5), scheduler: RunLoop.main).sink { [weak self] _ in self?.persist() }
+    }
+    private func persist() {
+        guard !isDemo, let uid = client.userId else { return }
+        Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules), uid: uid)
+    }
     let client = SupabaseClient()
     static var rates: [String: Double] = {
         if let data = UserDefaults.standard.data(forKey: "cuadra.rates"), let decoded = try? JSONDecoder().decode([String: Double].self, from: data), !decoded.isEmpty { return decoded }
@@ -277,20 +291,24 @@ final class Store: ObservableObject {
         async let gls = client.fetchGoals()
         let monthFormatter = Fmt.month
         async let bdg = client.fetchBudgets(month: monthFormatter.string(from: Date()))
-        transactions = (try? await tx) ?? transactions
-        accounts = (try? await acc) ?? accounts
-        debts = (try? await dbt) ?? debts
-        goals = (try? await gls) ?? goals
-        budgets = (try? await bdg) ?? budgets
+        var failed = false
+        func keep<T>(_ value: T?, _ old: T) -> T { if value == nil { failed = true }; return value ?? old }
+        transactions = keep(try? await tx, transactions)
+        accounts = keep(try? await acc, accounts)
+        debts = keep(try? await dbt, debts)
+        goals = keep(try? await gls, goals)
+        budgets = keep(try? await bdg, budgets)
         async let trf = client.fetchTransfers()
         async let rec = client.fetchRecurring()
         async let rls = client.fetchRules()
         async let hsh = client.fetchHouseholds()
-        transfers = (try? await trf) ?? transfers
-        recurringItems = (try? await rec) ?? recurringItems
-        rules = (try? await rls) ?? rules
-        households = (try? await hsh) ?? households
+        transfers = keep(try? await trf, transfers)
+        recurringItems = keep(try? await rec, recurringItems)
+        rules = keep(try? await rls, rules)
+        households = keep(try? await hsh, households)
         if let first = households.first { activeHouseholdId = first.id; householdMembers = (try? await client.fetchMembers(householdId: first.id ?? "")) ?? []; sharedExpenses = (try? await client.fetchSharedExpenses(householdId: first.id ?? "")) ?? [] }
+        syncFailed = failed
+        await Reminders.reschedule(recurring: recurringItems, debts: debts)
     }
     func signIn(email: String, password: String, signUp: Bool) async throws {
         try await client.signIn(email: email, password: password, signUp: signUp)
@@ -299,7 +317,9 @@ final class Store: ObservableObject {
     }
     func enterDemo() { isDemo = true }
     func signOutAll() {
-        client.signOut(); signedIn = false; isDemo = false
+        if let uid = client.userId { Persistence.clear(uid: uid) }
+        Task { await Reminders.clear() }
+        client.signOut(); signedIn = false; isDemo = false; syncFailed = false
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
     }
     @discardableResult func addTransaction(merchant: String, signedAmount: Double, category: String, account: String, currency: String, date: String, tags: [String], splits: [Split] = []) async -> Bool {
@@ -477,6 +497,18 @@ final class Store: ObservableObject {
         if isDemo { return true }
         guard let id = tx.id else { return true }
         do { _ = try await client.patchJSON("/rest/v1/transactions?id=eq.\(id)", ["merchant": merchant, "category": category, "account_name": account, "amount_cents": cents, "occurred_on": date, "tags": tags, "reviewed": reviewed]); return true } catch { transactions[index] = tx; return false }
+    }
+    func deleteGoal(_ goal: Goal) async {
+        goals.removeAll { $0.id == goal.id }
+        if isDemo { return }
+        guard let id = goal.id else { return }
+        try? await client.deleteRow("/rest/v1/savings_goals?id=eq.\(id)")
+    }
+    func deleteDebt(_ debt: Debt) async {
+        debts.removeAll { $0.id == debt.id }
+        if isDemo { return }
+        guard let id = debt.id else { return }
+        try? await client.deleteRow("/rest/v1/debts?id=eq.\(id)")
     }
     func payDebt(_ debt: Debt, amount: Double) async {
         let cents = Int((amount * 100).rounded())

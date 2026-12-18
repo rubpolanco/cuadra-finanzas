@@ -38,8 +38,10 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     greetingHeader
+                    if store.syncFailed { syncBanner }
                     if store.signedIn && !store.isDemo && store.accounts.isEmpty { onboardingCard }
                     balanceCard
+                    NetWorthCard()
                     quickActions
                     if !store.accounts.isEmpty { accountsSection }
                     if !store.transactions.isEmpty { recentSection }
@@ -87,6 +89,14 @@ struct DashboardView: View {
                 Button("Cerrar sesión", role: .destructive) { store.signOutAll() }
             } label: { Image(systemName: "ellipsis.circle").font(.title2).foregroundStyle(theme.accent).frame(width: 44, height: 44) }.accessibilityLabel("Más opciones")
         }
+    }
+    private var syncBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "wifi.slash").foregroundStyle(theme.orange)
+            Text("Sin conexión. Mostrando tus últimos datos guardados.").font(.footnote).foregroundStyle(theme.ink)
+            Spacer()
+            Button("Reintentar") { Task { await store.load() } }.font(.footnote.weight(.semibold)).frame(minHeight: 44)
+        }.padding(.horizontal, 14).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
     }
     private var onboardingCard: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -283,6 +293,8 @@ struct AddTransactionSheet: View {
     @State private var date = Date()
     @State private var tagsText = ""
     @State private var smartText = ""
+    @State private var currency = "DOP"
+    @StateObject private var voice = VoiceCapture()
     @State private var useSplits = false
     @State private var splitCategory1 = "Alimentación"
     @State private var splitCategory2 = "Hogar"
@@ -296,12 +308,18 @@ struct AddTransactionSheet: View {
         NavigationStack {
             Form {
                 Section("Entrada rápida") {
-                    TextField("Ej. Cena 1,250 con Visa", text: $smartText).onChange(of: smartText) { _, newValue in parseSmart(newValue) }
+                    HStack {
+                        TextField("Ej. Cena 1,250 con Visa", text: $smartText).onChange(of: smartText) { _, newValue in parseSmart(newValue) }
+                        Button { Task { await voice.toggle() } } label: { Image(systemName: voice.listening ? "mic.fill" : "mic").foregroundStyle(voice.listening ? Color.red : Color.accentColor).frame(width: 44, height: 44) }
+                            .buttonStyle(.plain).accessibilityLabel(voice.listening ? "Detener dictado" : "Dictar movimiento")
+                    }
+                    if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.caption).foregroundStyle(.secondary) }
                 }
                 Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented)
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
+                    Picker("Moneda", selection: $currency) { ForEach(["DOP", "USD", "EUR", "GBP", "CAD"], id: \.self) { Text($0).tag($0) } }
                     Picker("Categoría", selection: $category) { ForEach(categories, id: \.self) { Text($0).tag($0) } }
                     Picker("Cuenta", selection: $account) {
                         ForEach(store.accounts.isEmpty ? ["Efectivo"] : store.accounts.map { "\($0.institution) · \($0.name)" }, id: \.self) { Text($0).tag($0) }
@@ -321,6 +339,8 @@ struct AddTransactionSheet: View {
                 if let errorText { Text(errorText).foregroundStyle(.red) }
             }
             .navigationTitle(isIncome ? "Nuevo ingreso" : "Nuevo gasto")
+            .onChange(of: voice.transcript) { _, text in smartText = text }
+            .onDisappear { voice.stop() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -357,7 +377,7 @@ struct AddTransactionSheet: View {
         let splitAmount2 = Double(splitAmount2Text.replacingOccurrences(of: ",", with: ".")) ?? 0
         let splitRows: [Split] = useSplits ? [Split(category: splitCategory1, amount: splitAmount1), Split(category: splitCategory2, amount: splitAmount2)].filter { $0.amount > 0 } : []
         if useSplits && (splitRows.count < 2 || abs(splitRows.reduce(0) { $0 + $1.amount } - parsedAmount) > 0.01) { errorText = "Las divisiones deben sumar el total."; return }
-        let ok = await store.addTransaction(merchant: merchant.trimmingCharacters(in: .whitespaces), signedAmount: isIncome ? parsedAmount : -parsedAmount, category: category, account: account, currency: "DOP", date: formatter.string(from: date), tags: tags, splits: splitRows)
+        let ok = await store.addTransaction(merchant: merchant.trimmingCharacters(in: .whitespaces), signedAmount: isIncome ? parsedAmount : -parsedAmount, category: category, account: account, currency: currency, date: formatter.string(from: date), tags: tags, splits: splitRows)
         if ok { dismiss() } else { errorText = "No pudimos guardar el movimiento. Revisa tu conexión e inténtalo otra vez." }
     }
 }
@@ -432,7 +452,7 @@ struct GoalsView: View {
                             Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
                             if let deadline = goal.deadline, !deadline.isEmpty { Text("Fecha límite: \(deadline)").font(.caption).foregroundStyle(theme.muted) }
                             Button("Aportar") { contributing = goal }.font(.subheadline.weight(.semibold)).foregroundStyle(theme.accent)
-                        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+                        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line)).contextMenu { Button("Eliminar meta", role: .destructive) { Task { await store.deleteGoal(goal) } } }
                     }
                     if store.goals.isEmpty { ContentUnavailableView("Sin metas todavía", systemImage: "target", description: Text("Tus metas aparecerán aquí.")) }
                 }.padding(16)
@@ -453,6 +473,7 @@ struct DebtsView: View {
     @State private var paying: Debt?
     @State private var showAddDebt = false
     @State private var editingDebt: Debt?
+    @State private var simulating: Debt?
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -473,8 +494,8 @@ struct DebtsView: View {
                                 if let due = debt.dueDay { detail(label: "Vence el día", value: "\(due)") }
                                 if let closing = debt.closingDay { detail(label: "Corte", value: "\(closing)") }
                             }
-                            HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.buttonStyle(.borderedProminent).tint(theme.accent); Button("Editar") { editingDebt = debt }.buttonStyle(.bordered) }
-                        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+                            HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.buttonStyle(.borderedProminent).tint(theme.accent); Button("Simular") { simulating = debt }.buttonStyle(.bordered); Button("Editar") { editingDebt = debt }.buttonStyle(.bordered) }
+                        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line)).contextMenu { Button("Eliminar deuda", role: .destructive) { Task { await store.deleteDebt(debt) } } }
                     }
                     if store.debts.isEmpty { ContentUnavailableView("Sin deudas", systemImage: "creditcard", description: Text("Tus deudas aparecerán aquí.")) }
                 }.padding(16)
@@ -485,6 +506,7 @@ struct DebtsView: View {
             .sheet(item: $paying) { debt in PayDebtSheet(debt: debt) }
             .sheet(isPresented: $showAddDebt) { DebtSheet(item: nil) }
             .sheet(item: $editingDebt) { debt in DebtSheet(item: debt) }
+            .sheet(item: $simulating) { debt in PayoffSheet(debt: debt) }
             .refreshable { await store.load() }
         }
     }
@@ -535,6 +557,7 @@ struct ReportsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     donutSection
+                    CashFlowCard()
                     heatmapSection
                     merchantsSection
                 }.padding(16)

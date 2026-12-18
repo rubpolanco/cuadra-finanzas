@@ -15,6 +15,8 @@ struct RootView: View {
     @EnvironmentObject var store: Store
     @Environment(\.colorScheme) private var systemScheme
     @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
+    @StateObject private var lock = AppLock()
+    @Environment(\.scenePhase) private var phase
     var body: some View {
         let themeChoice = AppTheme(rawValue: themeRaw) ?? .system
         let resolved = CuadraTheme.resolve(themeChoice, system: systemScheme)
@@ -28,7 +30,13 @@ struct RootView: View {
         .environment(\.cuadraTheme, resolved)
         .environment(\.locale, Locale(identifier: "es_DO"))
         .preferredColorScheme(resolved.isDark ? .dark : .light)
+        .overlay { if lock.locked || (lock.enabled && phase != .active) { LockView { Task { await lock.unlock() } }.environment(\.cuadraTheme, resolved).transition(.opacity) } }
+        .onChange(of: phase) { _, newPhase in
+            if newPhase == .background { lock.lockIfNeeded() }
+            if newPhase == .active, lock.locked { Task { await lock.unlock() } }
+        }
         .task { await store.load() }
+        .task { await lock.unlock() }
     }
 }
 
@@ -151,6 +159,8 @@ struct SettingsView: View {
     @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
     @Environment(\.dismiss) private var dismiss
     @State private var showRuleSheet = false
+    @AppStorage("cuadra.lock") private var lockOn = false
+    @AppStorage("cuadra.reminders") private var remindersOn = false
     @AppStorage("cuadra.private") private var privateMode = false
     @State private var ratesText: [String: String] = [:]
     private var csvText: String {
@@ -171,6 +181,10 @@ struct SettingsView: View {
                         HStack { Text(code); Spacer(); TextField(code, text: Binding(get: { ratesText[code] ?? "" }, set: { ratesText[code] = $0 })).keyboardType(.decimalPad).frame(width: 100).multilineTextAlignment(.trailing) }
                     }
                     Button("Guardar tasas") { for code in ["USD", "EUR", "GBP", "CAD"] { if let value = Double(ratesText[code] ?? ""), value > 0 { Store.rates[code] = value } }; Store.persistRates() }
+                }
+                Section("Seguridad") {
+                    Toggle("Bloqueo con Face ID", isOn: $lockOn)
+                    Toggle("Recordatorios de pagos", isOn: $remindersOn).onChange(of: remindersOn) { _, on in Task { await Reminders.toggle(on, store: store) } }
                 }
                 Section("Privacidad") { Toggle("Ocultar montos", isOn: $privateMode) }
                 Section("Datos") {

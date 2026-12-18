@@ -18,6 +18,9 @@ targets:
         CFBundleDisplayName: Cuadra
         UILaunchStoryboardName: LaunchScreen
         ITSAppUsesNonExemptEncryption: false
+        NSFaceIDUsageDescription: Cuadra usa Face ID para proteger tus finanzas.
+        NSMicrophoneUsageDescription: Cuadra usa el micrófono para dictar movimientos.
+        NSSpeechRecognitionUsageDescription: Cuadra convierte tu voz en texto para registrar movimientos.
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
