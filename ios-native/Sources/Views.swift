@@ -108,9 +108,8 @@ struct TransactionsView: View {
     }
     private var reviewBar: some View {
         let key = Fmt.month.string(from: Date())
-        let month = store.transactions.filter { $0.occurredOn.hasPrefix(key) }
-        let income = month.filter { $0.amount > 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }
-        let spent = month.filter { $0.amount < 0 }.reduce(0) { $0 + store.converted(abs($1.amount), from: $1.currency) }
+        let month = Aggregates.totals(store.transactions, monthPrefix: key) { store.converted($0, from: $1) }
+        let income = month.income, spent = month.spent
         let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         return VStack(spacing: 10) {
             layout {
@@ -297,9 +296,9 @@ struct BudgetsView: View {
     private var monthKey: String { let f = Fmt.month; return f.string(from: Date()) }
     private func spent(_ category: String) -> Double {
         let aliases: [String] = ["Hogar y servicios": ["Hogar y servicios", "Hogar", "Servicios"], "Vida y ocio": ["Vida y ocio", "Entretenimiento"]][category] ?? [category]
-        return store.transactions.filter { $0.amount < 0 && aliases.contains($0.category) && $0.occurredOn.hasPrefix(monthKey) }.reduce(0) { $0 + store.converted(abs($1.amount), from: $1.currency) }
+        return Aggregates.spent(in: aliases, monthPrefix: monthKey, store.transactions) { store.converted($0, from: $1) }
     }
-    private var income: Double { store.transactions.filter { $0.amount > 0 && $0.occurredOn.hasPrefix(monthKey) }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) } }
+    private var income: Double { Aggregates.totals(store.transactions, monthPrefix: monthKey) { store.converted($0, from: $1) }.income }
     var body: some View {
         Group {
             ScrollView {
@@ -516,9 +515,7 @@ struct ReportsView: View {
     private var periodTx: [Tx] { let cutoff = period.cutoff; return store.transactions.filter { $0.occurredOn >= cutoff } }
     @Environment(\.cuadraTheme) var theme
     private var categoryTotals: [(name: String, value: Double)] {
-        var totals: [String: Double] = [:]
-        for tx in periodTx where tx.amount < 0 { totals[tx.category, default: 0] += store.converted(abs(tx.amount), from: tx.currency) }
-        return totals.map { (name: $0.key, value: $0.value) }.sorted { $0.value > $1.value }
+        Aggregates.spentByCategory(periodTx) { store.converted($0, from: $1) }
     }
     var body: some View {
         Group {
@@ -543,15 +540,14 @@ struct ReportsView: View {
         }
     }
     private var heroCard: some View {
-        let spent = periodTx.filter { $0.amount < 0 }.reduce(0) { $0 + store.converted(abs($1.amount), from: $1.currency) }
-        let income = periodTx.filter { $0.amount > 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }
-        let rate: Int? = income > 0 ? Int((income - spent) / income * 100) : nil
+        let period = Aggregates.totals(periodTx) { store.converted($0, from: $1) }
+        let spent = period.spent, income = period.income
+        let rate = Aggregates.savingsRate(period)
         var delta: (text: String, good: Bool)?
         if period == .month, let previous = Calendar.current.date(byAdding: .month, value: -1, to: Date()) {
             let key = Fmt.month.string(from: previous)
-            let before = store.transactions.filter { $0.amount < 0 && $0.occurredOn.hasPrefix(key) }.reduce(0) { $0 + store.converted(abs($1.amount), from: $1.currency) }
-            if before > 0 {
-                let change = Int(((spent - before) / before * 100).rounded())
+            let before = Aggregates.totals(store.transactions, monthPrefix: key) { store.converted($0, from: $1) }.spent
+            if let change = Aggregates.spendingChange(spent: spent, previous: before) {
                 delta = (trf("%@%lld%% frente al mes anterior", change > 0 ? "↑ " : "↓ ", abs(change)), change <= 0)
             }
         }
@@ -627,15 +623,13 @@ struct ReportsView: View {
         }.padding(18).glassCard(16)
     }
     private var merchantsSection: some View {
-        var totals: [String: Double] = [:]
-        for tx in periodTx where tx.amount < 0 { totals[tx.merchant, default: 0] += store.converted(abs(tx.amount), from: tx.currency) }
-        let top = totals.sorted { $0.value > $1.value }.prefix(5)
+        let top = Aggregates.spentByMerchant(periodTx) { store.converted($0, from: $1) }.prefix(5)
         return VStack(alignment: .leading, spacing: 10) {
             Text("Top comercios").font(.ui(.headline)).foregroundStyle(theme.ink)
             ForEach(Array(top.enumerated()), id: \.offset) { _, entry in
                 HStack(spacing: 12) {
-                    Text(monogram(entry.key)).font(.ui(.caption, .bold)).foregroundStyle(theme.accent).frame(width: 34, height: 34).background(theme.accent.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    Text(entry.key).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
+                    Text(monogram(entry.name)).font(.ui(.caption, .bold)).foregroundStyle(theme.accent).frame(width: 34, height: 34).background(theme.accent.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    Text(entry.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
                     Spacer()
                     Text(moneyText(entry.value)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
                 }

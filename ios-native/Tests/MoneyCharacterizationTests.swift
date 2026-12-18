@@ -58,6 +58,41 @@ struct MoneyCharacterizationTests {
         #expect(store.converted(100, from: "XXX") == 100)
     }
 
+    @Test func transferMovesBalancesWithoutTouchingSpendingOrNetWorth() async {
+        let saved = Store.rates
+        defer { Store.rates = saved }
+        Store.rates = ["DOP": 1]
+        let store = Store()
+        store.isDemo = true
+        let a = Account(id: "a", name: "A", institution: "I", accountType: "checking", currency: "DOP", balanceCents: 10_000, lastFour: nil, origin: "manual")
+        let b = Account(id: "b", name: "B", institution: "I", accountType: "checking", currency: "DOP", balanceCents: 5_000, lastFour: nil, origin: "manual")
+        store.accounts = [a, b]
+        store.transactions = [tx(-2_500)]
+        let before = store.accountsTotalDOP
+        let spentBefore = Aggregates.totals(store.transactions) { store.converted($0, from: $1) }
+
+        let ok = await store.recordTransfer(from: a, to: b, amount: 40, received: 40, note: nil)
+
+        #expect(ok)
+        #expect(store.accounts.map(\.balanceCents) == [6_000, 9_000])
+        #expect(store.transfers.count == 1)
+        #expect(store.accountsTotalDOP == before)
+        #expect(Aggregates.totals(store.transactions) { store.converted($0, from: $1) } == spentBefore)
+    }
+
+    @Test func netWorthConvertsEachAccountAtItsRate() {
+        let saved = Store.rates
+        defer { Store.rates = saved }
+        Store.rates = ["DOP": 1, "USD": 60.5]
+        let store = Store()
+        store.accounts = [
+            Account(id: "a", name: "A", institution: "I", accountType: "checking", currency: "DOP", balanceCents: 10_000, lastFour: nil, origin: "manual"),
+            Account(id: "b", name: "B", institution: "I", accountType: "checking", currency: "USD", balanceCents: 5_000, lastFour: nil, origin: "manual"),
+        ]
+        #expect(store.accountsTotalDOP == 100 + 50 * 60.5)
+        #expect(store.netWorthDOP == store.accountsTotalDOP)
+    }
+
     @Test func currencyWithoutRateIsReported() {
         let saved = Store.rates
         defer { Store.rates = saved }
@@ -250,5 +285,77 @@ struct ContrastTests {
                 }
             }
         }
+    }
+}
+
+struct AggregateTests {
+    private func tx(_ cents: Int, _ currency: String = "DOP", _ category: String = "Alimentación", _ merchant: String = "Super", on day: String = "2026-03-05") -> Tx {
+        Tx(id: nil, merchant: merchant, category: category, accountName: "Test", amountCents: cents, currency: currency, occurredOn: day, reviewed: true, tags: nil)
+    }
+    private let convert: Aggregates.Convert = { amount, currency in currency == "USD" ? amount * 60 : amount }
+    private var sample: [Tx] {
+        [tx(-100_000), tx(-5_000, "USD", on: "2026-03-10"), tx(300_000, category: "Salario", merchant: "Empresa", on: "2026-03-01"), tx(-200_000, category: "Hogar", merchant: "Casa", on: "2026-02-20")]
+    }
+
+    @Test func totalsConvertAndSplitIncomeFromSpending() {
+        let all = Aggregates.totals(sample, convert: convert)
+        #expect(all == Aggregates.Totals(income: 3000, spent: 6000))
+        let march = Aggregates.totals(sample, monthPrefix: "2026-03", convert: convert)
+        #expect(march == Aggregates.Totals(income: 3000, spent: 4000))
+    }
+
+    @Test func emptyAndHugeInputs() {
+        #expect(Aggregates.totals([], convert: convert) == Aggregates.Totals())
+        let huge = [tx(-900_000_000_000), tx(-900_000_000_000), tx(900_000_000_000)]
+        #expect(Aggregates.totals(huge, convert: convert) == Aggregates.Totals(income: 9_000_000_000, spent: 18_000_000_000))
+    }
+
+    @Test func refundsAreIncomeAndNeverReduceSpending() {
+        // Documents current semantics: a refund is a positive transaction, not a negative expense.
+        let items = [tx(-10_000), tx(4_000, merchant: "Refund")]
+        #expect(Aggregates.totals(items, convert: convert) == Aggregates.Totals(income: 40, spent: 100))
+    }
+
+    @Test func rankingMergesCurrenciesAndBreaksTiesByName() {
+        let byCategory = Aggregates.spentByCategory(sample, convert: convert)
+        #expect(byCategory.map(\.name) == ["Alimentación", "Hogar"])
+        #expect(byCategory.map(\.value) == [4000, 2000])
+        let tied = Aggregates.spentByCategory([tx(-100, category: "B"), tx(-100, category: "A")], convert: convert)
+        #expect(tied.map(\.name) == ["A", "B"])
+        #expect(Aggregates.spentByMerchant(sample, convert: convert).first?.value == 4000)
+    }
+
+    @Test func budgetLineGroupsCategoriesWithinTheMonth() {
+        let items = [tx(-1_000, category: "Hogar"), tx(-2_000, category: "Servicios"), tx(-4_000, category: "Hogar", on: "2026-02-01"), tx(-8_000, category: "Salud")]
+        let value = Aggregates.spent(in: ["Hogar y servicios", "Hogar", "Servicios"], monthPrefix: "2026-03", items, convert: convert)
+        #expect(value == 30)
+    }
+
+    @Test func monthlyTotalsGroupByMonth() {
+        let months = Aggregates.monthlyTotals(sample, convert: convert)
+        #expect(Set(months.keys) == ["2026-03", "2026-02"])
+        #expect(months["2026-02"] == Aggregates.Totals(income: 0, spent: 2000))
+    }
+
+    @Test func savingsRateTruncatesTowardZeroAndNeedsIncome() {
+        #expect(Aggregates.savingsRate(.init(income: 3000, spent: 4000)) == -33)
+        #expect(Aggregates.savingsRate(.init(income: 1000, spent: 995)) == 0)
+        #expect(Aggregates.savingsRate(.init(income: 1000, spent: 500)) == 50)
+        #expect(Aggregates.savingsRate(.init(income: 0, spent: 500)) == nil)
+    }
+
+    @Test func spendingChangeNeedsAPreviousPeriod() {
+        #expect(Aggregates.spendingChange(spent: 150, previous: 100) == 50)
+        #expect(Aggregates.spendingChange(spent: 90, previous: 100) == -10)
+        #expect(Aggregates.spendingChange(spent: 90, previous: 0) == nil)
+    }
+
+    @Test func userAmountsBecomeExactCents() {
+        #expect(Cents.from(19.99) == 1999)
+        #expect(Cents.from(0.29) == 29)
+        #expect(Cents.from(4.35) == 435)
+        #expect(Cents.from(-19.99) == -1999)
+        // The old truncating conversion lost a cent here.
+        #expect(Int(19.99 * 100) == 1998)
     }
 }

@@ -1,0 +1,79 @@
+import Foundation
+
+/// Whole-cent conversion for amounts typed by the user. Rounds instead of truncating,
+/// because Double(19.99) * 100 is 1998.9999999999998.
+enum Cents {
+    static func from(_ amount: Double) -> Int { Int((amount * 100).rounded()) }
+}
+
+/// Pure money aggregation behind Home, Movimientos, Reportes and Presupuesto. No UI and no store,
+/// so the numbers on screen can be tested against plain transactions.
+enum Aggregates {
+    typealias Convert = (_ amount: Double, _ currency: String) -> Double
+
+    struct Totals: Equatable {
+        var income = 0.0
+        var spent = 0.0
+    }
+
+    /// Zero or positive amounts count as income and negative as spending, each converted to the base currency.
+    /// Transfers are not transactions, so they never appear here.
+    static func totals(_ transactions: [Tx], convert: Convert) -> Totals {
+        var result = Totals()
+        for tx in transactions {
+            let value = convert(abs(tx.amount), tx.currency)
+            if tx.amount >= 0 { result.income += value } else { result.spent += value }
+        }
+        return result
+    }
+
+    /// `monthPrefix` is "yyyy-MM", matched against the start of the ISO day string.
+    static func totals(_ transactions: [Tx], monthPrefix: String, convert: Convert) -> Totals {
+        totals(transactions.filter { $0.occurredOn.hasPrefix(monthPrefix) }, convert: convert)
+    }
+
+    static func spentByCategory(_ transactions: [Tx], convert: Convert) -> [(name: String, value: Double)] {
+        ranked(transactions, key: \.category, convert: convert)
+    }
+
+    static func spentByMerchant(_ transactions: [Tx], convert: Convert) -> [(name: String, value: Double)] {
+        ranked(transactions, key: \.merchant, convert: convert)
+    }
+
+    /// Spending in any of `categories` during the month; used for budget lines that group several categories.
+    static func spent(in categories: [String], monthPrefix: String, _ transactions: [Tx], convert: Convert) -> Double {
+        transactions
+            .filter { $0.amount < 0 && categories.contains($0.category) && $0.occurredOn.hasPrefix(monthPrefix) }
+            .reduce(0) { $0 + convert(abs($1.amount), $1.currency) }
+    }
+
+    /// Per "yyyy-MM" month, for the cash-flow chart.
+    static func monthlyTotals(_ transactions: [Tx], convert: Convert) -> [String: Totals] {
+        var result: [String: Totals] = [:]
+        for tx in transactions {
+            let key = String(tx.occurredOn.prefix(7))
+            let value = convert(abs(tx.amount), tx.currency)
+            var entry = result[key] ?? Totals()
+            if tx.amount >= 0 { entry.income += value } else { entry.spent += value }
+            result[key] = entry
+        }
+        return result
+    }
+
+    /// Share of income kept, as a whole percent (truncated toward zero); nil when there is no income.
+    static func savingsRate(_ totals: Totals) -> Int? {
+        totals.income > 0 ? Int((totals.income - totals.spent) / totals.income * 100) : nil
+    }
+
+    /// Change in spending against a previous period, as a rounded whole percent; nil when there was no spending before.
+    static func spendingChange(spent: Double, previous: Double) -> Int? {
+        previous > 0 ? Int(((spent - previous) / previous * 100).rounded()) : nil
+    }
+
+    /// Largest first; equal values are ordered by name so the result does not depend on dictionary order.
+    private static func ranked(_ transactions: [Tx], key: KeyPath<Tx, String>, convert: Convert) -> [(name: String, value: Double)] {
+        var sums: [String: Double] = [:]
+        for tx in transactions where tx.amount < 0 { sums[tx[keyPath: key], default: 0] += convert(abs(tx.amount), tx.currency) }
+        return sums.map { (name: $0.key, value: $0.value) }.sorted { $0.value != $1.value ? $0.value > $1.value : $0.name < $1.name }
+    }
+}

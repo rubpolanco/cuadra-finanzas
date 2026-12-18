@@ -500,10 +500,10 @@ final class Store: ObservableObject {
     }
     @discardableResult func addGoal(name: String, target: Double, current: Double, photo: String? = nil) async -> Bool {
         let id = UUID().uuidString
-        goals.append(Goal(id: id, name: name, targetCents: Int(target * 100), currentCents: Int(current * 100), currency: Money.base, deadline: nil, photoUrl: photo))
+        goals.append(Goal(id: id, name: name, targetCents: Cents.from(target), currentCents: Cents.from(current), currency: Money.base, deadline: nil, photoUrl: photo))
         if isDemo { return true }
         guard let uid = client.userId else { return false }
-        await queue("POST", "/rest/v1/savings_goals", ["id": id, "user_id": uid, "name": name, "target_cents": Int(target * 100), "current_cents": Int(current * 100), "currency": "DOP", "photo_url": photo ?? NSNull()], upsert: true)
+        await queue("POST", "/rest/v1/savings_goals", ["id": id, "user_id": uid, "name": name, "target_cents": Cents.from(target), "current_cents": Cents.from(current), "currency": Money.base, "photo_url": photo ?? NSNull()], upsert: true)
         return true
     }
     func todayString() -> String { let f = Fmt.day; return f.string(from: Date()) }

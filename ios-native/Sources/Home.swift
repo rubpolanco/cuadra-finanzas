@@ -87,13 +87,8 @@ struct DashboardView: View {
         return store.transactions.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }
     }
     private func monthStats() -> (income: Double, spent: Double) {
-        let key = Fmt.month.string(from: Date())
-        var income = 0.0, spent = 0.0
-        for tx in store.transactions where tx.occurredOn.hasPrefix(key) {
-            let value = store.converted(abs(tx.amount), from: tx.currency)
-            if tx.amount >= 0 { income += value } else { spent += value }
-        }
-        return (income, spent)
+        let totals = Aggregates.totals(store.transactions, monthPrefix: Fmt.month.string(from: Date())) { store.converted($0, from: $1) }
+        return (totals.income, totals.spent)
     }
 
     var body: some View {
@@ -203,9 +198,7 @@ struct DashboardView: View {
 
     private var topCategoriesCard: some View {
         let key = Fmt.month.string(from: Date())
-        var totals: [String: Double] = [:]
-        for tx in store.transactions where tx.amount < 0 && tx.occurredOn.hasPrefix(key) { totals[tx.category, default: 0] += store.converted(abs(tx.amount), from: tx.currency) }
-        let rows = Array(totals.sorted { $0.value > $1.value }.prefix(4))
+        let rows = Array(Aggregates.spentByCategory(store.transactions.filter { $0.occurredOn.hasPrefix(key) }) { store.converted($0, from: $1) }.prefix(4))
         let peak = max(rows.first?.value ?? 1, 1)
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
@@ -214,15 +207,15 @@ struct DashboardView: View {
                 Button("Ver reportes") { selection = 5 }.font(.ui(.footnote, .semibold)).foregroundStyle(theme.accent)
             }
             if rows.isEmpty { Text("Sin gastos este mes.").font(.ui(.subheadline)).foregroundStyle(theme.muted) }
-            ForEach(rows, id: \.key) { row in
+            ForEach(rows, id: \.name) { row in
                 HStack(spacing: 12) {
-                    CategoryTile(category: row.key, size: 36)
+                    CategoryTile(category: row.name, size: 36)
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack { Text(tr(row.key)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(row.value)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).privacy(privateMode) }
+                        HStack { Text(tr(row.name)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(row.value)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).privacy(privateMode) }
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
-                                Capsule().fill(categoryColor(row.key).opacity(0.16))
-                                Capsule().fill(categoryColor(row.key)).frame(width: geo.size.width * row.value / peak)
+                                Capsule().fill(categoryColor(row.name).opacity(0.16))
+                                Capsule().fill(categoryColor(row.name)).frame(width: geo.size.width * row.value / peak)
                             }
                         }.frame(height: 7)
                     }

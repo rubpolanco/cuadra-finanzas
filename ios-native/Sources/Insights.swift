@@ -49,19 +49,12 @@ struct CashFlowCard: View {
     @Environment(\.cuadraTheme) var theme
     private struct Point: Identifiable { let month: String; let kind: String; let value: Double; var id: String { month + kind } }
     private var points: [Point] {
-        var totals: [String: (income: Double, spent: Double)] = [:]
-        for tx in store.transactions {
-            let key = String(tx.occurredOn.prefix(7))
-            let value = store.converted(abs(tx.amount), from: tx.currency)
-            var entry = totals[key] ?? (0, 0)
-            if tx.amount >= 0 { entry.income += value } else { entry.spent += value }
-            totals[key] = entry
-        }
+        let totals = Aggregates.monthlyTotals(store.transactions) { store.converted($0, from: $1) }
         var out: [Point] = []
         for back in (0..<6).reversed() {
             guard let date = Calendar.current.date(byAdding: .month, value: -back, to: Date()) else { continue }
             let label = date.formatted(.dateTime.month(.abbreviated).locale(AppLanguage.current.locale))
-            let entry = totals[Fmt.month.string(from: date)] ?? (0, 0)
+            let entry = totals[Fmt.month.string(from: date)] ?? Aggregates.Totals()
             out.append(Point(month: label, kind: "Entró", value: entry.income))
             out.append(Point(month: label, kind: "Salió", value: entry.spent))
         }
