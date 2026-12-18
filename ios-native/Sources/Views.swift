@@ -1,6 +1,7 @@
 import SwiftUI
 import Charts
 import UIKit
+import PhotosUI
 
 func categoryColor(_ name: String) -> Color {
     let palette: [String: UInt32] = ["Vivienda": 0x4F9CE9, "Alimentación": 0xF07C1E, "Transporte": 0x2F9E6E, "Hogar": 0x8B6FD8, "Hogar y servicios": 0x8B6FD8, "Servicios": 0x94A3B8, "Salud": 0xE05260, "Vida y ocio": 0x12A5A5, "Entretenimiento": 0x12A5A5, "Educación": 0xD9A404, "Compras": 0xE06BA8, "Ingresos": 0x2F9E6E]
@@ -20,6 +21,10 @@ struct DashboardView: View {
     @State private var showAdd = false
     @State private var addIncome = false
     @State private var showSettings = false
+    @State private var showTransfer = false
+    @State private var showShared = false
+    @State private var showCommand = false
+    @State private var reconciling: Account?
     @State private var animatedAvailable = 0.0
     private var available: Double {
         if !store.accounts.isEmpty { return store.accountsTotalDOP }
@@ -44,6 +49,10 @@ struct DashboardView: View {
             .refreshable { await store.load() }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: addIncome) }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .sheet(isPresented: $showTransfer) { TransferSheet() }
+            .sheet(isPresented: $showShared) { SharedView() }
+            .sheet(isPresented: $showCommand) { CommandPaletteSheet(selection: $selection, onNewTransaction: { addIncome = false; showAdd = true }, onOpenSettings: { showSettings = true }) }
+            .sheet(item: $reconciling) { account in ReconcileSheet(account: account) }
         }
     }
     private var greetingHeader: some View {
@@ -59,6 +68,9 @@ struct DashboardView: View {
                 Button("Presupuesto") { selection = 2 }
                 Button("Movimientos") { selection = 1 }
                 Divider()
+                Button("Recurrentes") { selection = 6 }
+                Button("Espacio compartido") { showShared = true }
+                Button("Comando rápido") { showCommand = true }
                 Button("Ajustes") { showSettings = true }
                 Divider()
                 Button("Cerrar sesión", role: .destructive) { store.signOutAll() }
@@ -102,7 +114,7 @@ struct DashboardView: View {
         HStack(spacing: 10) {
             quickButton(icon: "plus", title: "Gasto", filled: true) { addIncome = false; showAdd = true }
             quickButton(icon: "arrow.up.right", title: "Ingreso", filled: false) { addIncome = true; showAdd = true }
-            quickButton(icon: "arrow.left.right", title: "Transferir", filled: false) { addIncome = false; showAdd = true }
+            quickButton(icon: "arrow.left.right", title: "Transferir", filled: false) { showTransfer = true }
             quickButton(icon: "building.columns.fill", title: "Cuenta", filled: false) { addIncome = false; showAdd = true }
         }
     }
@@ -133,7 +145,7 @@ struct DashboardView: View {
                             Text(moneyText(account.balance, currency: account.currency)).font(.headline).foregroundStyle(theme.ink)
                             Text(account.name + (account.lastFour.map { " · \($0)" } ?? "")).font(.caption).foregroundStyle(theme.muted)
                         }
-                        .padding(16).frame(width: 210).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).shadow(color: theme.isDark ? .clear : Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
+                        .padding(16).frame(width: 210).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).shadow(color: theme.isDark ? .clear : Color.black.opacity(0.06), radius: 10, x: 0, y: 4).contextMenu { Button("Conciliar cuenta") { reconciling = account } }
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
                     }
                 }
@@ -177,6 +189,8 @@ struct TransactionsView: View {
     @Environment(\.cuadraTheme) var theme
     @State private var search = ""
     @State private var showAdd = false
+    @State private var showImporter = false
+    @State private var importSummary: String?
     private var filtered: [Tx] {
         guard !search.isEmpty else { return store.transactions }
         let query = search.lowercased()
@@ -202,10 +216,32 @@ struct TransactionsView: View {
             .background(theme.paper.ignoresSafeArea())
             .navigationTitle("Movimientos")
             .searchable(text: $search, prompt: "Buscar movimientos")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAdd = true } label: { Image(systemName: "plus") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Nuevo movimiento") { showAdd = true }; Button("Importar CSV") { showImporter = true } } label: { Image(systemName: "plus.circle.fill") } } }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+                if case .success(let url) = result { Task { await importCsv(url) } }
+            }
+            .alert("Importación", isPresented: Binding(get: { importSummary != nil }, set: { if !$0 { importSummary = nil } })) { Button("OK") { importSummary = nil } } message: { Text(importSummary ?? "") }
             .refreshable { await store.load() }
         }
+    }
+}
+
+extension TransactionsView {
+    func importCsv(_ url: URL) async {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { importSummary = "No pudimos leer el archivo."; return }
+        let rows = normalizeImportedCsv(parseCsvText(text))
+        var seen = Set(store.transactions.map { "\($0.merchant.lowercased())|\($0.amount)|\($0.accountName)|\($0.occurredOn)" })
+        var added = 0; var skipped = 0
+        for row in rows {
+            let key = "\(row.merchant.lowercased())|\(row.amount)|Importado|\(row.date)"
+            if seen.contains(key) { skipped += 1; continue }
+            seen.insert(key)
+            if await store.addTransaction(merchant: row.merchant, signedAmount: row.amount, category: row.category, account: "Importado", currency: "DOP", date: row.date, tags: []) { added += 1 }
+        }
+        importSummary = "Importados: \(added)" + (skipped > 0 ? " · Omitidos: \(skipped)" : "")
     }
 }
 
@@ -219,6 +255,12 @@ struct AddTransactionSheet: View {
     @State private var account = "Efectivo"
     @State private var date = Date()
     @State private var tagsText = ""
+    @State private var smartText = ""
+    @State private var useSplits = false
+    @State private var splitCategory1 = "Alimentación"
+    @State private var splitCategory2 = "Hogar"
+    @State private var splitAmount1Text = ""
+    @State private var splitAmount2Text = ""
     @State private var errorText: String?
     @State private var busy = false
     init(isIncome: Bool) { _isIncome = State(initialValue: isIncome) }
@@ -226,6 +268,9 @@ struct AddTransactionSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Entrada rápida") {
+                    TextField("Ej. Cena 1,250 con Visa", text: $smartText).onChange(of: smartText) { _, newValue in parseSmart(newValue) }
+                }
                 Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented)
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
@@ -237,6 +282,14 @@ struct AddTransactionSheet: View {
                     }
                     DatePicker("Fecha", selection: $date, displayedComponents: .date)
                     TextField("Etiquetas (separadas por coma)", text: $tagsText)
+                    Toggle("Dividir en dos categorías", isOn: $useSplits)
+                    if useSplits {
+                        Picker("Primera categoría", selection: $splitCategory1) { ForEach(categories, id: \.self) { Text($0).tag($0) } }
+                        TextField("Monto primera parte", text: $splitAmount1Text).keyboardType(.decimalPad)
+                        Picker("Segunda categoría", selection: $splitCategory2) { ForEach(categories, id: \.self) { Text($0).tag($0) } }
+                        TextField("Monto segunda parte", text: $splitAmount2Text).keyboardType(.decimalPad)
+                        Text("El total dividido debe coincidir con el movimiento").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 if let errorText { Text(errorText).foregroundStyle(.red) }
             }
@@ -250,11 +303,34 @@ struct AddTransactionSheet: View {
         }
     }
     private var parsedAmount: Double { Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
+    private func parseSmart(_ text: String) {
+        guard let range = text.range(of: "[0-9][0-9,.]*", options: .regularExpression) else { return }
+        let raw = String(text[range])
+        let amount = Double(raw.replacingOccurrences(of: ",", with: "")) ?? 0
+        if amount > 0 { amountText = "\(amount)" }
+        var rest = text.replacingOccurrences(of: raw, with: " ")
+        for word in ["con", "desde", "en", "ayer", "hoy", "por", "visa", "popular", "bhd", "efectivo"] { rest = rest.replacingOccurrences(of: word, with: " ", options: .caseInsensitive) }
+        let merchantText = rest.split(separator: " ").joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        if !merchantText.isEmpty { merchant = merchantText.prefix(1).uppercased() + merchantText.dropFirst() }
+        let lower = text.lowercased()
+        if lower.contains("popular") { account = store.accounts.first { $0.institution.lowercased().contains("popular") }.map { "\($0.institution) · \($0.name)" } ?? account }
+        else if lower.contains("bhd") { account = store.accounts.first { $0.institution.lowercased().contains("bhd") }.map { "\($0.institution) · \($0.name)" } ?? account }
+        else if lower.contains("visa") { account = store.accounts.first { $0.name.lowercased().contains("visa") || $0.institution.lowercased().contains("visa") }.map { "\($0.institution) · \($0.name)" } ?? account }
+        if lower.contains("uber") || lower.contains("taxi") || lower.contains("combustible") || lower.contains("gasolina") { category = "Transporte" }
+        else if lower.contains("super") || lower.contains("comida") || lower.contains("cena") || lower.contains("almuerzo") || lower.contains("desayuno") { category = "Alimentación" }
+        else if lower.contains("farmacia") || lower.contains("salud") || lower.contains("médico") { category = "Salud" }
+        else if lower.contains("cobré") || lower.contains("cobre") || lower.contains("ingreso") || lower.contains("nómina") || lower.contains("nomina") || lower.contains("me pagaron") { category = "Ingresos"; isIncome = true }
+        else if let past = store.transactions.first(where: { $0.merchant.lowercased() == merchantText.lowercased() }) { category = past.category }
+    }
     private func save() async {
         busy = true; defer { busy = false }
         let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
         let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        let ok = await store.addTransaction(merchant: merchant.trimmingCharacters(in: .whitespaces), signedAmount: isIncome ? parsedAmount : -parsedAmount, category: category, account: account, currency: "DOP", date: formatter.string(from: date), tags: tags)
+        let splitAmount1 = Double(splitAmount1Text.replacingOccurrences(of: ",", with: ".")) ?? 0
+        let splitAmount2 = Double(splitAmount2Text.replacingOccurrences(of: ",", with: ".")) ?? 0
+        let splitRows: [Split] = useSplits ? [Split(category: splitCategory1, amount: splitAmount1), Split(category: splitCategory2, amount: splitAmount2)].filter { $0.amount > 0 } : []
+        if useSplits && (splitRows.count < 2 || abs(splitRows.reduce(0) { $0 + $1.amount } - parsedAmount) > 0.01) { errorText = "Las divisiones deben sumar el total."; return }
+        let ok = await store.addTransaction(merchant: merchant.trimmingCharacters(in: .whitespaces), signedAmount: isIncome ? parsedAmount : -parsedAmount, category: category, account: account, currency: "DOP", date: formatter.string(from: date), tags: tags, splits: splitRows)
         if ok { dismiss() } else { errorText = "No pudimos guardar el movimiento. Revisa tu conexión e inténtalo otra vez." }
     }
 }
@@ -320,6 +396,7 @@ struct GoalsView: View {
                     }
                     ForEach(store.goals) { goal in
                         VStack(alignment: .leading, spacing: 10) {
+                            if let photoUrl = goal.photoUrl, let photoData = Data(base64Encoded: photoUrl.components(separatedBy: ",").last ?? ""), let uiImage = UIImage(data: photoData) { Image(uiImage: uiImage).resizable().scaledToFill().frame(height: 120).clipped().clipShape(RoundedRectangle(cornerRadius: 12)) }
                             HStack { Text(goal.name).font(.headline).foregroundStyle(theme.ink); Spacer(); Text("\(Int(goal.progress * 100))%").font(.caption.weight(.bold)).padding(.horizontal, 9).padding(.vertical, 4).background(theme.raised).foregroundStyle(theme.accent).clipShape(Capsule()) }
                             ProgressView(value: goal.progress).tint(theme.accent)
                             Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
@@ -542,6 +619,17 @@ struct AddGoalSheet: View {
     @State private var name = ""
     @State private var targetText = ""
     @State private var currentText = ""
+    @State private var photoItem: PhotosPickerItem?
+    @State private var photoDataUrl: String?
+    private static func loadPhoto(_ item: PhotosPickerItem?) async -> String? {
+        guard let item, let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return nil }
+        let scale = min(1, 480 / max(image.size.width, image.size.height))
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let resized = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+        guard let jpeg = resized.jpegData(compressionQuality: 0.62) else { return nil }
+        return "data:image/jpeg;base64,\(jpeg.base64EncodedString())"
+    }
     @State private var errorText: String?
     var body: some View {
         NavigationStack {
@@ -550,6 +638,11 @@ struct AddGoalSheet: View {
                     TextField("Nombre", text: $name)
                     TextField("Meta (RD$)", text: $targetText).keyboardType(.decimalPad)
                     TextField("Ahorrado (RD$)", text: $currentText).keyboardType(.decimalPad)
+                }
+                Section("Foto (opcional)") {
+                    PhotosPicker(selection: $photoItem, matching: .images) { Label("Elegir foto", systemImage: "photo") }
+                        .onChange(of: photoItem) { _, newItem in Task { photoDataUrl = await Self.loadPhoto(newItem) } }
+                    if let photoDataUrl, let data = Data(base64Encoded: photoDataUrl.components(separatedBy: ",").last ?? ""), let uiImage = UIImage(data: data) { Image(uiImage: uiImage).resizable().scaledToFill().frame(height: 130).clipped().clipShape(RoundedRectangle(cornerRadius: 12)) }
                 }
                 if let errorText { Text(errorText).foregroundStyle(.red) }
             }
@@ -562,7 +655,7 @@ struct AddGoalSheet: View {
                             let target = Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0
                             let current = Double(currentText.replacingOccurrences(of: ",", with: ".")) ?? 0
                             guard !name.trimmingCharacters(in: .whitespaces).isEmpty, target > 0 else { errorText = "Completa nombre y meta."; return }
-                            if await store.addGoal(name: name.trimmingCharacters(in: .whitespaces), target: target, current: current) { dismiss() } else { errorText = "No pudimos guardar la meta." }
+                            if await store.addGoal(name: name.trimmingCharacters(in: .whitespaces), target: target, current: current, photo: photoDataUrl) { dismiss() } else { errorText = "No pudimos guardar la meta." }
                         }
                     }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }

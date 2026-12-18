@@ -39,6 +39,7 @@ struct MainTabsView: View {
             GoalsView().tag(3).tabItem { Label("Metas", systemImage: "target") }
             DebtsView().tag(4).tabItem { Label("Deudas", systemImage: "creditcard.fill") }
             ReportsView().tabItem { Label("Reportes", systemImage: "chart.bar.fill") }.tag(5)
+            RecurringView().tabItem { Label("Recurrentes", systemImage: "calendar") }.tag(6)
         }
         .tint(theme.accent)
         .sensoryFeedback(.impact(weight: .light), trigger: selection)
@@ -145,6 +146,7 @@ struct SettingsView: View {
     @Environment(\.cuadraTheme) var theme
     @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
     @Environment(\.dismiss) private var dismiss
+    @State private var showRuleSheet = false
     private var csvText: String {
         let header = "date,description,category,account,amount,currency,reviewed"
         let rows = store.transactions.map { "\($0.occurredOn),\($0.merchant),\($0.category),\($0.accountName),\($0.amount),\($0.currency),\($0.reviewed ? "yes" : "no")" }
@@ -161,6 +163,13 @@ struct SettingsView: View {
                 Section("Datos") {
                     ShareLink(item: csvText) { Label("Exportar movimientos (CSV)", systemImage: "square.and.export") }
                 }
+                Section("Reglas de movimientos") {
+                    if store.rules.isEmpty { Text("Sin reglas todavía").foregroundStyle(theme.muted) }
+                    ForEach(store.rules) { rule in
+                        HStack { VStack(alignment: .leading) { Text(rule.merchantContains).fontWeight(.semibold); Text(rule.category).font(.caption).foregroundStyle(.secondary) }; Spacer(); Button(role: .destructive) { Task { await store.deleteRule(rule) } } label: { Image(systemName: "trash") } }
+                    }
+                    Button("Nueva regla") { showRuleSheet = true }
+                }
                 Section("Cuenta") {
                     if store.isDemo {
                         Text("Modo demostración").foregroundStyle(theme.muted)
@@ -170,6 +179,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Ajustes")
+            .sheet(isPresented: $showRuleSheet) { RuleSheet() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
                 ToolbarItem(placement: .bottomBar) {

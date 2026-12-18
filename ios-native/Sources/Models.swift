@@ -18,7 +18,8 @@ struct Tx: Identifiable, Codable, Hashable {
     var occurredOn: String
     var reviewed: Bool
     var tags: [String]?
-    enum CodingKeys: String, CodingKey { case id, merchant, category, accountName = "account_name", amountCents = "amount_cents", currency, occurredOn = "occurred_on", reviewed, tags }
+    var splits: [Split]? = nil
+    enum CodingKeys: String, CodingKey { case id, merchant, category, accountName = "account_name", amountCents = "amount_cents", currency, occurredOn = "occurred_on", reviewed, tags, splits }
     var amount: Double { Double(amountCents) / 100 }
 }
 
@@ -59,7 +60,8 @@ struct Goal: Identifiable, Codable, Hashable {
     var currentCents: Int
     var currency: String
     var deadline: String?
-    enum CodingKeys: String, CodingKey { case id, name, targetCents = "target_cents", currentCents = "current_cents", currency, deadline }
+    var photoUrl: String? = nil
+    enum CodingKeys: String, CodingKey { case id, name, targetCents = "target_cents", currentCents = "current_cents", currency, deadline, photoUrl = "photo_url" }
     var progress: Double { targetCents > 0 ? min(1, Double(currentCents) / Double(targetCents)) : 0 }
 }
 
@@ -79,7 +81,8 @@ struct NewTransaction: Encodable {
     var occurredOn: String
     var reviewed: Bool
     var tags: [String]
-    enum CodingKeys: String, CodingKey { case userId = "user_id", merchant, category, accountName = "account_name", amountCents = "amount_cents", currency, occurredOn = "occurred_on", reviewed, tags }
+    var splits: [Split] = []
+    enum CodingKeys: String, CodingKey { case userId = "user_id", merchant, category, accountName = "account_name", amountCents = "amount_cents", currency, occurredOn = "occurred_on", reviewed, tags, splits }
 }
 
 struct ErrorBody: Decodable { let message: String?; let errorDescription: String? }
@@ -121,5 +124,79 @@ func demoGoals() -> [Goal] {
         Goal(id: "demo-g1", name: "Fondo de emergencia", targetCents: 30000000, currentCents: 18400000, currency: "DOP", deadline: nil),
         Goal(id: "demo-g2", name: "Viaje a España", targetCents: 18000000, currentCents: 9200000, currency: "DOP", deadline: nil),
         Goal(id: "demo-g3", name: "Inicial para vehículo", targetCents: 60000000, currentCents: 24500000, currency: "DOP", deadline: nil),
+    ]
+}
+
+struct Split: Codable, Hashable { var category: String; var amount: Double }
+
+struct Transfer: Identifiable, Codable, Hashable {
+    var id: String?
+    var fromId: String
+    var toId: String
+    var sourceCents: Int
+    var destCents: Int
+    var sourceCurrency: String
+    var destCurrency: String
+    var date: String
+    var note: String?
+    enum CodingKeys: String, CodingKey { case id, fromId = "from_account_id", toId = "to_account_id", sourceCents = "source_amount_cents", destCents = "destination_amount_cents", sourceCurrency = "source_currency", destCurrency = "destination_currency", date = "transferred_on", note }
+}
+
+struct RecurringItem: Identifiable, Codable, Hashable {
+    var id: String?
+    var name: String
+    var amountCents: Int
+    var currency: String
+    var category: String
+    var accountId: String?
+    var type: String
+    var frequency: String
+    var nextOn: String
+    var active: Bool
+    enum CodingKeys: String, CodingKey { case id, name, amountCents = "amount_cents", currency, category, accountId = "account_id", type = "item_type", frequency, nextOn = "next_on", active }
+    var amount: Double { Double(amountCents) / 100 }
+}
+
+struct TxRule: Identifiable, Codable, Hashable {
+    var id: String?
+    var merchantContains: String
+    var category: String
+    var accountName: String?
+    var tags: [String]?
+    enum CodingKeys: String, CodingKey { case id, merchantContains = "merchant_contains", category, accountName = "account_name", tags }
+}
+
+struct Household: Identifiable, Codable, Hashable {
+    var id: String?
+    var name: String
+    var ownerId: String
+    var inviteCode: String
+    enum CodingKeys: String, CodingKey { case id, name, ownerId = "owner_id", inviteCode = "invite_code" }
+}
+
+struct HouseholdMember: Codable, Hashable {
+    var userId: String
+    var role: String
+    enum CodingKeys: String, CodingKey { case userId = "user_id", role }
+}
+
+struct SharedExpense: Identifiable, Codable, Hashable {
+    var id: String?
+    var householdId: String
+    var merchant: String
+    var category: String
+    var amountCents: Int
+    var date: String
+    var paidBy: String
+    enum CodingKeys: String, CodingKey { case id, householdId = "household_id", merchant, category, amountCents = "amount_cents", date = "occurred_on", paidBy = "user_id" }
+    var amount: Double { Double(amountCents) / 100 }
+}
+
+func demoRecurring() -> [RecurringItem] {
+    let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+    let plus = { (days: Int) in formatter.string(from: Calendar.current.date(byAdding: .day, value: days, to: Date()) ?? Date()) }
+    return [
+        RecurringItem(id: "demo-r1", name: "Netflix", amountCents: 89900, currency: "DOP", category: "Entretenimiento", accountId: nil, type: "expense", frequency: "monthly", nextOn: plus(1), active: true),
+        RecurringItem(id: "demo-r2", name: "Spotify", amountCents: 59900, currency: "DOP", category: "Entretenimiento", accountId: nil, type: "expense", frequency: "monthly", nextOn: plus(9), active: true),
     ]
 }

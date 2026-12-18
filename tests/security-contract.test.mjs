@@ -463,6 +463,30 @@ test('native app uses the real brand mark, Keychain sessions, and native menus',
   assert.match(data, /grant_type=refresh_token/);
 });
 
+test('native parity: transfers, recurring, shared spaces, csv import, splits, photos', async () => {
+  const [views, extra, data, app] = await Promise.all([
+    readFile(new URL('ios-native/Sources/Views.swift', root), 'utf8'),
+    readFile(new URL('ios-native/Sources/NativeExtra.swift', root), 'utf8'),
+    readFile(new URL('ios-native/Sources/Data.swift', root), 'utf8'),
+    readFile(new URL('ios-native/Sources/App.swift', root), 'utf8'),
+  ]);
+  assert.match(data, /recordTransfer/);
+  assert.match(data, /fetchRecurring/);
+  assert.match(data, /join_household_by_code/);
+  assert.match(data, /splits:/);
+  assert.match(extra, /struct RecurringView/);
+  assert.match(extra, /struct SharedView/);
+  assert.match(extra, /struct TransferSheet/);
+  assert.match(extra, /detectRecurringSuggestions/);
+  assert.match(extra, /parseCsvText/);
+  assert.match(views, /Dividir en dos categorías/);
+  assert.match(views, /Importar CSV/);
+  assert.match(views, /PhotosPicker/);
+  assert.match(views, /struct GoalContributeSheet/);
+  assert.match(app, /ShareLink/);
+  assert.match(app, /RecurringView\(\)\.tabItem/);
+});
+
 test('transfers and recurring items are private and functional', async () => {
   const [sql, cloud, features] = await Promise.all([
     readFile(new URL('supabase/migrations/202612170002_transfers_recurring.sql', root), 'utf8'),
