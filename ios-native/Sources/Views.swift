@@ -27,7 +27,7 @@ struct CategoryTile: View {
     let category: String
     var size: CGFloat = 40
     var body: some View {
-        Image(systemName: categoryIcon(category)).font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(categoryColor(category))
+        Image(systemName: categoryIcon(category)).font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(categoryColor(category)).accessibilityHidden(true)
             .frame(width: size, height: size).background(categoryColor(category).opacity(0.16)).clipShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
     }
 }
@@ -42,6 +42,13 @@ struct TransactionRow: View {
     let tx: Tx
     @Environment(\.cuadraTheme) var theme
     @AppStorage("cuadra.private") private var privateMode = false
+    private var spokenSummary: String {
+        let kind = tr(tx.amount >= 0 ? "Ingreso" : "Gasto")
+        let amount = privateMode ? tr("Monto oculto") : moneyText(abs(tx.amount), currency: tx.currency)
+        var parts = [tx.merchant, tr(tx.category), tx.accountName, friendlyDay(tx.occurredOn), "\(kind) \(amount)"]
+        if !tx.reviewed { parts.append(tr("Por revisar")) }
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
     var body: some View {
         HStack(spacing: 12) {
             CategoryTile(category: tx.category)
@@ -56,8 +63,11 @@ struct TransactionRow: View {
                 }
             }
             Spacer(minLength: 8)
-            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(tx.amount >= 0 ? Color(hex: 0x2F9E6E) : theme.ink).privacy(privateMode, radius: 5)
-        }.padding(.vertical, 10).padding(.horizontal, 14).accessibilityElement(children: .combine)
+            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(tx.amount >= 0 ? theme.incomeText : theme.ink).privacy(privateMode, radius: 5)
+        }.padding(.vertical, 10).padding(.horizontal, 14)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenSummary)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -70,6 +80,7 @@ struct TransactionsView: View {
     @State private var showImporter = false
     @State private var importSummary: String?
     @State private var editingTx: Tx?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var pendingCount: Int { store.transactions.filter { !$0.reviewed }.count }
     private var filtered: [Tx] {
         let base = onlyPending ? store.transactions.filter { !$0.reviewed } : store.transactions
@@ -100,11 +111,12 @@ struct TransactionsView: View {
         let month = store.transactions.filter { $0.occurredOn.hasPrefix(key) }
         let income = month.filter { $0.amount > 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }
         let spent = month.filter { $0.amount < 0 }.reduce(0) { $0 + store.converted(abs($1.amount), from: $1.currency) }
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         return VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                summaryTile("Entró", "+" + moneyText(income), Color(hex: 0x2F9E6E))
+            layout {
+                summaryTile("Entró", "+" + moneyText(income), theme.incomeText)
                 summaryTile("Salió", "−" + moneyText(spent), theme.ink)
-                summaryTile("Por revisar", "\(pendingCount)", theme.orange)
+                summaryTile("Por revisar", "\(pendingCount)", theme.warnText)
             }
             Picker("Filtro", selection: $onlyPending) { Text("Todos").tag(false); Text("Por revisar").tag(true) }.pickerStyle(.segmented)
         }.padding(.horizontal, 16).padding(.vertical, 10)
@@ -312,8 +324,13 @@ struct BudgetsView: View {
                                         Capsule().fill(planned > 0 && used > planned ? Color(hex: 0xD64545) : categoryColor(category)).frame(width: geo.size.width * (planned > 0 ? min(used / planned, 1) : 0))
                                     }
                                 }.frame(height: 8)
-                                HStack { Text(trf("Gastado %@", moneyText(used))).font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text(trf("Plan %@", moneyText(planned))).font(.ui(.caption)).foregroundStyle(theme.muted) }
-                            }.padding(14)
+                                HStack {
+                                    Text(trf("Gastado %@", moneyText(used))).font(.ui(.caption)).foregroundStyle(theme.muted)
+                                    if planned > 0 && used > planned { Label("Excedido", systemImage: "exclamationmark.triangle.fill").font(.ui(.caption, .semibold)).foregroundStyle(theme.dangerText) }
+                                    Spacer()
+                                    Text(trf("Plan %@", moneyText(planned))).font(.ui(.caption)).foregroundStyle(theme.muted)
+                                }
+                            }.padding(14).accessibilityElement(children: .combine)
                         }
                     }.glassCard(16)
                     }
@@ -572,7 +589,7 @@ struct ReportsView: View {
                             Spacer()
                             Text("\(total > 0 ? Int(slice.value / total * 100) : 0)%").font(.ui(.caption)).foregroundStyle(theme.muted)
                             Text(moneyText(slice.value)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
-                        }.padding(.vertical, 8)
+                        }.padding(.vertical, 8).accessibilityElement(children: .combine)
                     }
                 }
             }

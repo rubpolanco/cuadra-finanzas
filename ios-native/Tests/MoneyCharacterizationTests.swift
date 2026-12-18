@@ -1,5 +1,7 @@
 import Testing
 import Foundation
+import SwiftUI
+import UIKit
 @testable import Cuadra
 
 /// Characterization tests: they pin what the app does today, with synthetic data only.
@@ -219,5 +221,34 @@ struct PersistenceTests {
         #expect(Persistence.loadOutbox(uid: uid).isEmpty)
         let dir = url.deletingLastPathComponent()
         #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).contains { $0.contains(uid) && $0.contains("unreadable") })
+    }
+}
+
+struct ContrastTests {
+    private func luminance(_ color: Color) -> Double {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        func linear(_ c: CGFloat) -> Double { let v = Double(c); return v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
+    private func ratio(_ a: Color, _ b: Color) -> Double {
+        let (x, y) = (luminance(a), luminance(b))
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+
+    @Test func textColorsMeetAA_OnPageAndCardBackgrounds() {
+        let themes: [(String, CuadraTheme)] = [
+            ("light", .resolve(.light, system: .light)),
+            ("dark", .resolve(.dark, system: .dark)),
+            ("amoled", .resolve(.amoled, system: .dark)),
+        ]
+        for (name, theme) in themes {
+            for (bgName, background) in [("paper", theme.paper), ("surface", theme.surface)] {
+                for (textName, text) in [("ink", theme.ink), ("muted", theme.muted), ("incomeText", theme.incomeText), ("dangerText", theme.dangerText), ("warnText", theme.warnText)] {
+                    let value = ratio(text, background)
+                    #expect(value >= 4.5, "\(name) \(textName) on \(bgName) is \(value)")
+                }
+            }
+        }
     }
 }

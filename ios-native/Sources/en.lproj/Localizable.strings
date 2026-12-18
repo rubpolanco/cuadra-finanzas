@@ -498,3 +498,6 @@
 "Cuenta y app" = "Account and app";
 "Falta la tasa de cambio de %@. Se cuenta 1 a 1 hasta que la agregues en Moneda y tasas." = "No exchange rate for %@. It is counted 1 to 1 until you add it in Currency and rates.";
 "No se pudieron guardar tus cambios pendientes en este dispositivo. Mantén la app abierta con conexión hasta que sincronice." = "Your pending changes could not be saved on this device. Keep the app open and online until it syncs.";
+"Monto oculto" = "Amount hidden";
+"Excedido" = "Over budget";
+"Progreso" = "Progress";

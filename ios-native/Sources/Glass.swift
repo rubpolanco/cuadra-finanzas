@@ -21,17 +21,39 @@ private extension View {
     }
 }
 
-extension View {
-    @ViewBuilder func glass<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
+private struct GlassModifier<S: Shape>: ViewModifier {
+    let shape: S
+    let tint: Color?
+    let interactive: Bool
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.cuadraTheme) private var theme
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content
+                .background(shape.fill(tint ?? theme.surface))
+                .overlay(shape.stroke(theme.ink.opacity(contrast == .increased ? 0.45 : 0.15), lineWidth: contrast == .increased ? 1.5 : 1))
+        } else {
+            glassy(content)
+        }
+    }
+    @ViewBuilder private func glassy(_ content: Content) -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            glassEffect(makeGlass(tint, interactive), in: shape)
+            content.glassEffect(makeGlass(tint, interactive), in: shape)
         } else {
-            materialFallback(shape, tint)
+            content.materialFallback(shape, tint)
         }
         #else
-        materialFallback(shape, tint)
+        content.materialFallback(shape, tint)
         #endif
+    }
+}
+
+extension View {
+    /// Liquid Glass where available. With Reduce Transparency on it becomes a solid surface with an outline.
+    func glass<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
+        modifier(GlassModifier(shape: shape, tint: tint, interactive: interactive))
     }
     func glassCard(_ radius: CGFloat = 18) -> some View { modifier(GlassCard(radius: radius)) }
 }
@@ -61,7 +83,11 @@ struct AuroraBackground: View {
 }
 
 struct RowGlass: View {
-    var body: some View { Rectangle().fill(.regularMaterial) }
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.cuadraTheme) private var theme
+    var body: some View {
+        if reduceTransparency { Rectangle().fill(theme.surface) } else { Rectangle().fill(.regularMaterial) }
+    }
 }
 
 /// Tech Connect mark with the product line, used wherever the app signs off.
@@ -113,6 +139,9 @@ struct ProgressRing: View {
             Text("\(Int(min(max(progress, 0), 1) * 100))%").font(.ui(.caption, .bold)).monospacedDigit().foregroundStyle(color)
         }
         .frame(width: size, height: size)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("Progreso"))
+        .accessibilityValue("\(Int(min(max(progress, 0), 1) * 100))%")
         .animation(.easeOut(duration: 0.8), value: progress)
     }
 }

@@ -345,6 +345,8 @@ struct DashboardView: View {
                         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.18)))
                         .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
                         .contextMenu { Button("Conciliar cuenta") { reconciling = account } }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAction(named: tr("Conciliar cuenta")) { reconciling = account }
                     }
                 }
             }

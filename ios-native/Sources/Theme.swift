@@ -40,6 +40,13 @@ struct CuadraTheme {
     }
 }
 
+extension CuadraTheme {
+    /// Text-safe tones: at least 4.5:1 on the page and card backgrounds (checked in the unit tests).
+    var incomeText: Color { isDark ? Color(hex: 0x4FC08D) : Color(hex: 0x1B7049) }
+    var dangerText: Color { isDark ? Color(hex: 0xF07878) : Color(hex: 0xB82E2E) }
+    var warnText: Color { isDark ? Color(hex: 0xF07C1E) : Color(hex: 0xA84B08) }
+}
+
 struct ThemeKey: EnvironmentKey { static let defaultValue = CuadraTheme.resolve(.light, system: .light) }
 extension EnvironmentValues { var cuadraTheme: CuadraTheme { get { self[ThemeKey.self] } set { self[ThemeKey.self] = newValue } } }
 
