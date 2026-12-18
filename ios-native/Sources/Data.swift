@@ -189,6 +189,9 @@ final class SupabaseClient {
         try await request(path, method: "PATCH", body: try JSONSerialization.data(withJSONObject: payload), preferReturn: true)
     }
     func deleteRow(_ path: String) async throws { _ = try await request(path, method: "DELETE") }
+    func deleteAccountRemote() async throws {
+        _ = try await request("/rest/v1/rpc/delete_my_account", method: "POST", body: Data("{}".utf8))
+    }
     func fetchDebtPayments() async throws -> [DebtPayment] {
         let data = try await request("/rest/v1/debt_payments?select=id,debt_id,amount_cents,paid_on&order=paid_on.desc&limit=60")
         return try JSONDecoder().decode([DebtPayment].self, from: data)
@@ -449,6 +452,12 @@ final class Store: ObservableObject {
         await load()
     }
     func enterDemo() { isDemo = true }
+    /// Deletes the cloud account first; local data is wiped only when that succeeds.
+    func deleteAccount() async -> String? {
+        do { try await client.deleteAccountRemote() } catch { return tr("No se pudo eliminar la cuenta. Revisa tu conexión e intenta de nuevo.") }
+        signOutAll()
+        return nil
+    }
     func signOutAll() {
         if let uid = client.userId { Persistence.clear(uid: uid) }
         Task { await Reminders.clear() }

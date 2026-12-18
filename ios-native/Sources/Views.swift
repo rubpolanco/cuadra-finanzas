@@ -465,13 +465,36 @@ struct PayDebtSheet: View {
     }
 }
 
+enum ReportPeriod: String, CaseIterable, Identifiable {
+    case month, quarter, year, all
+    var id: String { rawValue }
+    var label: String {
+        switch self { case .month: return "Este mes"; case .quarter: return "3 meses"; case .year: return "Año"; case .all: return "Todo" }
+    }
+    /// Earliest yyyy-MM-dd day included. ISO dates compare correctly as strings.
+    var cutoff: String {
+        let calendar = Calendar.current
+        let now = Date()
+        let start: Date
+        switch self {
+        case .month: start = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
+        case .quarter: start = calendar.date(byAdding: .month, value: -2, to: calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now) ?? now
+        case .year: start = calendar.date(from: calendar.dateComponents([.year], from: now)) ?? now
+        case .all: return "0000-00-00"
+        }
+        return Fmt.day.string(from: start)
+    }
+}
+
 struct ReportsView: View {
     @EnvironmentObject var store: Store
     @State private var showAdd = false
+    @State private var period = ReportPeriod.month
+    private var periodTx: [Tx] { let cutoff = period.cutoff; return store.transactions.filter { $0.occurredOn >= cutoff } }
     @Environment(\.cuadraTheme) var theme
     private var categoryTotals: [(name: String, value: Double)] {
         var totals: [String: Double] = [:]
-        for tx in store.transactions where tx.amount < 0 { totals[tx.category, default: 0] += store.converted(abs(tx.amount), from: tx.currency) }
+        for tx in periodTx where tx.amount < 0 { totals[tx.category, default: 0] += store.converted(abs(tx.amount), from: tx.currency) }
         return totals.map { (name: $0.key, value: $0.value) }.sorted { $0.value > $1.value }
     }
     var body: some View {
@@ -481,6 +504,8 @@ struct ReportsView: View {
                     if store.transactions.isEmpty {
                         EmptyState(icon: "chart.bar.xaxis", title: "Aún no hay reportes", message: "Registra tus gastos e ingresos y aquí verás en qué se va tu dinero.", action: "Agregar movimiento") { showAdd = true }
                     } else {
+                        Picker("Período", selection: $period) { ForEach(ReportPeriod.allCases) { Text(LocalizedStringKey($0.label)).tag($0) } }.pickerStyle(.segmented)
+                        heroCard
                         donutSection
                         CashFlowCard()
                         heatmapSection
@@ -493,6 +518,30 @@ struct ReportsView: View {
             .refreshable { await store.load() }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
         }
+    }
+    private var heroCard: some View {
+        let spent = periodTx.filter { $0.amount < 0 }.reduce(0) { $0 + store.converted(abs($1.amount), from: $1.currency) }
+        let income = periodTx.filter { $0.amount > 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }
+        let rate: Int? = income > 0 ? Int((income - spent) / income * 100) : nil
+        var delta: (text: String, good: Bool)?
+        if period == .month, let previous = Calendar.current.date(byAdding: .month, value: -1, to: Date()) {
+            let key = Fmt.month.string(from: previous)
+            let before = store.transactions.filter { $0.amount < 0 && $0.occurredOn.hasPrefix(key) }.reduce(0) { $0 + store.converted(abs($1.amount), from: $1.currency) }
+            if before > 0 {
+                let change = Int(((spent - before) / before * 100).rounded())
+                delta = (trf("%@%lld%% frente al mes anterior", change > 0 ? "↑ " : "↓ ", abs(change)), change <= 0)
+            }
+        }
+        return VStack(alignment: .leading, spacing: 14) {
+            Text("Gastaste").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xA9BBD6))
+            Text(moneyText(spent)).font(.sora(size: 40, .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+            if let delta { Text(delta.text).font(.ui(.footnote, .semibold)).foregroundStyle(delta.good ? Color(hex: 0x5FD3A0) : Color(hex: 0xF5A266)) }
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 3) { Text("Ingresos").font(.ui(.caption)).foregroundStyle(Color(hex: 0xA9BBD6)); Text("+" + moneyText(income)).font(.ui(.subheadline, .semibold)).foregroundStyle(.white) }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 3) { Text("Tasa de ahorro").font(.ui(.caption)).foregroundStyle(Color(hex: 0xA9BBD6)); Text(rate.map { "\($0)%" } ?? "-").font(.ui(.subheadline, .semibold)).foregroundStyle(.white) }
+            }
+        }.padding(22).frame(maxWidth: .infinity, alignment: .leading).heroSurface()
     }
     private var donutSection: some View {
         let slices = categoryTotals
@@ -512,7 +561,7 @@ struct ReportsView: View {
                 VStack(spacing: 0) {
                     ForEach(slices, id: \.name) { slice in
                         HStack(spacing: 10) {
-                            RoundedRectangle(cornerRadius: 3).fill(categoryColor(slice.name)).frame(width: 10, height: 10)
+                            CategoryTile(category: slice.name, size: 30)
                             Text(tr(slice.name)).font(.ui(.subheadline)).foregroundStyle(theme.ink)
                             Spacer()
                             Text("\(total > 0 ? Int(slice.value / total * 100) : 0)%").font(.ui(.caption)).foregroundStyle(theme.muted)
@@ -556,12 +605,17 @@ struct ReportsView: View {
     }
     private var merchantsSection: some View {
         var totals: [String: Double] = [:]
-        for tx in store.transactions where tx.amount < 0 { totals[tx.merchant, default: 0] += store.converted(abs(tx.amount), from: tx.currency) }
+        for tx in periodTx where tx.amount < 0 { totals[tx.merchant, default: 0] += store.converted(abs(tx.amount), from: tx.currency) }
         let top = totals.sorted { $0.value > $1.value }.prefix(5)
         return VStack(alignment: .leading, spacing: 10) {
             Text("Top comercios").font(.ui(.headline)).foregroundStyle(theme.ink)
             ForEach(Array(top.enumerated()), id: \.offset) { _, entry in
-                HStack { Text(entry.key).foregroundStyle(theme.ink); Spacer(); Text(moneyText(entry.value)).fontWeight(.semibold).foregroundStyle(theme.ink) }
+                HStack(spacing: 12) {
+                    Text(monogram(entry.key)).font(.ui(.caption, .bold)).foregroundStyle(theme.accent).frame(width: 34, height: 34).background(theme.accent.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    Text(entry.key).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
+                    Spacer()
+                    Text(moneyText(entry.value)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
+                }
             }
             if top.isEmpty { Text("Sin gastos registrados.").foregroundStyle(theme.muted) }
         }.padding(18).glassCard(16)

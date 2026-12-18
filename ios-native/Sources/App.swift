@@ -69,6 +69,8 @@ struct SettingsView: View {
     @State private var backupURL: URL?
     @State private var showRestore = false
     @State private var backupNote: String?
+    @State private var confirmDelete = false
+    @State private var deleteError: String?
     @AppStorage("cuadra.lastSync") private var lastSync = 0.0
     @AppStorage("cuadra.lock") private var lockOn = false
     @AppStorage("cuadra.reminders") private var remindersOn = false
@@ -81,6 +83,17 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if !store.isDemo {
+                    Section {
+                        HStack(spacing: 14) {
+                            AvatarBadge(name: store.displayName, size: 52)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(store.displayName).font(.ui(.headline)).foregroundStyle(theme.ink)
+                                Text(store.client.userEmail ?? "").font(.ui(.caption)).foregroundStyle(theme.muted)
+                            }
+                        }.padding(.vertical, 4)
+                    }
+                }
                 Section("Idioma") {
                     Picker("Idioma", selection: $langRaw) { ForEach(AppLanguage.allCases) { Text($0.label).tag($0.rawValue) } }.pickerStyle(.segmented)
                 }
@@ -125,8 +138,14 @@ struct SettingsView: View {
                     }
                 }
                 Section { Button("Cerrar sesión", role: .destructive) { store.signOutAll() } }
+                if !store.isDemo {
+                    Section { Button("Eliminar cuenta", role: .destructive) { confirmDelete = true } } footer: { Text("Borra tu cuenta y todos tus datos en la nube de forma permanente.") }
+                }
                 Section { TechConnectFooter().listRowBackground(Color.clear) }
             }
+            .scrollContentBackground(.hidden)
+            .listRowBackground(RowGlass())
+            .background(AuroraBackground())
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
@@ -140,6 +159,11 @@ struct SettingsView: View {
                     if let data = try? Data(contentsOf: url), let count = await store.restore(from: data) { backupNote = trf("Restauradas %lld filas. Se sincronizan con tu cuenta.", count) } else { backupNote = tr("El archivo no es una copia válida de Cuadra.") }
                 }
             }
+            .confirmationDialog("¿Eliminar tu cuenta?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Eliminar para siempre", role: .destructive) { Task { deleteError = await store.deleteAccount() } }
+                Button("Cancelar", role: .cancel) {}
+            } message: { Text("Se borran tu cuenta y todos tus movimientos, cuentas, deudas y metas. No se puede deshacer.") }
+            .alert("Error", isPresented: Binding(get: { deleteError != nil }, set: { if !$0 { deleteError = nil } })) { Button("OK") { deleteError = nil } } message: { Text(deleteError ?? "") }
             .alert("Respaldo", isPresented: Binding(get: { backupNote != nil }, set: { if !$0 { backupNote = nil } })) { Button("OK") { backupNote = nil } } message: { Text(backupNote ?? "") }
         }
     }
