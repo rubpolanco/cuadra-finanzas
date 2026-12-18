@@ -1,0 +1,44 @@
+name: Live simulator
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Session length in minutes
+        default: '120'
+
+jobs:
+  live:
+    runs-on: macos-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: brew install xcodegen cloudflared
+      - name: Build for simulator
+        working-directory: ios-native
+        run: |
+          xcodegen generate
+          xcodebuild -project Cuadra.xcodeproj -scheme Cuadra -sdk iphonesimulator -configuration Debug -derivedDataPath build -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} build
+      - name: Boot and install
+        working-directory: ios-native
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if 'iPhone 1' in x['name'] and 'Pro' in x['name'] and 'Max' not in x['name']))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Cuadra.app
+          xcrun simctl launch "$UDID" com.techconnectdr.cuadra -cuadra.demo 1
+      - name: Stream simulator
+        env:
+          SERVE_SIM_AUTH_TOKEN: ${{ secrets.SIM_TOKEN }}
+        run: |
+          npx --yes serve-sim --tunnel > sim.log 2>&1 &
+          for i in $(seq 1 60); do
+            URL=$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' sim.log | head -1 || true)
+            [ -n "$URL" ] && break
+            sleep 2
+          done
+          echo "::notice title=LIVE_URL::$URL"
+          cat sim.log
+          sleep $(( ${{ inputs.minutes }} * 60 ))
