@@ -65,14 +65,14 @@ final class SupabaseClient {
         accessToken = newToken
         if let newRefresh = decoded.refreshToken { refreshToken = newRefresh }
     }
-    private func perform(_ path: String, method: String = "GET", body: Data? = nil, auth: Bool = true, preferReturn: Bool = false) async throws -> (Data, Int) {
+    private func perform(_ path: String, method: String = "GET", body: Data? = nil, auth: Bool = true, preferReturn: Bool = false, prefer: String? = nil) async throws -> (Data, Int) {
         guard let url = URL(string: Self.baseURL + path) else { throw ClientError.message("URL inválida") }
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue(Self.publishableKey, forHTTPHeaderField: "apikey")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if auth, let token = accessToken { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        if preferReturn { req.setValue("return=representation,resolution=merge-duplicates", forHTTPHeaderField: "Prefer") }
+        if preferReturn { req.setValue("return=representation,resolution=merge-duplicates", forHTTPHeaderField: "Prefer") } else if let prefer { req.setValue(prefer, forHTTPHeaderField: "Prefer") }
         if let body { req.httpBody = body }
         let (data, response) = try await URLSession.shared.data(for: req)
         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
@@ -93,8 +93,9 @@ final class SupabaseClient {
     /// Replays one queued write. Network trouble and server errors keep it queued, other 4xx drop it so it cannot block the queue.
     func send(_ op: PendingOp) async -> SendOutcome {
         do {
-            var result = try await perform(op.path, method: op.method, body: op.body, preferReturn: op.upsert)
-            if result.1 == 401, refreshToken != nil { try? await refreshSession(); result = try await perform(op.path, method: op.method, body: op.body, preferReturn: op.upsert) }
+            let prefer = op.upsert ? "resolution=merge-duplicates,return=minimal,missing=default" : "return=minimal"
+            var result = try await perform(op.path, method: op.method, body: op.body, prefer: prefer)
+            if result.1 == 401, refreshToken != nil { try? await refreshSession(); result = try await perform(op.path, method: op.method, body: op.body, prefer: prefer) }
             switch result.1 {
             case 200...299: return .done
             case 401, 408, 429, 500...599: return .retry
@@ -262,6 +263,7 @@ final class Store: ObservableObject {
     @Published var pendingCount = 0
     private var outbox: [PendingOp] = []
     private var flushing = false
+    private var flushTask: Task<Void, Never>?
     private var monitor: NWPathMonitor?
     private var persistSink: AnyCancellable?
     init() {
@@ -271,7 +273,7 @@ final class Store: ObservableObject {
             budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules
         }
         if let uid = client.userId { outbox = Persistence.loadOutbox(uid: uid); pendingCount = outbox.count }
-        monitor = Self.watchNetwork { [weak self] in Task { @MainActor in await self?.load() } }
+        monitor = Self.watchNetwork { [weak self] in Task { @MainActor in await self?.flushOutbox() } }
         persistSink = objectWillChange.debounce(for: .seconds(1.5), scheduler: RunLoop.main).sink { [weak self] _ in self?.persist() }
     }
     // Built outside the main actor because NWPathMonitor calls back on its own queue.
@@ -287,14 +289,40 @@ final class Store: ObservableObject {
         let body = payload.flatMap { try? JSONSerialization.data(withJSONObject: $0) }
         outbox.append(PendingOp(id: UUID().uuidString, method: method, path: path, body: body, upsert: upsert))
         Persistence.saveOutbox(outbox, uid: uid); pendingCount = outbox.count
-        await flushOutbox()
+        scheduleFlush()
+    }
+    /// New changes wait 20 s so a burst of edits goes up as one batch instead of one request each.
+    private func scheduleFlush() {
+        flushTask?.cancel()
+        flushTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 20_000_000_000)
+            if !Task.isCancelled { await self?.flushOutbox() }
+        }
+    }
+    /// Merges neighbouring writes to the same endpoint: bulk upserts become one array, repeated patches of one row become one patch.
+    private func nextBatch() -> (op: PendingOp, count: Int) {
+        let first = outbox[0]
+        func rows(_ body: Data?) -> [[String: Any]]? {
+            guard let body, let json = try? JSONSerialization.jsonObject(with: body) else { return nil }
+            return (json as? [[String: Any]]) ?? (json as? [String: Any]).map { [$0] }
+        }
+        guard first.method != "DELETE", var merged = rows(first.body) else { return (first, 1) }
+        var count = 1
+        while count < outbox.count, outbox[count].method == first.method, outbox[count].path == first.path, outbox[count].upsert == first.upsert, let more = rows(outbox[count].body) {
+            if first.method == "PATCH" { merged[0].merge(more[0]) { _, new in new } } else { merged += more }
+            count += 1
+        }
+        guard count > 1, let body = try? JSONSerialization.data(withJSONObject: first.method == "PATCH" ? merged[0] : merged) else { return (first, 1) }
+        return (PendingOp(id: first.id, method: first.method, path: first.path, body: body, upsert: first.upsert), count)
     }
     func flushOutbox() async {
         guard !flushing, let uid = client.userId else { return }
         flushing = true; defer { flushing = false }
-        queueLoop: while let op = outbox.first {
-            switch await client.send(op) {
-            case .done, .drop: outbox.removeFirst()
+        flushTask?.cancel()
+        queueLoop: while !outbox.isEmpty {
+            let batch = nextBatch()
+            switch await client.send(batch.op) {
+            case .done, .drop: outbox.removeFirst(min(batch.count, outbox.count))
             case .retry: break queueLoop
             }
         }
@@ -383,6 +411,14 @@ final class Store: ObservableObject {
         if !failed { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "cuadra.lastSync") }
         await Reminders.reschedule(recurring: recurringItems, debts: debts)
     }
+    /// Local data is the source of truth. Uploads batch up; a full download happens at most once a day (or when the cache is empty).
+    func syncIfDue() async {
+        guard signedIn, !isDemo else { return }
+        await flushOutbox()
+        let last = UserDefaults.standard.double(forKey: "cuadra.lastSync")
+        let stale = Date().timeIntervalSince1970 - last > 86_400
+        if stale || (transactions.isEmpty && accounts.isEmpty && debts.isEmpty) { await load() }
+    }
     func signIn(email: String, password: String, signUp: Bool) async throws {
         try await client.signIn(email: email, password: password, signUp: signUp)
         signedIn = true
@@ -433,14 +469,18 @@ final class Store: ObservableObject {
     func todayString() -> String { let f = Fmt.day; return f.string(from: Date()) }
     @discardableResult func recordTransfer(from: Account, to: Account, amount: Double, received: Double, note: String?) async -> Bool {
         let sourceCents = Int((amount * 100).rounded()); let destCents = Int((received * 100).rounded())
-        if isDemo {
-            transfers.insert(Transfer(id: UUID().uuidString, fromId: from.id ?? "", toId: to.id ?? "", sourceCents: sourceCents, destCents: destCents, sourceCurrency: from.currency, destCurrency: to.currency, date: todayString(), note: note), at: 0)
-            if let i = accounts.firstIndex(where: { $0.id == from.id }) { accounts[i].balanceCents -= sourceCents }
-            if let i = accounts.firstIndex(where: { $0.id == to.id }) { accounts[i].balanceCents += destCents }
-            return true
-        }
-        guard let fid = from.id, let tid = to.id else { return false }
-        do { try await client.recordTransfer(fromId: fid, toId: tid, sourceCents: sourceCents, destCents: destCents, date: todayString(), note: note); await load(); return true } catch { return false }
+        guard sourceCents > 0, destCents > 0, let fi = accounts.firstIndex(where: { $0.id == from.id }), let ti = accounts.firstIndex(where: { $0.id == to.id }), fi != ti else { return false }
+        let id = UUID().uuidString, day = todayString()
+        accounts[fi].balanceCents -= sourceCents; accounts[ti].balanceCents += destCents
+        let fromBalance = accounts[fi].balanceCents, toBalance = accounts[ti].balanceCents
+        transfers.insert(Transfer(id: id, fromId: from.id ?? "", toId: to.id ?? "", sourceCents: sourceCents, destCents: destCents, sourceCurrency: from.currency, destCurrency: to.currency, date: day, note: note), at: 0)
+        if isDemo { return true }
+        guard let uid = client.userId, let fid = from.id, let tid = to.id else { return false }
+        // Replay-safe: the transfer row has a client id and balances are written as absolute values.
+        await queue("POST", "/rest/v1/account_transfers", ["id": id, "user_id": uid, "from_account_id": fid, "to_account_id": tid, "source_amount_cents": sourceCents, "destination_amount_cents": destCents, "source_currency": from.currency, "destination_currency": to.currency, "transferred_on": day, "note": note ?? NSNull()], upsert: true)
+        await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(fid)", ["balance_cents": fromBalance])
+        await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(tid)", ["balance_cents": toBalance])
+        return true
     }
     @discardableResult func saveRecurring(_ item: RecurringItem) async -> Bool {
         var saved = item
@@ -476,14 +516,23 @@ final class Store: ObservableObject {
     }
     func reconcile(account: Account, verified: Double) async -> Bool {
         let cents = Int((verified * 100).rounded())
-        if isDemo { if let i = accounts.firstIndex(where: { $0.id == account.id }) { accounts[i].balanceCents = cents }; return true }
+        guard let i = accounts.firstIndex(where: { $0.id == account.id }) else { return false }
+        accounts[i].balanceCents = cents
+        if isDemo { return true }
         guard let id = account.id else { return false }
-        let formatter = ISO8601DateFormatter()
-        do { _ = try await client.patchJSON("/rest/v1/financial_accounts?id=eq.\(id)", ["balance_cents": cents, "last_reconciled_at": formatter.string(from: Date())]); await load(); return true } catch { return false }
+        await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(id)", ["balance_cents": cents, "last_reconciled_at": ISO8601DateFormatter().string(from: Date())])
+        return true
     }
     @discardableResult func createHousehold(name: String) async -> Bool {
-        if isDemo { return false }
-        do { let space = try await client.createHousehold(name: name); households.append(space); await selectHousehold(space.id ?? ""); return true } catch { return false }
+        guard !isDemo, let uid = client.userId else { return false }
+        let id = UUID().uuidString
+        let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+        let code = String((0..<6).map { _ in alphabet[Int.random(in: 0..<alphabet.count)] })
+        households.append(Household(id: id, name: name, ownerId: uid, inviteCode: code))
+        activeHouseholdId = id; householdMembers = [HouseholdMember(userId: uid, role: "owner")]; sharedExpenses = []
+        await queue("POST", "/rest/v1/households", ["id": id, "owner_id": uid, "name": name, "invite_code": code], upsert: true)
+        await queue("POST", "/rest/v1/household_members", ["household_id": id, "user_id": uid, "role": "owner"], upsert: true)
+        return true
     }
     @discardableResult func joinHousehold(code: String) async -> Bool {
         if isDemo { return false }
@@ -496,8 +545,11 @@ final class Store: ObservableObject {
         sharedExpenses = (try? await client.fetchSharedExpenses(householdId: id)) ?? []
     }
     @discardableResult func addSharedExpense(merchant: String, amount: Double, category: String, date: String) async -> Bool {
-        guard let householdId = activeHouseholdId, !isDemo else { return false }
-        do { try await client.addSharedExpense(householdId: householdId, merchant: merchant, amount: amount, category: category, date: date); sharedExpenses = try await client.fetchSharedExpenses(householdId: householdId); return true } catch { return false }
+        guard let householdId = activeHouseholdId, !isDemo, let uid = client.userId else { return false }
+        let id = UUID().uuidString, cents = Int((amount * 100).rounded())
+        sharedExpenses.insert(SharedExpense(id: id, householdId: householdId, merchant: merchant, category: category, amountCents: cents, date: date, paidBy: uid), at: 0)
+        await queue("POST", "/rest/v1/shared_expenses", ["id": id, "household_id": householdId, "user_id": uid, "merchant": merchant, "category": category, "amount_cents": cents, "occurred_on": date], upsert: true)
+        return true
     }
     @discardableResult func addAccount(name: String, institution: String, type: String, currency: String, balance: Double, last4: String, origin: String) async -> Bool {
         let cents = Int((balance * 100).rounded())
@@ -554,13 +606,12 @@ final class Store: ObservableObject {
     }
     func payDebt(_ debt: Debt, amount: Double) async {
         let cents = Int((amount * 100).rounded())
-        if isDemo {
-            if let index = debts.firstIndex(where: { $0.id == debt.id }) { debts[index].currentCents = max(0, debts[index].currentCents - cents) }
-            return
-        }
-        guard let id = debt.id else { return }
-        let formatter = Fmt.day
-        try? await client.recordDebtPayment(debtId: id, amountCents: cents, date: formatter.string(from: Date()))
-        await load()
+        guard cents > 0, let index = debts.firstIndex(where: { $0.id == debt.id }) else { return }
+        let newBalance = max(0, debts[index].currentCents - cents)
+        debts[index].currentCents = newBalance
+        if isDemo { return }
+        guard let uid = client.userId, let id = debt.id else { return }
+        await queue("POST", "/rest/v1/debt_payments", ["id": UUID().uuidString, "user_id": uid, "debt_id": id, "amount_cents": cents, "paid_on": todayString()], upsert: true)
+        await queue("PATCH", "/rest/v1/debts?id=eq.\(id)", ["current_balance_cents": newBalance])
     }
 }

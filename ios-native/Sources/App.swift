@@ -33,11 +33,11 @@ struct RootView: View {
         .preferredColorScheme(resolved.isDark ? .dark : .light)
         .overlay { if lock.locked || (lock.enabled && phase != .active) { LockView { Task { await lock.unlock() } }.environment(\.cuadraTheme, resolved).transition(.opacity) } }
         .onChange(of: phase) { _, newPhase in
-            if newPhase == .background { lock.lockIfNeeded() }
+            if newPhase == .background { lock.lockIfNeeded(); Task { await store.flushOutbox() } }
             if newPhase == .active, lock.locked { Task { await lock.unlock() } }
-            if newPhase == .active, store.signedIn { Task { await store.load() } }
+            if newPhase == .active, store.signedIn { Task { await store.syncIfDue() } }
         }
-        .task { await store.load() }
+        .task { await store.syncIfDue() }
         .task { await lock.unlock() }
     }
 }
