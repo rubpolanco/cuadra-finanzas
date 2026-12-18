@@ -112,7 +112,7 @@ struct SettingsView: View {
                 Section("Reglas de movimientos") {
                     if store.rules.isEmpty { Text("Sin reglas todavía").foregroundStyle(theme.muted) }
                     ForEach(Array(store.rules.enumerated()), id: \.offset) { _, rule in
-                        HStack { VStack(alignment: .leading) { Text(rule.merchantContains).fontWeight(.semibold); Text(rule.category).font(.ui(.caption)).foregroundStyle(.secondary) }; Spacer(); Button(role: .destructive) { Task { await store.deleteRule(rule) } } label: { Image(systemName: "trash") } }
+                        HStack { VStack(alignment: .leading) { Text(rule.merchantContains).fontWeight(.semibold); Text(tr(rule.category)).font(.ui(.caption)).foregroundStyle(.secondary) }; Spacer(); Button(role: .destructive) { Task { await store.deleteRule(rule) } } label: { Image(systemName: "trash") } }
                     }
                     Button("Nueva regla") { showRuleSheet = true }
                 }
@@ -121,7 +121,7 @@ struct SettingsView: View {
                     if store.isDemo {
                         Text("Modo demostración").foregroundStyle(theme.muted)
                     } else {
-                        LabeledContent("Correo", value: store.client.userEmail ?? "Sin correo")
+                        LabeledContent("Correo", value: store.client.userEmail ?? tr("Sin correo"))
                     }
                 }
                 Section { Button("Cerrar sesión", role: .destructive) { store.signOutAll() } }
@@ -136,7 +136,7 @@ struct SettingsView: View {
                 Task {
                     let scoped = url.startAccessingSecurityScopedResource()
                     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    if let data = try? Data(contentsOf: url), let count = await store.restore(from: data) { backupNote = "Restauradas \(count) filas. Se sincronizan con tu cuenta." } else { backupNote = "El archivo no es una copia válida de Cuadra." }
+                    if let data = try? Data(contentsOf: url), let count = await store.restore(from: data) { backupNote = trf("Restauradas %lld filas. Se sincronizan con tu cuenta.", count) } else { backupNote = tr("El archivo no es una copia válida de Cuadra.") }
                 }
             }
             .alert("Respaldo", isPresented: Binding(get: { backupNote != nil }, set: { if !$0 { backupNote = nil } })) { Button("OK") { backupNote = nil } } message: { Text(backupNote ?? "") }

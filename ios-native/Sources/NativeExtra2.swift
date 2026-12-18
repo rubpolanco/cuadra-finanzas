@@ -157,7 +157,7 @@ struct DebtSheet: View {
                     TextField("Día de pago (1-31)", text: $dueDayText).keyboardType(.numberPad)
                     TextField("Día de corte (opcional)", text: $closingDayText).keyboardType(.numberPad)
                 }
-                if let errorText { Text(errorText).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle(item == nil ? "Nueva deuda" : "Editar deuda")
             .toolbar {
@@ -207,13 +207,13 @@ struct EditTransactionSheet: View {
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
-                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos"], id: \.self) { Text($0).tag($0) } }
+                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos"], id: \.self) { Text(tr($0)).tag($0) } }
                     TextField("Cuenta", text: $account)
                     DatePicker("Fecha", selection: $date, displayedComponents: .date)
                     TextField("Etiquetas (separadas por coma)", text: $tagsText)
                     Toggle("Marcar como revisado", isOn: $reviewed)
                 }
-                if let errorText { Text(errorText).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle("Editar movimiento")
             .toolbar {
@@ -250,12 +250,12 @@ struct BudgetEditSheet: View {
                 Section("Asigna cada peso") {
                     ForEach(categories, id: \.self) { category in
                         VStack(alignment: .leading, spacing: 6) {
-                            HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(category).fontWeight(.semibold) }
+                            HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(tr(category)).fontWeight(.semibold) }
                             HStack {
                                 TextField("Plan (RD$)", text: binding(for: category)).keyboardType(.decimalPad)
                                 Toggle("Rollover", isOn: bindingBool(for: category)).labelsHidden()
                             }
-                            Text(rollovers[category] == true ? "El sobrante pasa al mes siguiente" : "Sin rollover").font(.ui(.caption)).foregroundStyle(.secondary)
+                            Text(LocalizedStringKey(rollovers[category] == true ? "El sobrante pasa al mes siguiente" : "Sin rollover")).font(.ui(.caption)).foregroundStyle(.secondary)
                         }
                     }
                 }

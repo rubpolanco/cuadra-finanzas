@@ -23,8 +23,8 @@ extension String { var capitalizedFirst: String { prefix(1).uppercased() + dropF
 func friendlyDay(_ iso: String) -> String {
     guard let date = Fmt.day.date(from: iso) else { return iso }
     let calendar = Calendar.current
-    if calendar.isDateInToday(date) { return "Hoy" }
-    if calendar.isDateInYesterday(date) { return "Ayer" }
+    if calendar.isDateInToday(date) { return tr("Hoy") }
+    if calendar.isDateInYesterday(date) { return tr("Ayer") }
     return Spanish.dayMonth.string(from: date).replacingOccurrences(of: ".", with: "")
 }
 
@@ -213,7 +213,7 @@ struct DashboardView: View {
                 Spacer()
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Próximo pago").font(.ui(.caption)).foregroundStyle(onNavy)
-                    Text(next.map { moneyText($0.amount, currency: $0.currency) } ?? "Ninguno").font(.ui(.subheadline, .semibold)).foregroundStyle(.white).privacy(privateMode)
+                    Text(next.map { moneyText($0.amount, currency: $0.currency) } ?? tr("Ninguno")).font(.ui(.subheadline, .semibold)).foregroundStyle(.white).privacy(privateMode)
                 }
                 Spacer()
             }

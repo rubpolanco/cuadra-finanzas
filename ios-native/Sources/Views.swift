@@ -26,7 +26,7 @@ struct TransactionRow: View {
                     Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
                     if !tx.reviewed { Circle().fill(theme.orange).frame(width: 7, height: 7) }
                 }
-                HStack(spacing: 5) { Circle().fill(categoryColor(tx.category)).frame(width: 7, height: 7); Text("\(tx.category) · \(tx.accountName) · \(friendlyDay(tx.occurredOn))").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(1) }
+                HStack(spacing: 5) { Circle().fill(categoryColor(tx.category)).frame(width: 7, height: 7); Text("\(tr(tx.category)) · \(tx.accountName) · \(friendlyDay(tx.occurredOn))").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(1) }
                 if let tags = tx.tags, !tags.isEmpty {
                     HStack(spacing: 5) { ForEach(tags, id: \.self) { tag in Text(tag).font(.ui(.caption2, .medium)).padding(.horizontal, 7).padding(.vertical, 2).background(theme.raised).foregroundStyle(theme.accent).clipShape(Capsule()) } }
                 }
@@ -170,24 +170,24 @@ struct AddTransactionSheet: View {
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
-                    Picker("Moneda", selection: $currency) { ForEach(["DOP", "USD", "EUR", "GBP", "CAD"], id: \.self) { Text($0).tag($0) } }
-                    Picker("Categoría", selection: $category) { ForEach(categories, id: \.self) { Text($0).tag($0) } }
+                    Picker("Moneda", selection: $currency) { ForEach(["DOP", "USD", "EUR", "GBP", "CAD"], id: \.self) { Text(tr($0)).tag($0) } }
+                    Picker("Categoría", selection: $category) { ForEach(categories, id: \.self) { Text(tr($0)).tag($0) } }
                     Picker("Cuenta", selection: $account) {
-                        ForEach(store.accounts.isEmpty ? ["Efectivo"] : store.accounts.map { "\($0.institution) · \($0.name)" }, id: \.self) { Text($0).tag($0) }
+                        ForEach(store.accounts.isEmpty ? ["Efectivo"] : store.accounts.map { "\($0.institution) · \($0.name)" }, id: \.self) { Text(tr($0)).tag($0) }
                         if !store.accounts.isEmpty { Text("Efectivo").tag("Efectivo") }
                     }
                     DatePicker("Fecha", selection: $date, displayedComponents: .date)
                     TextField("Etiquetas (separadas por coma)", text: $tagsText)
                     Toggle("Dividir en dos categorías", isOn: $useSplits)
                     if useSplits {
-                        Picker("Primera categoría", selection: $splitCategory1) { ForEach(categories, id: \.self) { Text($0).tag($0) } }
+                        Picker("Primera categoría", selection: $splitCategory1) { ForEach(categories, id: \.self) { Text(tr($0)).tag($0) } }
                         TextField("Monto primera parte", text: $splitAmount1Text).keyboardType(.decimalPad)
-                        Picker("Segunda categoría", selection: $splitCategory2) { ForEach(categories, id: \.self) { Text($0).tag($0) } }
+                        Picker("Segunda categoría", selection: $splitCategory2) { ForEach(categories, id: \.self) { Text(tr($0)).tag($0) } }
                         TextField("Monto segunda parte", text: $splitAmount2Text).keyboardType(.decimalPad)
                         Text("El total dividido debe coincidir con el movimiento").font(.ui(.caption)).foregroundStyle(.secondary)
                     }
                 }
-                if let errorText { Text(errorText).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle(isIncome ? "Nuevo ingreso" : "Nuevo gasto")
             .onChange(of: voice.transcript) { _, text in smartText = text }
@@ -258,7 +258,7 @@ struct BudgetsView: View {
                             let planned = Double(store.budgets.first { $0.category == category }?.plannedCents ?? 0) / 100
                             let used = spent(category)
                             VStack(alignment: .leading, spacing: 8) {
-                                HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(category).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(planned - used)).font(.ui(.subheadline, .semibold)).foregroundStyle(planned - used < 0 ? Color(hex: 0xE05260) : theme.ink) }
+                                HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(tr(category)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(planned - used)).font(.ui(.subheadline, .semibold)).foregroundStyle(planned - used < 0 ? Color(hex: 0xE05260) : theme.ink) }
                                 ProgressView(value: planned > 0 ? min(used / planned, 1) : 0).tint(categoryColor(category))
                                 HStack { Text("Gastado " + moneyText(used)).font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text("Plan " + moneyText(planned)).font(.ui(.caption)).foregroundStyle(theme.muted) }
                             }.padding(14)
@@ -336,7 +336,7 @@ struct DebtsView: View {
                     }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(theme.navy).clipShape(RoundedRectangle(cornerRadius: 18))
                     ForEach(store.debts) { debt in
                         VStack(alignment: .leading, spacing: 10) {
-                            HStack { Text(debt.debtType == "credit_card" ? "Tarjeta de crédito" : "Préstamo").font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text(debt.name).font(.ui(.caption, .semibold)).foregroundStyle(theme.accent) }
+                            HStack { Text(LocalizedStringKey(debt.debtType == "credit_card" ? "Tarjeta de crédito" : "Préstamo")).font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text(debt.name).font(.ui(.caption, .semibold)).foregroundStyle(theme.accent) }
                             Text(moneyText(debt.balance, currency: debt.currency)).font(.sora(size: 28, .bold)).foregroundStyle(theme.ink)
                             ProgressView(value: debt.paidRatio).tint(theme.accent)
                             HStack { Text("\(Int(debt.paidRatio * 100))% pagado").font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text("APR \(String(format: "%.2f", debt.apr))%").font(.ui(.caption)).foregroundStyle(theme.muted) }
@@ -437,7 +437,7 @@ struct ReportsView: View {
                     ForEach(slices, id: \.name) { slice in
                         HStack(spacing: 10) {
                             RoundedRectangle(cornerRadius: 3).fill(categoryColor(slice.name)).frame(width: 10, height: 10)
-                            Text(slice.name).font(.ui(.subheadline)).foregroundStyle(theme.ink)
+                            Text(tr(slice.name)).font(.ui(.subheadline)).foregroundStyle(theme.ink)
                             Spacer()
                             Text("\(total > 0 ? Int(slice.value / total * 100) : 0)%").font(.ui(.caption)).foregroundStyle(theme.muted)
                             Text(moneyText(slice.value)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
@@ -551,7 +551,7 @@ struct AddGoalSheet: View {
                         .onChange(of: photoItem) { _, newItem in Task { photoDataUrl = await Self.loadPhoto(newItem) } }
                     if let photoDataUrl, let data = Data(base64Encoded: photoDataUrl.components(separatedBy: ",").last ?? ""), let uiImage = UIImage(data: data) { Image(uiImage: uiImage).resizable().scaledToFill().frame(height: 130).clipped().clipShape(RoundedRectangle(cornerRadius: 12)) }
                 }
-                if let errorText { Text(errorText).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle("Nueva meta")
             .toolbar {
@@ -595,7 +595,7 @@ struct AddAccountSheet: View {
                     TextField("Últimos 4 dígitos (opcional)", text: $last4).keyboardType(.numberPad)
                     Picker("Origen", selection: $origin) { Text("Manual").tag("manual"); Text("Banco RD").tag("local_bank"); Text("Banco internacional").tag("international_bank"); Text("PayPal").tag("paypal"); Text("Wise").tag("wise"); Text("Revolut").tag("revolut") }
                 }
-                if let errorText { Text(errorText).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle(existing == nil ? "Nueva cuenta" : "Editar cuenta")
             .onAppear { if let existing { name = existing.name; institution = existing.institution; type = existing.accountType; currency = existing.currency; balanceText = "\(existing.balance)"; last4 = existing.lastFour ?? ""; origin = existing.origin } }

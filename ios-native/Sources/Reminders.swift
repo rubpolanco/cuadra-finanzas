@@ -33,7 +33,7 @@ enum Reminders {
             parts.hour = 9
             guard let fire = calendar.date(from: parts), fire > Date() else { continue }
             let content = UNMutableNotificationContent()
-            content.title = item.type == "income" ? "Ingreso previsto hoy" : "Pago previsto hoy"
+            content.title = item.type == "income" ? tr("Ingreso previsto hoy") : tr("Pago previsto hoy")
             content.body = "\(item.name): \(moneyText(item.amount, currency: item.currency))"
             content.sound = .default
             try? await center.add(UNNotificationRequest(identifier: "\(prefix)rec.\(item.id ?? item.name)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
@@ -41,8 +41,8 @@ enum Reminders {
         for debt in debts {
             guard let due = debt.dueDay, debt.currentCents > 0 else { continue }
             let content = UNMutableNotificationContent()
-            content.title = "Hoy vence \(debt.name)"
-            content.body = "Pago mínimo: \(moneyText(debt.minimum, currency: debt.currency))"
+            content.title = trf("Hoy vence %@", debt.name)
+            content.body = trf("Pago mínimo: %@", moneyText(debt.minimum, currency: debt.currency))
             content.sound = .default
             // shortcut: day 29-31 skips months without that day, upgrade to last-day-of-month logic if it matters.
             let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(day: due, hour: 9), repeats: true)

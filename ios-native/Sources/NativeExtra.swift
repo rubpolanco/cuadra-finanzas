@@ -224,7 +224,7 @@ struct RecurringSheet: View {
                 Section("Recurrente") {
                     TextField("Nombre", text: $name)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
-                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos"], id: \.self) { Text($0).tag($0) } }
+                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos"], id: \.self) { Text(tr($0)).tag($0) } }
                     Picker("Frecuencia", selection: $frequency) { Text("Semanal").tag("weekly"); Text("Mensual").tag("monthly"); Text("Anual").tag("yearly") }
                     DatePicker("Próxima fecha", selection: $nextOn, displayedComponents: .date)
                     Toggle("Activo", isOn: $active)
@@ -278,7 +278,7 @@ struct TransferSheet: View {
                     TextField("Nota (opcional)", text: $noteText)
                 }
                 if store.accounts.count < 2 { Text("Necesitas al menos dos cuentas.").foregroundStyle(.red) }
-                if let errorText { Text(errorText).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle("Transferir")
             .toolbar {
@@ -314,7 +314,7 @@ struct ReconcileSheet: View {
                     Text("Compara el saldo de Cuadra con el saldo de tu banco y guarda el valor verificado.").font(.ui(.footnote)).foregroundStyle(.secondary)
                     TextField("Saldo verificado", text: $amountText).keyboardType(.decimalPad)
                 }
-                if let errorText { Text(errorText).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle("Conciliar")
             .toolbar {
@@ -343,7 +343,7 @@ struct RuleSheet: View {
             Form {
                 Section("Nueva regla") {
                     TextField("El comercio contiene", text: $merchant)
-                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos"], id: \.self) { Text($0).tag($0) } }
+                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos"], id: \.self) { Text(tr($0)).tag($0) } }
                     TextField("Cuenta opcional", text: $account)
                     TextField("Etiquetas opcionales", text: $tagsText)
                 }
@@ -385,7 +385,7 @@ struct SharedView: View {
                     } else if let space = store.households.first(where: { $0.id == store.activeHouseholdId }) ?? store.households.first {
                         spaceContent(space)
                     }
-                    if let message { Text(message).font(.ui(.footnote)).foregroundStyle(theme.muted) }
+                    if let message { Text(tr(message)).font(.ui(.footnote)).foregroundStyle(theme.muted) }
                 }.padding(16)
             }
             .background(theme.paper.ignoresSafeArea())
@@ -433,7 +433,7 @@ struct SharedView: View {
                 TextField("Descripción", text: $merchant).textFieldStyle(.roundedBorder)
                 HStack {
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
-                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Compras"], id: \.self) { Text($0).tag($0) } }
+                    Picker("Categoría", selection: $category) { ForEach(["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Compras"], id: \.self) { Text(tr($0)).tag($0) } }
                 }
                 DatePicker("Fecha", selection: $expenseDate, displayedComponents: .date)
                 Button("Registrar gasto") {

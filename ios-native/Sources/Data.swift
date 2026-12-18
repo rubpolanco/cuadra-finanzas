@@ -57,16 +57,16 @@ final class SupabaseClient {
         accessToken = nil; refreshToken = nil; userId = nil; userEmail = nil
     }
     func refreshSession() async throws {
-        guard let token = refreshToken else { throw ClientError.message("Sesión expirada") }
+        guard let token = refreshToken else { throw ClientError.message(tr("Sesión expirada")) }
         let body = try JSONEncoder().encode(["refresh_token": token])
         let data = try await perform("/auth/v1/token?grant_type=refresh_token", method: "POST", body: body, auth: false)
         let decoded = try JSONDecoder().decode(AuthResponse.self, from: data.0)
-        guard let newToken = decoded.accessToken else { throw ClientError.message("Sesión expirada") }
+        guard let newToken = decoded.accessToken else { throw ClientError.message(tr("Sesión expirada")) }
         accessToken = newToken
         if let newRefresh = decoded.refreshToken { refreshToken = newRefresh }
     }
     private func perform(_ path: String, method: String = "GET", body: Data? = nil, auth: Bool = true, preferReturn: Bool = false, prefer: String? = nil) async throws -> (Data, Int) {
-        guard let url = URL(string: Self.baseURL + path) else { throw ClientError.message("URL inválida") }
+        guard let url = URL(string: Self.baseURL + path) else { throw ClientError.message(tr("URL inválida")) }
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue(Self.publishableKey, forHTTPHeaderField: "apikey")
@@ -85,7 +85,7 @@ final class SupabaseClient {
         }
         guard (200...299).contains(result.1) else {
             let decoded = try? JSONDecoder().decode(ErrorBody.self, from: result.0)
-            throw ClientError.message(decoded?.message ?? decoded?.errorDescription ?? "Error de conexión")
+            throw ClientError.message(decoded?.message ?? decoded?.errorDescription ?? tr("Error de conexión"))
         }
         return result.0
     }
@@ -114,7 +114,7 @@ final class SupabaseClient {
         let path = signUp ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password"
         let data = try await request(path, method: "POST", body: body, auth: false)
         let decoded = try JSONDecoder().decode(AuthResponse.self, from: data)
-        guard let token = decoded.accessToken else { throw ClientError.message("Revisa tu correo para confirmar tu cuenta.") }
+        guard let token = decoded.accessToken else { throw ClientError.message(tr("Revisa tu correo para confirmar tu cuenta.")) }
         accessToken = token
         refreshToken = decoded.refreshToken
         userId = decoded.user.id
@@ -143,7 +143,7 @@ final class SupabaseClient {
     func insertTransaction(_ tx: NewTransaction) async throws -> Tx {
         let data = try await request("/rest/v1/transactions", method: "POST", body: try JSONEncoder().encode(tx), preferReturn: true)
         let rows = try JSONDecoder().decode([Tx].self, from: data)
-        guard let created = rows.first else { throw ClientError.message("No se pudo guardar el movimiento") }
+        guard let created = rows.first else { throw ClientError.message(tr("No se pudo guardar el movimiento")) }
         return created
     }
     func updateGoalCurrent(id: String, cents: Int) async throws {
@@ -161,7 +161,7 @@ final class SupabaseClient {
         let body = try JSONSerialization.data(withJSONObject: payload)
         let data = try await request("/rest/v1/savings_goals", method: "POST", body: body, preferReturn: true)
         let rows = try JSONDecoder().decode([Goal].self, from: data)
-        guard let created = rows.first else { throw ClientError.message("No se pudo guardar la meta") }
+        guard let created = rows.first else { throw ClientError.message(tr("No se pudo guardar la meta")) }
         return created
     }
 
@@ -199,12 +199,12 @@ final class SupabaseClient {
         return try JSONDecoder().decode([Household].self, from: data)
     }
     func createHousehold(name: String) async throws -> Household {
-        guard let uid = userId else { throw ClientError.message("Inicia sesión") }
+        guard let uid = userId else { throw ClientError.message(tr("Inicia sesión")) }
         let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
         let code = (0..<6).map { _ in alphabet[Int.random(in: 0..<alphabet.count)] }
         let data = try await postJSON("/rest/v1/households", ["owner_id": uid, "name": name, "invite_code": String(code)])
         let created = try JSONDecoder().decode([Household].self, from: data).first
-        guard let household = created else { throw ClientError.message("No se pudo crear el espacio") }
+        guard let household = created else { throw ClientError.message(tr("No se pudo crear el espacio")) }
         _ = try await postJSON("/rest/v1/household_members", ["household_id": household.id ?? "", "user_id": uid, "role": "owner"])
         return household
     }
@@ -214,7 +214,7 @@ final class SupabaseClient {
         let decoded = try JSONSerialization.jsonObject(with: data)
         let householdId = (decoded as? String) ?? ""
         let fetched = try await request("/rest/v1/households?select=*&id=eq.\(householdId)")
-        guard let household = try JSONDecoder().decode([Household].self, from: fetched).first else { throw ClientError.message("Código no válido") }
+        guard let household = try JSONDecoder().decode([Household].self, from: fetched).first else { throw ClientError.message(tr("Código no válido")) }
         return household
     }
     func fetchMembers(householdId: String) async throws -> [HouseholdMember] {
@@ -232,7 +232,7 @@ final class SupabaseClient {
 
     func insertAccount(payload: [String: Any]) async throws -> Account {
         let data = try await postJSON("/rest/v1/financial_accounts", payload)
-        guard let created = try JSONDecoder().decode([Account].self, from: data).first else { throw ClientError.message("No se pudo guardar la cuenta") }
+        guard let created = try JSONDecoder().decode([Account].self, from: data).first else { throw ClientError.message(tr("No se pudo guardar la cuenta")) }
         return created
     }
     func recordDebtPayment(debtId: String, amountCents: Int, date: String) async throws {

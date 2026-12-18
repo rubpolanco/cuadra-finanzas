@@ -98,7 +98,7 @@ struct LoginView: View {
             if let errorText {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color(hex: 0xD64545))
-                    Text(errorText).font(.ui(.footnote)).foregroundStyle(theme.ink)
+                    Text(tr(errorText)).font(.ui(.footnote)).foregroundStyle(theme.ink)
                 }
                 .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(hex: 0xD64545).opacity(0.1)).clipShape(RoundedRectangle(cornerRadius: 12))

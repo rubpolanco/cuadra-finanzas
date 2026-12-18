@@ -32,3 +32,13 @@ struct LanguagePill: View {
         .padding(3).background(onDark ? Color.white.opacity(0.14) : Color.gray.opacity(0.15), in: Capsule())
     }
 }
+
+private let englishBundle: Bundle? = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:))
+
+/// Looks a Spanish source string up in the active language; Spanish passes through.
+func tr(_ key: String) -> String {
+    guard AppLanguage.current == .english, let bundle = englishBundle else { return key }
+    return bundle.localizedString(forKey: key, value: key, table: nil)
+}
+
+func trf(_ key: String, _ args: CVarArg...) -> String { String(format: tr(key), arguments: args) }

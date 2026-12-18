@@ -18,7 +18,7 @@ final class AppLock: ObservableObject {
         var error: NSError?
         // Without a device passcode nothing can protect the app, so do not trap the user.
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { locked = false; return }
-        if (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Desbloquea Cuadra para ver tus finanzas")) == true { locked = false }
+        if (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: tr("Desbloquea Cuadra para ver tus finanzas"))) == true { locked = false }
     }
 }
 
