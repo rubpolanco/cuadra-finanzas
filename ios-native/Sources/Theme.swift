@@ -43,11 +43,32 @@ struct CuadraTheme {
 struct ThemeKey: EnvironmentKey { static let defaultValue = CuadraTheme.resolve(.light, system: .light) }
 extension EnvironmentValues { var cuadraTheme: CuadraTheme { get { self[ThemeKey.self] } set { self[ThemeKey.self] = newValue } } }
 
+enum Fmt {
+    static let day = make("yyyy-MM-dd")
+    static let month = make("yyyy-MM")
+    private static func make(_ format: String) -> DateFormatter {
+        let f = DateFormatter(); f.dateFormat = format; f.locale = Locale(identifier: "en_US_POSIX"); return f
+    }
+}
+
+private var moneyFormatters: [String: NumberFormatter] = [:]
+
 func moneyText(_ value: Double, currency: String = "DOP") -> String {
-    let formatter = NumberFormatter()
-    formatter.numberStyle = .currency
-    formatter.currencyCode = currency
-    formatter.maximumFractionDigits = 0
-    formatter.locale = Locale(identifier: "es_DO")
+    let formatter: NumberFormatter
+    if let cached = moneyFormatters[currency] { formatter = cached } else {
+        formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.currencyCode = currency
+        formatter.maximumFractionDigits = 0
+        formatter.locale = Locale(identifier: "es_DO")
+        moneyFormatters[currency] = formatter
+    }
     return formatter.string(from: NSNumber(value: value)) ?? "RD$\(Int(value))"
+}
+
+extension View {
+    /// Blurs amounts in privacy mode and hides them from VoiceOver so the blur is not bypassed.
+    func privacy(_ on: Bool, radius: CGFloat = 5) -> some View {
+        blur(radius: on ? radius : 0).accessibilityHidden(on)
+    }
 }

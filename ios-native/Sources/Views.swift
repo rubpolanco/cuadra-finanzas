@@ -49,7 +49,7 @@ struct DashboardView: View {
             .background(theme.paper.ignoresSafeArea())
             .navigationTitle("Tu dinero hoy")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button { showSettings = true } label: { Image(systemName: "gearshape") } }
+                ToolbarItem(placement: .topBarTrailing) { Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("Ajustes") }
             }
             .refreshable { await store.load() }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: addIncome) }
@@ -62,7 +62,8 @@ struct DashboardView: View {
             .sheet(item: $reconciling) { account in ReconcileSheet(account: account) }
         }
     }
-    private var greetingDate: String { let f = DateFormatter(); f.locale = Locale(identifier: "es_DO"); f.dateFormat = "EEEE, d 'de' MMMM"; return f.string(from: Date()) }
+    private static let greetingFormatter: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "es_DO"); f.dateFormat = "EEEE, d 'de' MMMM"; return f }()
+    private var greetingDate: String { Self.greetingFormatter.string(from: Date()) }
     private var greetingHeader: some View {
         HStack(spacing: 12) {
             Text(store.greetingInitial).font(.system(size: 17, weight: .bold, design: .rounded)).frame(width: 44, height: 44).background(theme.accent).foregroundStyle(.white).clipShape(Circle())
@@ -84,7 +85,7 @@ struct DashboardView: View {
                 Button("Ajustes") { showSettings = true }
                 Divider()
                 Button("Cerrar sesión", role: .destructive) { store.signOutAll() }
-            } label: { Image(systemName: "ellipsis.circle").font(.title2).foregroundStyle(theme.accent) }
+            } label: { Image(systemName: "ellipsis.circle").font(.title2).foregroundStyle(theme.accent).frame(width: 44, height: 44) }.accessibilityLabel("Más opciones")
         }
     }
     private var onboardingCard: some View {
@@ -101,7 +102,7 @@ struct DashboardView: View {
     private var balanceCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack { Text("Disponible hoy").foregroundStyle(Color(hex: 0xB8C8DF)); Spacer(); Text(store.isDemo ? "Demo" : "DOP").font(.caption.weight(.semibold)).foregroundStyle(Color(hex: 0x7DB6F7)) }
-            Text(moneyText(animatedAvailable)).font(.system(size: 42, weight: .bold, design: .rounded)).foregroundStyle(.white).contentTransition(.numericText()).blur(radius: privateMode ? 6 : 0)
+            Text(moneyText(animatedAvailable)).font(.system(size: 42, weight: .bold, design: .rounded)).foregroundStyle(.white).contentTransition(.numericText()).privacy(privateMode, radius: 6)
             HStack(spacing: 16) {
                 stat(label: "Entró", value: "+" + moneyText(store.transactions.filter { $0.amount > 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }))
                 stat(label: "Salió", value: "−" + moneyText(abs(store.transactions.filter { $0.amount < 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) })))
@@ -113,6 +114,7 @@ struct DashboardView: View {
         .background(LinearGradient(colors: [theme.navy, Color(hex: 0x12376F)], startPoint: .topLeading, endPoint: .bottomTrailing))
         .overlay { Circle().stroke(Color.white.opacity(0.14), lineWidth: 26).frame(width: 230, height: 230).offset(x: 118, y: -78) }
         .clipShape(RoundedRectangle(cornerRadius: 20))
+        .onAppear { animatedAvailable = available }
         .onChange(of: available) { _, newValue in withAnimation(.easeOut(duration: 0.8)) { animatedAvailable = newValue } }
     }
     private func stat(label: String, value: String) -> some View {
@@ -163,10 +165,10 @@ struct DashboardView: View {
                                 Text(account.institution).font(.subheadline.weight(.medium)).foregroundStyle(theme.ink).lineLimit(1)
                                 Spacer(); Text(account.currency).font(.caption2).foregroundStyle(theme.muted)
                             }
-                            Text(moneyText(account.balance, currency: account.currency)).font(.headline).foregroundStyle(theme.ink).blur(radius: privateMode ? 4 : 0)
+                            Text(moneyText(account.balance, currency: account.currency)).font(.headline).foregroundStyle(theme.ink).privacy(privateMode, radius: 4)
                             Text(account.name + (account.lastFour.map { " · \($0)" } ?? "")).font(.caption).foregroundStyle(theme.muted)
                         }
-                        .padding(16).frame(width: 210).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).shadow(color: theme.isDark ? .clear : Color.black.opacity(0.06), radius: 10, x: 0, y: 4).contextMenu { Button("Conciliar cuenta") { reconciling = account } }
+                        .padding(16).frame(width: 210).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).contextMenu { Button("Conciliar cuenta") { reconciling = account } }
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
                     }
                 }
@@ -177,7 +179,7 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Movimientos recientes").font(.headline).foregroundStyle(theme.ink)
             VStack(spacing: 0) {
-                ForEach(Array(store.transactions.prefix(4).enumerated()), id: \.offset) { _, tx in TransactionRow(tx: tx) }
+                ForEach(store.transactions.prefix(4)) { tx in TransactionRow(tx: tx) }
             }.background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
         }
     }
@@ -201,7 +203,7 @@ struct TransactionRow: View {
                 }
             }
             Spacer(minLength: 8)
-            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.subheadline.weight(.semibold)).foregroundStyle(tx.amount >= 0 ? Color(hex: 0x2F9E6E) : theme.ink).blur(radius: privateMode ? 5 : 0)
+            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.subheadline.weight(.semibold)).foregroundStyle(tx.amount >= 0 ? Color(hex: 0x2F9E6E) : theme.ink).privacy(privateMode, radius: 5)
         }.padding(.vertical, 10).padding(.horizontal, 14)
     }
 }
@@ -226,7 +228,7 @@ struct TransactionsView: View {
                     ContentUnavailableView("Sin movimientos", systemImage: "list.bullet", description: Text("Agrega tu primer movimiento con el botón +."))
                 } else {
                     List {
-                        ForEach(Array(filtered.enumerated()), id: \.offset) { _, tx in
+                        ForEach(filtered) { tx in
                         TransactionRow(tx: tx)
                             .listRowBackground(theme.surface)
                             .swipeActions(edge: .leading) { Button { Task { await store.toggleReviewed(tx) } } label: { Label(tx.reviewed ? "Marcar pendiente" : "Marcar revisado", systemImage: "eye") }.tint(.green) }
@@ -240,7 +242,7 @@ struct TransactionsView: View {
             .background(theme.paper.ignoresSafeArea())
             .navigationTitle("Movimientos")
             .searchable(text: $search, prompt: "Buscar movimientos")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Nuevo movimiento") { showAdd = true }; Button("Importar CSV") { showImporter = true } } label: { Image(systemName: "plus.circle.fill") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Nuevo movimiento") { showAdd = true }; Button("Importar CSV") { showImporter = true } } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel("Agregar movimiento") } }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
             .sheet(item: $editingTx) { tx in EditTransactionSheet(tx: tx) }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
@@ -349,7 +351,7 @@ struct AddTransactionSheet: View {
     }
     private func save() async {
         busy = true; defer { busy = false }
-        let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+        let formatter = Fmt.day
         let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let splitAmount1 = Double(splitAmount1Text.replacingOccurrences(of: ",", with: ".")) ?? 0
         let splitAmount2 = Double(splitAmount2Text.replacingOccurrences(of: ",", with: ".")) ?? 0
@@ -365,7 +367,7 @@ struct BudgetsView: View {
     @Environment(\.cuadraTheme) var theme
     @State private var showBudgetEdit = false
     private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
-    private var monthKey: String { let f = DateFormatter(); f.dateFormat = "yyyy-MM"; f.locale = Locale(identifier: "en_US_POSIX"); return f.string(from: Date()) }
+    private var monthKey: String { let f = Fmt.month; return f.string(from: Date()) }
     private func spent(_ category: String) -> Double {
         let aliases: [String] = ["Hogar y servicios": ["Hogar y servicios", "Hogar", "Servicios"], "Vida y ocio": ["Vida y ocio", "Entretenimiento"]][category] ?? [category]
         return store.transactions.filter { $0.amount < 0 && aliases.contains($0.category) && $0.occurredOn.hasPrefix(monthKey) }.reduce(0) { $0 + store.converted(abs($1.amount), from: $1.currency) }
@@ -430,14 +432,14 @@ struct GoalsView: View {
                             Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
                             if let deadline = goal.deadline, !deadline.isEmpty { Text("Fecha límite: \(deadline)").font(.caption).foregroundStyle(theme.muted) }
                             Button("Aportar") { contributing = goal }.font(.subheadline.weight(.semibold)).foregroundStyle(theme.accent)
-                        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).shadow(color: theme.isDark ? .clear : Color.black.opacity(0.06), radius: 10, x: 0, y: 4).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+                        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
                     }
                     if store.goals.isEmpty { ContentUnavailableView("Sin metas todavía", systemImage: "target", description: Text("Tus metas aparecerán aquí.")) }
                 }.padding(16)
             }
             .background(theme.paper.ignoresSafeArea())
             .navigationTitle("Plan y metas")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAddGoal = true } label: { Image(systemName: "plus") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAddGoal = true } label: { Image(systemName: "plus") }.accessibilityLabel("Nueva meta") } }
             .refreshable { await store.load() }
             .sheet(isPresented: $showAddGoal) { AddGoalSheet() }
             .sheet(item: $contributing) { goal in GoalContributeSheet(goal: goal) }
@@ -472,14 +474,14 @@ struct DebtsView: View {
                                 if let closing = debt.closingDay { detail(label: "Corte", value: "\(closing)") }
                             }
                             HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.buttonStyle(.borderedProminent).tint(theme.accent); Button("Editar") { editingDebt = debt }.buttonStyle(.bordered) }
-                        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).shadow(color: theme.isDark ? .clear : Color.black.opacity(0.06), radius: 10, x: 0, y: 4).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+                        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
                     }
                     if store.debts.isEmpty { ContentUnavailableView("Sin deudas", systemImage: "creditcard", description: Text("Tus deudas aparecerán aquí.")) }
                 }.padding(16)
             }
             .background(theme.paper.ignoresSafeArea())
             .navigationTitle("Deudas")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAddDebt = true } label: { Image(systemName: "plus") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAddDebt = true } label: { Image(systemName: "plus") }.accessibilityLabel("Nueva deuda") } }
             .sheet(item: $paying) { debt in PayDebtSheet(debt: debt) }
             .sheet(isPresented: $showAddDebt) { DebtSheet(item: nil) }
             .sheet(item: $editingDebt) { debt in DebtSheet(item: debt) }
@@ -569,7 +571,7 @@ struct ReportsView: View {
                     }
                 }
             }
-        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).shadow(color: theme.isDark ? .clear : Color.black.opacity(0.06), radius: 10, x: 0, y: 4).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
     }
     private var heatmapSection: some View {
         let calendar = Calendar.current
@@ -577,15 +579,13 @@ struct ReportsView: View {
         let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
         let dayCount = calendar.range(of: .day, in: .month, for: now)?.count ?? 30
         let firstWeekday = (calendar.component(.weekday, from: monthStart) + 5) % 7 // Monday-first offset
-        let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+        let formatter = Fmt.day
         var daily: [Int: Double] = [:]
         let monthPrefix = String(formatter.string(from: now).prefix(7))
         for tx in store.transactions where tx.amount < 0 && tx.occurredOn.hasPrefix(monthPrefix) {
             if let day = Int(tx.occurredOn.suffix(2)) { daily[day, default: 0] += store.converted(abs(tx.amount), from: tx.currency) }
         }
         let maxValue = max(daily.values.max() ?? 0, 1)
-        let title = DateFormatter.localizedString(from: now, dateStyle: .none, timeStyle: .none).isEmpty ? monthPrefix : monthPrefix
-        _ = title
         let monthName = now.formatted(.dateTime.month(.wide).year())
         return VStack(alignment: .leading, spacing: 12) {
             Text("Mapa de gasto · \(monthName)").font(.headline).foregroundStyle(theme.ink)
@@ -596,13 +596,13 @@ struct ReportsView: View {
                     let ratio = value / maxValue
                     Text("\(day)").font(.caption2.weight(.medium))
                         .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
-                        .background(Color(hex: 0x1565C8).opacity(value > 0 ? 0.12 + 0.78 * ratio : 0))
+                        .background(theme.accent.opacity(value > 0 ? 0.12 + 0.78 * ratio : 0))
                         .foregroundStyle(ratio > 0.55 ? .white : theme.ink)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.line))
                 }
             }
-        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).shadow(color: theme.isDark ? .clear : Color.black.opacity(0.06), radius: 10, x: 0, y: 4).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
     }
     private var merchantsSection: some View {
         var totals: [String: Double] = [:]
@@ -614,7 +614,7 @@ struct ReportsView: View {
                 HStack { Text(entry.key).foregroundStyle(theme.ink); Spacer(); Text(moneyText(entry.value)).fontWeight(.semibold).foregroundStyle(theme.ink) }
             }
             if top.isEmpty { Text("Sin gastos registrados.").foregroundStyle(theme.muted) }
-        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).shadow(color: theme.isDark ? .clear : Color.black.opacity(0.06), radius: 10, x: 0, y: 4).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
+        }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
     }
 }
 

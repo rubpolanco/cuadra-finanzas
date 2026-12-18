@@ -91,7 +91,7 @@ struct ErrorBody: Decodable { let message: String?; let errorDescription: String
 func demoTransactions() -> [Tx] {
     let day: (Int) -> String = { offset in
         let date = Calendar.current.date(byAdding: .day, value: offset, to: Date()) ?? Date()
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+        let f = Fmt.day
         return f.string(from: date)
     }
     return [
@@ -194,7 +194,7 @@ struct SharedExpense: Identifiable, Codable, Hashable {
 }
 
 func demoRecurring() -> [RecurringItem] {
-    let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+    let formatter = Fmt.day
     let plus = { (days: Int) in formatter.string(from: Calendar.current.date(byAdding: .day, value: days, to: Date()) ?? Date()) }
     return [
         RecurringItem(id: "demo-r1", name: "Netflix", amountCents: 89900, currency: "DOP", category: "Entretenimiento", accountId: nil, type: "expense", frequency: "monthly", nextOn: plus(1), active: true),

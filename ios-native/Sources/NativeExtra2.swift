@@ -14,7 +14,7 @@ func nextDueDate(dueDay: Int?) -> Date? {
 @MainActor func forecastSummary(store: Store) -> (balance: Double, income: Double, outflow: Double, projected: Double, events: Int) {
     let today = Calendar.current.startOfDay(for: Date())
     let end = Calendar.current.date(byAdding: .day, value: 30, to: today) ?? today
-    let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+    let formatter = Fmt.day
     var income = 0.0; var outflow = 0.0; var events = 0
     for item in store.recurringItems where item.active {
         var next = item.nextOn; var guardCount = 0
@@ -210,7 +210,7 @@ struct EditTransactionSheet: View {
                     Button("Guardar") {
                         let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
                         guard amount > 0, !merchant.trimmingCharacters(in: .whitespaces).isEmpty else { errorText = "Completa descripción y monto."; return }
-                        let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+                        let formatter = Fmt.day
                         let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                         Task { if await store.editTransaction(tx, merchant: merchant.trimmingCharacters(in: .whitespaces), cents: Int(((isIncome ? amount : -amount) * 100).rounded()), category: category, account: account, date: formatter.string(from: date), tags: tags, reviewed: reviewed) { dismiss() } else { errorText = "No pudimos guardar el cambio." } }
                     }
@@ -219,7 +219,7 @@ struct EditTransactionSheet: View {
             .onAppear {
                 merchant = tx.merchant; amountText = "\(abs(tx.amount))"; isIncome = tx.amount >= 0; category = tx.category; account = tx.accountName; reviewed = tx.reviewed
                 tagsText = (tx.tags ?? []).joined(separator: ", ")
-                let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+                let formatter = Fmt.day
                 if let parsed = formatter.date(from: tx.occurredOn) { date = parsed }
             }
         }
@@ -253,7 +253,7 @@ struct BudgetEditSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Guardar plan") {
-                        let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM"; formatter.locale = Locale(identifier: "en_US_POSIX")
+                        let formatter = Fmt.month
                         let items = categories.map { category in (category: category, cents: Int(((Double(texts[category] ?? "") ?? 0) * 100).rounded()), rollover: rollovers[category] ?? false) }
                         Task { if await store.saveBudgets(month: formatter.string(from: Date()), items: items) { dismiss() } }
                     }

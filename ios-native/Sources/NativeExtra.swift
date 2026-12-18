@@ -63,7 +63,7 @@ func normalizeImportedCsv(_ rows: [[String]]) -> [ImportedRow] {
     let creditIdx = find(["credito", "crédito", "credit", "entrada", "abono"])
     let catIdx = find(["categoria", "categoría", "category"])
     guard descIdx >= 0, amountIdx >= 0 || debitIdx >= 0 || creditIdx >= 0 else { return [] }
-    let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+    let formatter = Fmt.day
     let today = formatter.string(from: Date())
     var output: [ImportedRow] = []
     for row in rows.dropFirst() {
@@ -85,7 +85,7 @@ func normalizeImportedCsv(_ rows: [[String]]) -> [ImportedRow] {
 }
 
 func advanceDateString(_ dateString: String, frequency: String) -> String {
-    let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+    let formatter = Fmt.day
     guard let date = formatter.date(from: dateString) else { return dateString }
     let component: Calendar.Component = frequency == "weekly" ? .day : frequency == "yearly" ? .year : .month
     let amount = frequency == "weekly" ? 7 : 1
@@ -99,7 +99,7 @@ func detectRecurringSuggestions(transactions: [Tx], existing: [RecurringItem]) -
         let key = "\(tx.merchant.trimmingCharacters(in: .whitespaces).lowercased())|\(tx.currency)"
         groups[key, default: []].append(tx)
     }
-    let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+    let formatter = Fmt.day
     var suggestions: [RecurringItem] = []
     for items in groups.values {
         let dates = items.map(\.occurredOn).sorted()
@@ -237,7 +237,7 @@ struct RecurringSheet: View {
                     Button("Guardar") {
                         let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
                         guard amount > 0, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-                        let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+                        let formatter = Fmt.day
                         let updated = RecurringItem(id: item?.id, name: name.trimmingCharacters(in: .whitespaces), amountCents: Int((amount * 100).rounded()), currency: item?.currency ?? "DOP", category: category, accountId: item?.accountId, type: isIncome ? "income" : "expense", frequency: frequency, nextOn: formatter.string(from: nextOn), active: active)
                         Task { if await store.saveRecurring(updated) { dismiss() } }
                     }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -246,7 +246,7 @@ struct RecurringSheet: View {
             .onAppear {
                 if let item {
                     name = item.name; amountText = "\(item.amount)"; category = item.category; frequency = item.frequency; isIncome = item.type == "income"; active = item.active
-                    let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+                    let formatter = Fmt.day
                     if let parsed = formatter.date(from: item.nextOn) { nextOn = parsed }
                 }
             }
@@ -438,7 +438,7 @@ struct SharedView: View {
                 Button("Registrar gasto") {
                     let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
                     guard amount > 0, !merchant.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-                    let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+                    let formatter = Fmt.day
                     Task { message = await store.addSharedExpense(merchant: merchant, amount: amount, category: category, date: formatter.string(from: expenseDate)) ? "Gasto registrado" : "No pudimos guardar el gasto."; merchant = ""; amountText = "" }
                 }.buttonStyle(.borderedProminent).tint(theme.accent).disabled(merchant.trimmingCharacters(in: .whitespaces).isEmpty)
             }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))

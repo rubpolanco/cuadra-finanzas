@@ -264,7 +264,7 @@ final class Store: ObservableObject {
         loading = true; defer { loading = false }
         if isDemo {
             if transactions.isEmpty {
-                transactions = demoTransactions(); accounts = demoAccounts(); debts = demoDebts(); goals = demoGoals(); recurringItems = demoRecurring(); transfers = [Transfer(id: "demo-t1", fromId: "demo-a1", toId: "demo-a2", sourceCents: 2000000, destCents: 2000000, sourceCurrency: "DOP", destCurrency: "DOP", date: demoTransactions().first?.occurredOn ?? "", note: "Ahorro")]; recurringItems = demoRecurring(); transfers = [Transfer(id: "demo-t1", fromId: "demo-a1", toId: "demo-a2", sourceCents: 2000000, destCents: 2000000, sourceCurrency: "DOP", destCurrency: "DOP", date: demoTransactions().first?.occurredOn ?? "", note: "Ahorro")]
+                transactions = demoTransactions(); accounts = demoAccounts(); debts = demoDebts(); goals = demoGoals(); recurringItems = demoRecurring(); transfers = [Transfer(id: "demo-t1", fromId: "demo-a1", toId: "demo-a2", sourceCents: 2000000, destCents: 2000000, sourceCurrency: "DOP", destCurrency: "DOP", date: demoTransactions().first?.occurredOn ?? "", note: "Ahorro")]
                 budgets = [BudgetRow(category: "Vivienda", plannedCents: 3200000), BudgetRow(category: "Alimentación", plannedCents: 1800000), BudgetRow(category: "Transporte", plannedCents: 900000), BudgetRow(category: "Hogar y servicios", plannedCents: 2700000), BudgetRow(category: "Salud", plannedCents: 450000), BudgetRow(category: "Vida y ocio", plannedCents: 1450000)]
             }
             return
@@ -275,18 +275,21 @@ final class Store: ObservableObject {
         async let acc = client.fetchAccounts()
         async let dbt = client.fetchDebts()
         async let gls = client.fetchGoals()
-        let monthFormatter = DateFormatter(); monthFormatter.dateFormat = "yyyy-MM"; monthFormatter.locale = Locale(identifier: "en_US_POSIX")
+        let monthFormatter = Fmt.month
         async let bdg = client.fetchBudgets(month: monthFormatter.string(from: Date()))
         transactions = (try? await tx) ?? transactions
         accounts = (try? await acc) ?? accounts
         debts = (try? await dbt) ?? debts
         goals = (try? await gls) ?? goals
         budgets = (try? await bdg) ?? budgets
-        transfers = (try? await client.fetchTransfers()) ?? transfers
-        recurringItems = (try? await client.fetchRecurring()) ?? recurringItems
-        rules = (try? await client.fetchRules()) ?? rules
-        households = (try? await client.fetchHouseholds()) ?? households
-        if let first = households.first { activeHouseholdId = first.id; householdMembers = (try? await client.fetchMembers(householdId: first.id ?? "")) ?? []; sharedExpenses = (try? await client.fetchSharedExpenses(householdId: first.id ?? "")) ?? [] }
+        async let trf = client.fetchTransfers()
+        async let rec = client.fetchRecurring()
+        async let rls = client.fetchRules()
+        async let hsh = client.fetchHouseholds()
+        transfers = (try? await trf) ?? transfers
+        recurringItems = (try? await rec) ?? recurringItems
+        rules = (try? await rls) ?? rules
+        households = (try? await hsh) ?? households
         if let first = households.first { activeHouseholdId = first.id; householdMembers = (try? await client.fetchMembers(householdId: first.id ?? "")) ?? []; sharedExpenses = (try? await client.fetchSharedExpenses(householdId: first.id ?? "")) ?? [] }
     }
     func signIn(email: String, password: String, signUp: Bool) async throws {
@@ -297,13 +300,13 @@ final class Store: ObservableObject {
     func enterDemo() { isDemo = true }
     func signOutAll() {
         client.signOut(); signedIn = false; isDemo = false
-        transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil; transfers = []; recurringItems = []; rules = []; households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
+        transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
     }
     @discardableResult func addTransaction(merchant: String, signedAmount: Double, category: String, account: String, currency: String, date: String, tags: [String], splits: [Split] = []) async -> Bool {
         let cents = Int((signedAmount * 100).rounded())
         var effectiveCategory = category; var effectiveAccount = account; var effectiveTags = tags
         if let rule = rules.first(where: { merchant.lowercased().contains($0.merchantContains.lowercased()) }) { effectiveCategory = rule.category; if let ruleTags = rule.tags, !ruleTags.isEmpty { effectiveTags = ruleTags }; if let ruleAccount = rule.accountName, !ruleAccount.isEmpty { effectiveAccount = ruleAccount } }
-        let local = Tx(id: nil, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits)
+        let local = Tx(id: UUID().uuidString, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits)
         if isDemo { transactions.insert(local, at: 0); return true }
         guard let uid = client.userId else { return false }
         let payload = NewTransaction(userId: uid, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits)
@@ -337,7 +340,7 @@ final class Store: ObservableObject {
         let payload: [String: Any] = ["user_id": uid, "name": name, "target_cents": Int(target * 100), "current_cents": Int(current * 100), "currency": "DOP", "photo_url": photo ?? NSNull()]
         do { let saved = try await client.insertGoal(payload: payload); goals.append(saved); return true } catch { return false }
     }
-    func todayString() -> String { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX"); return f.string(from: Date()) }
+    func todayString() -> String { let f = Fmt.day; return f.string(from: Date()) }
     @discardableResult func recordTransfer(from: Account, to: Account, amount: Double, received: Double, note: String?) async -> Bool {
         let sourceCents = Int((amount * 100).rounded()); let destCents = Int((received * 100).rounded())
         if isDemo {
@@ -482,7 +485,7 @@ final class Store: ObservableObject {
             return
         }
         guard let id = debt.id else { return }
-        let formatter = DateFormatter(); formatter.dateFormat = "yyyy-MM-dd"; formatter.locale = Locale(identifier: "en_US_POSIX")
+        let formatter = Fmt.day
         try? await client.recordDebtPayment(debtId: id, amountCents: cents, date: formatter.string(from: Date()))
         await load()
     }
