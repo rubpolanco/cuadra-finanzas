@@ -70,6 +70,7 @@ struct DashboardView: View {
     @Binding var selection: Int
     @AppStorage("cuadra.private") private var privateMode = false
     @State private var showAdd = false
+    @State private var confirmDiscard = false
     @State private var addIncome = false
     @State private var showSettings = false
     @State private var showProfile = false
@@ -98,6 +99,7 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     monthHeader
+                    if !store.rejected.isEmpty { rejectedCard }
                     if store.syncFailed || store.pendingCount > 0 { syncBanner }
                     if store.storageFailed || !store.currenciesMissingRate.isEmpty { noticeCard }
                     if store.signedIn && !store.isDemo && (store.accounts.isEmpty || store.transactions.isEmpty) { onboardingCard }
@@ -149,6 +151,22 @@ struct DashboardView: View {
             Spacer()
             Text(Spanish.weekdayDay.string(from: Date())).font(.ui(.footnote)).foregroundStyle(theme.muted)
         }
+    }
+    private var rejectedCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(trf("%lld cambios no se pudieron guardar en tu cuenta. Siguen en este teléfono.", store.rejected.count), systemImage: "exclamationmark.triangle.fill")
+                .font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+            if let reason = store.rejected.first?.reason { Text(reason).font(.ui(.caption)).foregroundStyle(theme.muted) }
+            HStack(spacing: 12) {
+                Button("Reintentar") { Task { await store.retryRejected() } }.buttonStyle(.borderedProminent).frame(minHeight: 44)
+                Button("Descartar", role: .destructive) { confirmDiscard = true }.frame(minHeight: 44)
+            }
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
+        .confirmationDialog("¿Descartar estos cambios?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+            Button("Descartar cambios", role: .destructive) { store.discardRejected() }
+            Button("Cancelar", role: .cancel) {}
+        } message: { Text("Los movimientos que el servidor rechazó se borran de este teléfono. No se puede deshacer.") }
     }
     private var syncBanner: some View {
         HStack(spacing: 10) {

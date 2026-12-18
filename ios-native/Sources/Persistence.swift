@@ -15,6 +15,13 @@ struct Snapshot: Codable {
     var version: Int? = nil
 }
 
+/// A write the server refused. It stays on the device, with the server's reason, until the user retries or discards it.
+struct RejectedOp: Codable, Identifiable {
+    let op: PendingOp
+    let reason: String
+    var id: String { op.id }
+}
+
 /// A write that has been applied locally and still has to reach Supabase.
 struct PendingOp: Codable {
     let id: String
@@ -42,6 +49,16 @@ enum Persistence {
     }
     static func loadOutbox(uid: String) -> [PendingOp] {
         load([PendingOp].self, name: "outbox-\(uid)") ?? []
+    }
+    @discardableResult
+    static func saveRejected(_ items: [RejectedOp], uid: String) -> Bool {
+        guard let url = fileURL("rejected-\(uid)") else { return false }
+        if items.isEmpty { try? FileManager.default.removeItem(at: url); return true }
+        do { try JSONEncoder().encode(items).write(to: url, options: [.atomic, .completeFileProtection]); return true }
+        catch { Diagnostics.shared.record("persist_failed", ["file": "rejected", "error": String(describing: type(of: error))]); return false }
+    }
+    static func loadRejected(uid: String) -> [RejectedOp] {
+        load([RejectedOp].self, name: "rejected-\(uid)") ?? []
     }
     static func fileURL(_ name: String) -> URL? {
         guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
@@ -93,6 +110,6 @@ enum Persistence {
         return nil
     }
     static func clear(uid: String) {
-        for name in ["snapshot-\(uid)", "outbox-\(uid)"] { if let url = fileURL(name) { try? FileManager.default.removeItem(at: url) } }
+        for name in ["snapshot-\(uid)", "outbox-\(uid)", "rejected-\(uid)"] { if let url = fileURL(name) { try? FileManager.default.removeItem(at: url) } }
     }
 }

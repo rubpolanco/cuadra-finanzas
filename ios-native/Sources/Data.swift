@@ -114,7 +114,7 @@ final class SupabaseClient: RemoteSource {
         }
         return result.0
     }
-    enum SendOutcome { case done, retry, drop }
+    enum SendOutcome: Equatable { case done, retry, rejected(String) }
     /// Replays one queued write. Network trouble and server errors keep it queued, other 4xx drop it so it cannot block the queue.
     func send(_ op: PendingOp) async -> SendOutcome {
         do {
@@ -124,7 +124,9 @@ final class SupabaseClient: RemoteSource {
             switch result.1 {
             case 200...299: return .done
             case 401, 408, 429, 500...599: return .retry
-            default: return .drop
+            default:
+                let message = (try? JSONDecoder().decode(ErrorBody.self, from: result.0))?.message
+                return .rejected("\(result.1): \(message ?? "sin detalle")")
             }
         } catch { return .retry }
     }
@@ -309,6 +311,7 @@ final class Store: ObservableObject {
     @Published var storageFailed = false
     @Published var pendingCount = 0
     private var outbox: [PendingOp] = []
+    @Published private(set) var rejected: [RejectedOp] = []
     private var flushing = false
     private var flushTask: Task<Void, Never>?
     private var monitor: NWPathMonitor?
@@ -320,7 +323,7 @@ final class Store: ObservableObject {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
             budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []
         }
-        if let uid = client.userId { outbox = Persistence.loadOutbox(uid: uid); pendingCount = outbox.count }
+        if let uid = client.userId { outbox = Persistence.loadOutbox(uid: uid); rejected = Persistence.loadRejected(uid: uid); pendingCount = outbox.count }
         monitor = Self.watchNetwork { [weak self] in Task { @MainActor in await self?.flushOutbox() } }
         persistSink = objectWillChange.debounce(for: .seconds(1.5), scheduler: RunLoop.main).sink { [weak self] _ in self?.persist() }
     }
@@ -371,11 +374,31 @@ final class Store: ObservableObject {
         queueLoop: while !outbox.isEmpty {
             let batch = nextBatch()
             switch await remote.send(batch.op) {
-            case .done, .drop: outbox.removeFirst(min(batch.count, outbox.count))
+            case .done: outbox.removeFirst(min(batch.count, outbox.count))
+            case .rejected(let reason):
+                // Never delete a write the server refused: keep it, with the reason, so the user can retry or discard it.
+                let moved = outbox.prefix(batch.count)
+                rejected += moved.map { RejectedOp(op: $0, reason: reason) }
+                outbox.removeFirst(min(batch.count, outbox.count))
+                Diagnostics.shared.record("write_rejected", ["status": String(reason.prefix(3)), "path": String(batch.op.path.split(separator: "?").first ?? "")])
             case .retry: break queueLoop
             }
         }
-        storageFailed = !Persistence.saveOutbox(outbox, uid: uid); pendingCount = outbox.count
+        storageFailed = !(Persistence.saveOutbox(outbox, uid: uid) && Persistence.saveRejected(rejected, uid: uid)); pendingCount = outbox.count
+    }
+    /// Puts refused writes back at the front of the queue and tries them again.
+    func retryRejected() async {
+        guard let uid = client.userId, !rejected.isEmpty else { return }
+        outbox.insert(contentsOf: rejected.map(\.op), at: 0)
+        rejected = []; localEdits += 1
+        storageFailed = !(Persistence.saveOutbox(outbox, uid: uid) && Persistence.saveRejected(rejected, uid: uid)); pendingCount = outbox.count
+        await flushOutbox()
+    }
+    /// Gives up on refused writes. The affected changes disappear on the next sync.
+    func discardRejected() {
+        guard let uid = client.userId else { return }
+        rejected = []
+        Persistence.saveRejected([], uid: uid)
     }
     private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules) }
     func backupFile() -> URL? {
@@ -386,14 +409,15 @@ final class Store: ObservableObject {
     /// Re-uploads a backup file as upserts, so existing rows are updated and missing ones come back.
     func restore(from data: Data) async -> Int? {
         guard !isDemo, let uid = client.userId, let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else { return nil }
-        func rows<T: Encodable>(_ items: [T]) -> [[String: Any]] {
+        func rows<T: Encodable>(_ items: [T], fingerprinted: Bool = false) -> [[String: Any]] {
             items.compactMap { item in
                 guard let encoded = try? JSONEncoder().encode(item), var dict = (try? JSONSerialization.jsonObject(with: encoded)) as? [String: Any] else { return nil }
                 dict["user_id"] = uid
+                if fingerprinted { dict["fingerprint"] = "native|\(dict["id"] as? String ?? UUID().uuidString)" }
                 return dict
             }
         }
-        let batches: [(String, [[String: Any]])] = [("/rest/v1/financial_accounts", rows(snap.accounts)), ("/rest/v1/debts", rows(snap.debts)), ("/rest/v1/savings_goals", rows(snap.goals)), ("/rest/v1/transactions", rows(snap.transactions))]
+        let batches: [(String, [[String: Any]])] = [("/rest/v1/financial_accounts", rows(snap.accounts)), ("/rest/v1/debts", rows(snap.debts)), ("/rest/v1/savings_goals", rows(snap.goals)), ("/rest/v1/transactions", rows(snap.transactions, fingerprinted: true))]
         for (path, list) in batches {
             for start in stride(from: 0, to: list.count, by: 200) { await queue("POST", path, Array(list[start..<min(start + 200, list.count)]), upsert: true) }
         }
@@ -439,7 +463,7 @@ final class Store: ObservableObject {
         }
         guard remote.isSignedIn else { return }
         await flushOutbox()
-        if !outbox.isEmpty { syncFailed = true; return }
+        if !outbox.isEmpty || !rejected.isEmpty { syncFailed = true; return }
         await remote.fetchUserEmail()
         let editsAtStart = localEdits
         async let tx = remote.fetchTransactions()
@@ -505,7 +529,7 @@ final class Store: ObservableObject {
         Task { await Reminders.clear() }
         // Pending writes belong to the account that made them; they must not reach the next one.
         flushTask?.cancel(); flushTask = nil
-        outbox = []; pendingCount = 0; storageFailed = false; debtPayments = []
+        outbox = []; rejected = []; pendingCount = 0; storageFailed = false; debtPayments = []
         client.signOut(); signedIn = false; isDemo = false; syncFailed = false
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
     }
@@ -518,7 +542,7 @@ final class Store: ObservableObject {
         transactions.insert(Tx(id: id, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits), at: 0)
         if isDemo { return true }
         guard let uid = client.userId else { return false }
-        let payload: [String: Any] = ["id": id, "user_id": uid, "merchant": merchant, "category": effectiveCategory, "account_name": effectiveAccount, "amount_cents": cents, "currency": currency, "occurred_on": date, "reviewed": false, "tags": effectiveTags, "splits": splits.map { ["category": $0.category, "amount": $0.amount] }]
+        let payload: [String: Any] = ["id": id, "user_id": uid, "merchant": merchant, "category": effectiveCategory, "account_name": effectiveAccount, "amount_cents": cents, "currency": currency, "occurred_on": date, "reviewed": false, "fingerprint": "native|\(id)", "tags": effectiveTags, "splits": splits.map { ["category": $0.category, "amount": $0.amount] }]
         await queue("POST", "/rest/v1/transactions", payload, upsert: true)
         return true
     }

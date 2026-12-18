@@ -265,6 +265,16 @@ struct PersistenceTests {
         #expect(loaded.transactions.first?.amountCents == -111)
     }
 
+    @Test func rejectedWritesSurviveRestartAndClear() {
+        let uid = "unit-test-rejected"
+        defer { removeLeftovers(uid) }
+        let item = RejectedOp(op: PendingOp(id: "9", method: "POST", path: "/rest/v1/transactions", body: Data([7]), upsert: true), reason: "400: x")
+        #expect(Persistence.saveRejected([item], uid: uid))
+        #expect(Persistence.loadRejected(uid: uid).first?.reason == "400: x")
+        Persistence.clear(uid: uid)
+        #expect(Persistence.loadRejected(uid: uid).isEmpty)
+    }
+
     @Test func outboxSurvivesWriteAndReload() {
         let uid = "unit-test-outbox"
         defer { removeLeftovers(uid) }
@@ -426,7 +436,8 @@ final class FakeRemote: RemoteSource {
     var duringDownload: (() async -> Void)?
     struct Failure: Error {}
     func fetchUserEmail() async {}
-    func send(_ op: PendingOp) async -> SupabaseClient.SendOutcome { .done }
+    var sendOutcome: SupabaseClient.SendOutcome = .done
+    func send(_ op: PendingOp) async -> SupabaseClient.SendOutcome { sendOutcome }
     func fetchTransactions() async throws -> [Tx] { await duringDownload?(); return transactionsResult }
     func fetchAccounts() async throws -> [Account] { if accountsFail { throw Failure() }; return [] }
     func fetchDebts() async throws -> [Debt] { [] }
@@ -481,5 +492,42 @@ struct SyncTests {
         await store.load()
         #expect(store.accounts.count == 1)
         #expect(store.syncFailed)
+    }
+
+    @Test func refusedWriteIsKeptNotDeletedAndSyncDoesNotWipeIt() async {
+        let remote = FakeRemote()
+        remote.sendOutcome = .rejected("400: null value in column fingerprint")
+        let store = makeStore(remote, uid: "unit-test-sync-4")
+        defer { store.signOutAll() }
+        await store.addTransaction(merchant: "Salary", signedAmount: 1000, category: "Ingresos", account: "Cuenta", currency: "DOP", date: "2026-01-02", tags: [])
+        await store.flushOutbox()
+        #expect(store.pendingCount == 0)
+        #expect(store.rejected.count == 1)
+        #expect(store.rejected.first?.reason.hasPrefix("400") == true)
+
+        await store.load()
+        #expect(store.transactions.map(\.merchant) == ["Salary"])
+        #expect(store.syncFailed)
+
+        remote.sendOutcome = .done
+        await store.retryRejected()
+        #expect(store.rejected.isEmpty)
+        #expect(store.pendingCount == 0)
+        #expect(store.transactions.count == 1)
+    }
+
+    @Test func queuedTransactionCarriesAUniqueFingerprint() async throws {
+        let uid = "unit-test-sync-5"
+        let store = makeStore(FakeRemote(), uid: uid)
+        defer { store.signOutAll() }
+        await store.addTransaction(merchant: "Same", signedAmount: 50, category: "Ingresos", account: "Cuenta", currency: "DOP", date: "2026-01-02", tags: [])
+        await store.addTransaction(merchant: "Same", signedAmount: 50, category: "Ingresos", account: "Cuenta", currency: "DOP", date: "2026-01-02", tags: [])
+        let bodies = try Persistence.loadOutbox(uid: uid).map { op -> [String: Any] in
+            try #require(JSONSerialization.jsonObject(with: try #require(op.body)) as? [String: Any])
+        }
+        let fingerprints = bodies.compactMap { $0["fingerprint"] as? String }
+        #expect(fingerprints.count == 2)
+        #expect(Set(fingerprints).count == 2)
+        #expect(fingerprints.allSatisfy { $0.hasPrefix("native|") && $0.count <= 300 })
     }
 }
