@@ -85,7 +85,7 @@ struct LoginView: View {
                     }.transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 field("Correo electrónico", icon: "envelope", focused: focus == .email) {
-                    TextField("tu@correo.com", text: $email)
+                    TextField(text: $email, prompt: Text("tu@correo.com").foregroundColor(theme.muted)) { Text("Correo electrónico") }
                         .keyboardType(.emailAddress).textContentType(.emailAddress)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .submitLabel(.next).focused($focus, equals: .email)
@@ -179,7 +179,7 @@ struct LoginView: View {
                 }.buttonStyle(.plain)
             }
         }
-        .padding(4).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 14))
+        .padding(4).background(theme.line.opacity(0.6)).clipShape(RoundedRectangle(cornerRadius: 14))
     }
 
     private func field<Content: View>(_ title: String, icon: String, focused: Bool, @ViewBuilder content: () -> Content) -> some View {
