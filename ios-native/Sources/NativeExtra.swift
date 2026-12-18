@@ -159,19 +159,19 @@ struct RecurringView: View {
         }
     }
     private func summaryCard(title: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) { Text(title).font(.caption).foregroundStyle(theme.muted); Text(moneyText(value)).font(.title3.weight(.bold)).foregroundStyle(theme.ink) }
+        VStack(alignment: .leading, spacing: 4) { Text(title).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink) }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
     }
     @ViewBuilder private var suggestionsSection: some View {
         let suggestions = detectRecurringSuggestions(transactions: store.transactions, existing: store.recurringItems)
         if !suggestions.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Suscripciones detectadas").font(.headline).foregroundStyle(theme.ink)
+                Text("Suscripciones detectadas").font(.ui(.headline)).foregroundStyle(theme.ink)
                 ForEach(Array(suggestions.enumerated()), id: \.offset) { _, suggestion in
                     HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) { Text(suggestion.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink); Text("\(suggestion.frequency == "weekly" ? "Semanal" : "Mensual") · \(suggestion.category)").font(.caption).foregroundStyle(theme.muted) }
+                        VStack(alignment: .leading, spacing: 2) { Text(suggestion.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text("\(suggestion.frequency == "weekly" ? "Semanal" : "Mensual") · \(suggestion.category)").font(.ui(.caption)).foregroundStyle(theme.muted) }
                         Spacer()
-                        Text(moneyText(suggestion.amount, currency: suggestion.currency)).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
+                        Text(moneyText(suggestion.amount, currency: suggestion.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
                         Button("Agregar") { Task { _ = await store.saveRecurring(suggestion) } }.buttonStyle(.bordered).tint(theme.accent)
                     }.padding(14).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
                 }
@@ -186,12 +186,12 @@ struct RecurringView: View {
                 ForEach(filtered) { item in
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(item.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
-                            Text(item.category + " · " + freqLabel(item.frequency) + " · " + item.nextOn).font(.caption).foregroundStyle(theme.muted)
+                            Text(item.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                            Text(item.category + " · " + freqLabel(item.frequency) + " · " + item.nextOn).font(.ui(.caption)).foregroundStyle(theme.muted)
                         }
                         Spacer()
-                        Text((item.type == "income" ? "+" : "−") + moneyText(item.amount, currency: item.currency)).font(.subheadline.weight(.semibold)).foregroundStyle(item.type == "income" ? Color(hex: 0x2F9E6E) : theme.ink)
-                        if !item.active { Text("Pausado").font(.caption2.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 3).background(theme.raised).foregroundStyle(theme.muted).clipShape(Capsule()) }
+                        Text((item.type == "income" ? "+" : "−") + moneyText(item.amount, currency: item.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(item.type == "income" ? Color(hex: 0x2F9E6E) : theme.ink)
+                        if !item.active { Text("Pausado").font(.ui(.caption2, .semibold)).padding(.horizontal, 7).padding(.vertical, 3).background(theme.raised).foregroundStyle(theme.muted).clipShape(Capsule()) }
                     }
                     .padding(14)
                     .contentShape(Rectangle())
@@ -310,8 +310,8 @@ struct ReconcileSheet: View {
         NavigationStack {
             Form {
                 Section("Conciliar cuenta") {
-                    Text(account.institution + " · " + account.name).font(.headline)
-                    Text("Compara el saldo de Cuadra con el saldo de tu banco y guarda el valor verificado.").font(.footnote).foregroundStyle(.secondary)
+                    Text(account.institution + " · " + account.name).font(.ui(.headline))
+                    Text("Compara el saldo de Cuadra con el saldo de tu banco y guarda el valor verificado.").font(.ui(.footnote)).foregroundStyle(.secondary)
                     TextField("Saldo verificado", text: $amountText).keyboardType(.decimalPad)
                 }
                 if let errorText { Text(errorText).foregroundStyle(.red) }
@@ -385,7 +385,7 @@ struct SharedView: View {
                     } else if let space = store.households.first(where: { $0.id == store.activeHouseholdId }) ?? store.households.first {
                         spaceContent(space)
                     }
-                    if let message { Text(message).font(.footnote).foregroundStyle(theme.muted) }
+                    if let message { Text(message).font(.ui(.footnote)).foregroundStyle(theme.muted) }
                 }.padding(16)
             }
             .background(theme.paper.ignoresSafeArea())
@@ -395,14 +395,14 @@ struct SharedView: View {
     }
     private var createForm: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Un presupuesto para la casa").font(.headline).foregroundStyle(theme.ink)
+            Text("Un presupuesto para la casa").font(.ui(.headline)).foregroundStyle(theme.ink)
             TextField("Nombre del espacio", text: $spaceName).textFieldStyle(.roundedBorder)
             Button("Crear espacio") { Task { message = await store.createHousehold(name: spaceName) ? "Espacio creado" : "No pudimos crear el espacio." } }.buttonStyle(.borderedProminent).tint(theme.accent).disabled(spaceName.trimmingCharacters(in: .whitespaces).isEmpty)
         }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
     }
     private var joinForm: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Tengo un código").font(.headline).foregroundStyle(theme.ink)
+            Text("Tengo un código").font(.ui(.headline)).foregroundStyle(theme.ink)
             TextField("Código de invitación", text: $inviteCodeInput).textFieldStyle(.roundedBorder).textInputAutocapitalization(.characters).autocorrectionDisabled()
             Button("Unirse") { Task { message = await store.joinHousehold(code: inviteCodeInput) ? "Te unes al espacio." : "Código no válido." } }.buttonStyle(.bordered).disabled(inviteCodeInput.trimmingCharacters(in: .whitespaces).isEmpty)
         }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
@@ -416,19 +416,19 @@ struct SharedView: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(space.name).font(.title3.weight(.bold)).foregroundStyle(theme.ink)
-                    HStack(spacing: 6) { Text("Código:").font(.caption).foregroundStyle(theme.muted); Text(space.inviteCode).font(.caption.weight(.bold)).foregroundStyle(theme.accent); Button("Copiar") { UIPasteboard.general.string = space.inviteCode }.font(.caption) }
-                    Text("\(memberCount) miembros").font(.caption).foregroundStyle(theme.muted)
+                    Text(space.name).font(.ui(.title3, .bold)).foregroundStyle(theme.ink)
+                    HStack(spacing: 6) { Text("Código:").font(.ui(.caption)).foregroundStyle(theme.muted); Text(space.inviteCode).font(.ui(.caption, .bold)).foregroundStyle(theme.accent); Button("Copiar") { UIPasteboard.general.string = space.inviteCode }.font(.ui(.caption)) }
+                    Text("\(memberCount) miembros").font(.ui(.caption)).foregroundStyle(theme.muted)
                 }
                 Spacer()
-                VStack(alignment: .trailing, spacing: 2) { Text("Mi balance").font(.caption).foregroundStyle(theme.muted); Text(moneyText(myBalance)).font(.headline).foregroundStyle(myBalance < 0 ? Color(hex: 0xE05260) : theme.ink) }
+                VStack(alignment: .trailing, spacing: 2) { Text("Mi balance").font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(myBalance)).font(.ui(.headline)).foregroundStyle(myBalance < 0 ? Color(hex: 0xE05260) : theme.ink) }
             }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
             HStack(spacing: 12) {
                 statBox(title: "Total compartido", value: total)
                 statBox(title: "Por persona", value: share)
             }
             VStack(alignment: .leading, spacing: 10) {
-                Text("Registrar gasto").font(.headline).foregroundStyle(theme.ink)
+                Text("Registrar gasto").font(.ui(.headline)).foregroundStyle(theme.ink)
                 TextField("Descripción", text: $merchant).textFieldStyle(.roundedBorder)
                 HStack {
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
@@ -445,8 +445,8 @@ struct SharedView: View {
             VStack(spacing: 0) {
                 ForEach(store.sharedExpenses) { expense in
                     HStack {
-                        VStack(alignment: .leading, spacing: 2) { Text(expense.merchant).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink); Text("\(expense.category) · \(expense.paidBy == store.client.userId ? "Pagado por ti" : "Otro miembro")").font(.caption).foregroundStyle(theme.muted) }
-                        Spacer(); Text(moneyText(expense.amount)).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
+                        VStack(alignment: .leading, spacing: 2) { Text(expense.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text("\(expense.category) · \(expense.paidBy == store.client.userId ? "Pagado por ti" : "Otro miembro")").font(.ui(.caption)).foregroundStyle(theme.muted) }
+                        Spacer(); Text(moneyText(expense.amount)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
                     }.padding(14)
                     Divider().overlay(theme.line)
                 }
@@ -455,7 +455,7 @@ struct SharedView: View {
         }
     }
     private func statBox(title: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) { Text(title).font(.caption).foregroundStyle(theme.muted); Text(moneyText(value)).font(.headline).foregroundStyle(theme.ink) }
+        VStack(alignment: .leading, spacing: 4) { Text(title).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.headline)).foregroundStyle(theme.ink) }
             .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 @main
 struct CuadraApp: App {
@@ -34,6 +35,7 @@ struct RootView: View {
         .onChange(of: phase) { _, newPhase in
             if newPhase == .background { lock.lockIfNeeded() }
             if newPhase == .active, lock.locked { Task { await lock.unlock() } }
+            if newPhase == .active, store.signedIn { Task { await store.load() } }
         }
         .task { await store.load() }
         .task { await lock.unlock() }
@@ -86,9 +88,9 @@ struct LoginView: View {
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 52, height: 52)
                     .clipShape(RoundedRectangle(cornerRadius: 13))
-                Text("cuadra").font(.system(size: 24, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                Text("cuadra").font(.sora(size: 24, .bold)).foregroundStyle(.white)
             }
-            Text("Tu dinero,\nen orden.").font(.system(size: 38, weight: .bold, design: .rounded)).foregroundStyle(.white)
+            Text("Tu dinero,\nen orden.").font(.sora(size: 38, .bold)).foregroundStyle(.white)
             Text("Saldos, presupuesto, deudas y metas en una sola vista — pensados para la República Dominicana.").foregroundStyle(Color(hex: 0xAEBFD6)).lineSpacing(4)
             VStack(alignment: .leading, spacing: 10) {
                 trustRow(icon: "lock.shield.fill", text: "Cada cuenta ve únicamente sus propios registros")
@@ -101,31 +103,31 @@ struct LoginView: View {
         .background(LinearGradient(colors: [theme.navy, Color(hex: 0x12376F)], startPoint: .topLeading, endPoint: .bottomTrailing))
     }
     private func trustRow(icon: String, text: String) -> some View {
-        HStack(spacing: 12) { Image(systemName: icon).foregroundStyle(Color(hex: 0x7DB6F7)); Text(text).font(.subheadline).foregroundStyle(Color(hex: 0xE6EEFB)) }
+        HStack(spacing: 12) { Image(systemName: icon).foregroundStyle(Color(hex: 0x7DB6F7)); Text(text).font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xE6EEFB)) }
     }
     private var formPanel: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(signUpMode ? "Crea tu espacio privado" : "Bienvenido de nuevo")
-                .font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(theme.ink)
+                .font(.sora(size: 26, .bold)).foregroundStyle(theme.ink)
             Picker("Modo", selection: $signUpMode) {
                 Text("Iniciar sesión").tag(false)
                 Text("Crear cuenta").tag(true)
             }.pickerStyle(.segmented)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Correo electrónico").font(.caption.weight(.semibold)).foregroundStyle(theme.muted)
+                Text("Correo electrónico").font(.ui(.caption, .semibold)).foregroundStyle(theme.muted)
                 TextField("tu@correo.com", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().padding(.horizontal, 12).frame(height: 48).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.line))
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text("Contraseña").font(.caption.weight(.semibold)).foregroundStyle(theme.muted)
+                Text("Contraseña").font(.ui(.caption, .semibold)).foregroundStyle(theme.muted)
                 HStack {
                     Group { if showPassword { TextField("Mínimo 12 caracteres", text: $password) } else { SecureField("Mínimo 12 caracteres", text: $password) } }
                     Button { showPassword.toggle() } label: { Image(systemName: showPassword ? "eye.slash" : "eye") }
                 }
                 .padding(.horizontal, 10).background(theme.surface).overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.line))
-                if signUpMode { Text("Mínimo 12 caracteres.").font(.caption).foregroundStyle(theme.muted) }
+                if signUpMode { Text("Mínimo 12 caracteres.").font(.ui(.caption)).foregroundStyle(theme.muted) }
             }
             if let errorText {
-                Text(errorText).font(.footnote).foregroundStyle(Color(hex: 0xB83A3A)).frame(maxWidth: .infinity, alignment: .leading).padding(12).background(Color(hex: 0xFFF0F0)).clipShape(RoundedRectangle(cornerRadius: 10))
+                Text(errorText).font(.ui(.footnote)).foregroundStyle(Color(hex: 0xB83A3A)).frame(maxWidth: .infinity, alignment: .leading).padding(12).background(Color(hex: 0xFFF0F0)).clipShape(RoundedRectangle(cornerRadius: 10))
             }
             Button {
                 Task { await submit() }
@@ -137,7 +139,7 @@ struct LoginView: View {
                 store.enterDemo()
                 Task { await store.load() }
             }.frame(maxWidth: .infinity).foregroundStyle(theme.accent)
-            Text("Los valores de demostración son ilustrativos y nunca se mezclan con tu cuenta.").font(.caption).foregroundStyle(theme.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            Text("Los valores de demostración son ilustrativos y nunca se mezclan con tu cuenta.").font(.ui(.caption)).foregroundStyle(theme.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
             Spacer(minLength: 24)
         }
         .padding(24)
@@ -159,6 +161,10 @@ struct SettingsView: View {
     @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
     @Environment(\.dismiss) private var dismiss
     @State private var showRuleSheet = false
+    @State private var backupURL: URL?
+    @State private var showRestore = false
+    @State private var backupNote: String?
+    @AppStorage("cuadra.lastSync") private var lastSync = 0.0
     @AppStorage("cuadra.lock") private var lockOn = false
     @AppStorage("cuadra.reminders") private var remindersOn = false
     @AppStorage("cuadra.private") private var privateMode = false
@@ -182,6 +188,13 @@ struct SettingsView: View {
                     }
                     Button("Guardar tasas") { for code in ["USD", "EUR", "GBP", "CAD"] { if let value = Double(ratesText[code] ?? ""), value > 0 { Store.rates[code] = value } }; Store.persistRates() }
                 }
+                Section("Respaldo en la nube") {
+                    LabeledContent("Última sincronización", value: lastSync == 0 ? "Nunca" : Date(timeIntervalSince1970: lastSync).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "es_DO"))))
+                    if store.pendingCount > 0 { Text("\(store.pendingCount) cambios esperan conexión para subirse.").font(.footnote).foregroundStyle(theme.muted) }
+                    Button("Sincronizar ahora") { Task { await store.load() } }
+                    if let backupURL { ShareLink("Exportar copia completa (JSON)", item: backupURL) }
+                    if !store.isDemo { Button("Restaurar desde copia") { showRestore = true } }
+                }
                 Section("Seguridad") {
                     Toggle("Bloqueo con Face ID", isOn: $lockOn)
                     Toggle("Recordatorios de pagos", isOn: $remindersOn).onChange(of: remindersOn) { _, on in Task { await Reminders.toggle(on, store: store) } }
@@ -193,7 +206,7 @@ struct SettingsView: View {
                 Section("Reglas de movimientos") {
                     if store.rules.isEmpty { Text("Sin reglas todavía").foregroundStyle(theme.muted) }
                     ForEach(Array(store.rules.enumerated()), id: \.offset) { _, rule in
-                        HStack { VStack(alignment: .leading) { Text(rule.merchantContains).fontWeight(.semibold); Text(rule.category).font(.caption).foregroundStyle(.secondary) }; Spacer(); Button(role: .destructive) { Task { await store.deleteRule(rule) } } label: { Image(systemName: "trash") } }
+                        HStack { VStack(alignment: .leading) { Text(rule.merchantContains).fontWeight(.semibold); Text(rule.category).font(.ui(.caption)).foregroundStyle(.secondary) }; Spacer(); Button(role: .destructive) { Task { await store.deleteRule(rule) } } label: { Image(systemName: "trash") } }
                     }
                     Button("Nueva regla") { showRuleSheet = true }
                 }
@@ -213,6 +226,16 @@ struct SettingsView: View {
                 }
             }
             .sheet(isPresented: $showRuleSheet) { RuleSheet() }
+            .onAppear { backupURL = store.backupFile() }
+            .fileImporter(isPresented: $showRestore, allowedContentTypes: [.json]) { result in
+                guard case .success(let url) = result else { return }
+                Task {
+                    let scoped = url.startAccessingSecurityScopedResource()
+                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                    if let data = try? Data(contentsOf: url), let count = await store.restore(from: data) { backupNote = "Restauradas \(count) filas. Se sincronizan con tu cuenta." } else { backupNote = "El archivo no es una copia válida de Cuadra." }
+                }
+            }
+            .alert("Respaldo", isPresented: Binding(get: { backupNote != nil }, set: { if !$0 { backupNote = nil } })) { Button("OK") { backupNote = nil } } message: { Text(backupNote ?? "") }
             .onAppear { for code in ["USD", "EUR", "GBP", "CAD"] where ratesText[code] == nil { ratesText[code] = "\(Store.rates[code] ?? 1)" } }
         }
     }

@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import Security
 import Combine
+import Network
 
 enum ClientError: LocalizedError {
     case message(String)
@@ -87,6 +88,19 @@ final class SupabaseClient {
             throw ClientError.message(decoded?.message ?? decoded?.errorDescription ?? "Error de conexión")
         }
         return result.0
+    }
+    enum SendOutcome { case done, retry, drop }
+    /// Replays one queued write. Network trouble and server errors keep it queued, other 4xx drop it so it cannot block the queue.
+    func send(_ op: PendingOp) async -> SendOutcome {
+        do {
+            var result = try await perform(op.path, method: op.method, body: op.body, preferReturn: op.upsert)
+            if result.1 == 401, refreshToken != nil { try? await refreshSession(); result = try await perform(op.path, method: op.method, body: op.body, preferReturn: op.upsert) }
+            switch result.1 {
+            case 200...299: return .done
+            case 401, 408, 429, 500...599: return .retry
+            default: return .drop
+            }
+        } catch { return .retry }
     }
     func fetchUserEmail() async {
         guard userEmail == nil else { return }
@@ -245,6 +259,10 @@ final class Store: ObservableObject {
     @Published var signedIn = false
     @Published var loading = false
     @Published var syncFailed = false
+    @Published var pendingCount = 0
+    private var outbox: [PendingOp] = []
+    private var flushing = false
+    private var monitor: NWPathMonitor?
     private var persistSink: AnyCancellable?
     init() {
         signedIn = client.isSignedIn
@@ -252,7 +270,58 @@ final class Store: ObservableObject {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
             budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules
         }
+        if let uid = client.userId { outbox = Persistence.loadOutbox(uid: uid); pendingCount = outbox.count }
+        monitor = Self.watchNetwork { [weak self] in Task { @MainActor in await self?.load() } }
         persistSink = objectWillChange.debounce(for: .seconds(1.5), scheduler: RunLoop.main).sink { [weak self] _ in self?.persist() }
+    }
+    // Built outside the main actor because NWPathMonitor calls back on its own queue.
+    nonisolated private static func watchNetwork(onReachable: @escaping @Sendable () -> Void) -> NWPathMonitor {
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { path in if path.status == .satisfied { onReachable() } }
+        monitor.start(queue: DispatchQueue(label: "cuadra.network"))
+        return monitor
+    }
+    /// Writes apply locally first, then wait in the outbox until Supabase accepts them.
+    private func queue(_ method: String, _ path: String, _ payload: Any? = nil, upsert: Bool = false) async {
+        guard !isDemo, let uid = client.userId else { return }
+        let body = payload.flatMap { try? JSONSerialization.data(withJSONObject: $0) }
+        outbox.append(PendingOp(id: UUID().uuidString, method: method, path: path, body: body, upsert: upsert))
+        Persistence.saveOutbox(outbox, uid: uid); pendingCount = outbox.count
+        await flushOutbox()
+    }
+    func flushOutbox() async {
+        guard !flushing, let uid = client.userId else { return }
+        flushing = true; defer { flushing = false }
+        queueLoop: while let op = outbox.first {
+            switch await client.send(op) {
+            case .done, .drop: outbox.removeFirst()
+            case .retry: break queueLoop
+            }
+        }
+        Persistence.saveOutbox(outbox, uid: uid); pendingCount = outbox.count
+    }
+    private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules) }
+    func backupFile() -> URL? {
+        guard let data = try? JSONEncoder().encode(currentSnapshot()) else { return nil }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
+        do { try data.write(to: url, options: .atomic); return url } catch { return nil }
+    }
+    /// Re-uploads a backup file as upserts, so existing rows are updated and missing ones come back.
+    func restore(from data: Data) async -> Int? {
+        guard !isDemo, let uid = client.userId, let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else { return nil }
+        func rows<T: Encodable>(_ items: [T]) -> [[String: Any]] {
+            items.compactMap { item in
+                guard let encoded = try? JSONEncoder().encode(item), var dict = (try? JSONSerialization.jsonObject(with: encoded)) as? [String: Any] else { return nil }
+                dict["user_id"] = uid
+                return dict
+            }
+        }
+        let batches: [(String, [[String: Any]])] = [("/rest/v1/financial_accounts", rows(snap.accounts)), ("/rest/v1/debts", rows(snap.debts)), ("/rest/v1/savings_goals", rows(snap.goals)), ("/rest/v1/transactions", rows(snap.transactions))]
+        for (path, list) in batches {
+            for start in stride(from: 0, to: list.count, by: 200) { await queue("POST", path, Array(list[start..<min(start + 200, list.count)]), upsert: true) }
+        }
+        await load()
+        return snap.accounts.count + snap.debts.count + snap.goals.count + snap.transactions.count
     }
     private func persist() {
         guard !isDemo, let uid = client.userId else { return }
@@ -275,6 +344,7 @@ final class Store: ObservableObject {
     }
     var greetingInitial: String { String(greetingName.prefix(1)).uppercased() }
     func load() async {
+        if loading { return }
         loading = true; defer { loading = false }
         if isDemo {
             if transactions.isEmpty {
@@ -284,6 +354,8 @@ final class Store: ObservableObject {
             return
         }
         guard client.isSignedIn else { return }
+        await flushOutbox()
+        if !outbox.isEmpty { syncFailed = true; return }
         await client.fetchUserEmail()
         async let tx = client.fetchTransactions()
         async let acc = client.fetchAccounts()
@@ -308,6 +380,7 @@ final class Store: ObservableObject {
         households = keep(try? await hsh, households)
         if let first = households.first { activeHouseholdId = first.id; householdMembers = (try? await client.fetchMembers(householdId: first.id ?? "")) ?? []; sharedExpenses = (try? await client.fetchSharedExpenses(householdId: first.id ?? "")) ?? [] }
         syncFailed = failed
+        if !failed { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "cuadra.lastSync") }
         await Reminders.reschedule(recurring: recurringItems, debts: debts)
     }
     func signIn(email: String, password: String, signUp: Bool) async throws {
@@ -326,39 +399,36 @@ final class Store: ObservableObject {
         let cents = Int((signedAmount * 100).rounded())
         var effectiveCategory = category; var effectiveAccount = account; var effectiveTags = tags
         if let rule = rules.first(where: { merchant.lowercased().contains($0.merchantContains.lowercased()) }) { effectiveCategory = rule.category; if let ruleTags = rule.tags, !ruleTags.isEmpty { effectiveTags = ruleTags }; if let ruleAccount = rule.accountName, !ruleAccount.isEmpty { effectiveAccount = ruleAccount } }
-        let local = Tx(id: UUID().uuidString, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits)
-        if isDemo { transactions.insert(local, at: 0); return true }
+        let id = UUID().uuidString
+        transactions.insert(Tx(id: id, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits), at: 0)
+        if isDemo { return true }
         guard let uid = client.userId else { return false }
-        let payload = NewTransaction(userId: uid, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits)
-        do { let saved = try await client.insertTransaction(payload); transactions.insert(saved, at: 0); return true } catch { return false }
+        let payload: [String: Any] = ["id": id, "user_id": uid, "merchant": merchant, "category": effectiveCategory, "account_name": effectiveAccount, "amount_cents": cents, "currency": currency, "occurred_on": date, "reviewed": false, "tags": effectiveTags, "splits": splits.map { ["category": $0.category, "amount": $0.amount] }]
+        await queue("POST", "/rest/v1/transactions", payload, upsert: true)
+        return true
     }
     func addToGoal(_ goal: Goal, amount: Double) async {
         guard amount > 0, let index = goals.firstIndex(where: { $0.id == goal.id }) else { return }
-        let cents = Int((amount * 100).rounded())
-        if isDemo { goals[index].currentCents += cents; return }
-        let previous = goals[index].currentCents
-        goals[index].currentCents += cents
-        do { try await client.updateGoalCurrent(id: goal.id ?? "", cents: goals[index].currentCents) } catch { goals[index].currentCents = previous }
+        goals[index].currentCents += Int((amount * 100).rounded())
+        if let id = goal.id { await queue("PATCH", "/rest/v1/savings_goals?id=eq.\(id)", ["current_cents": goals[index].currentCents]) }
     }
     func toggleReviewed(_ tx: Tx) async {
         guard let index = transactions.firstIndex(where: { ($0.id ?? "x") == (tx.id ?? "x") && $0.merchant == tx.merchant && $0.occurredOn == tx.occurredOn }) else { return }
         transactions[index].reviewed.toggle()
-        if isDemo { return }
-        guard let id = tx.id else { return }
-        do { try await client.patchTransaction(id: id, reviewed: transactions[index].reviewed) } catch { transactions[index].reviewed.toggle() }
+        if let id = tx.id { await queue("PATCH", "/rest/v1/transactions?id=eq.\(id)", ["reviewed": transactions[index].reviewed]) }
     }
     func deleteTransaction(_ tx: Tx) async {
         guard let index = transactions.firstIndex(where: { ($0.id ?? "x") == (tx.id ?? "x") && $0.merchant == tx.merchant && $0.occurredOn == tx.occurredOn }) else { return }
-        let removed = transactions.remove(at: index)
-        if isDemo { return }
-        guard let id = tx.id else { transactions.insert(removed, at: index); return }
-        do { try await client.deleteTransaction(id: id) } catch { transactions.insert(removed, at: index) }
+        transactions.remove(at: index)
+        if let id = tx.id { await queue("DELETE", "/rest/v1/transactions?id=eq.\(id)") }
     }
     @discardableResult func addGoal(name: String, target: Double, current: Double, photo: String? = nil) async -> Bool {
-        if isDemo { goals.append(Goal(id: UUID().uuidString, name: name, targetCents: Int(target * 100), currentCents: Int(current * 100), currency: "DOP", deadline: nil, photoUrl: photo)); return true }
+        let id = UUID().uuidString
+        goals.append(Goal(id: id, name: name, targetCents: Int(target * 100), currentCents: Int(current * 100), currency: "DOP", deadline: nil, photoUrl: photo))
+        if isDemo { return true }
         guard let uid = client.userId else { return false }
-        let payload: [String: Any] = ["user_id": uid, "name": name, "target_cents": Int(target * 100), "current_cents": Int(current * 100), "currency": "DOP", "photo_url": photo ?? NSNull()]
-        do { let saved = try await client.insertGoal(payload: payload); goals.append(saved); return true } catch { return false }
+        await queue("POST", "/rest/v1/savings_goals", ["id": id, "user_id": uid, "name": name, "target_cents": Int(target * 100), "current_cents": Int(current * 100), "currency": "DOP", "photo_url": photo ?? NSNull()], upsert: true)
+        return true
     }
     func todayString() -> String { let f = Fmt.day; return f.string(from: Date()) }
     @discardableResult func recordTransfer(from: Account, to: Account, amount: Double, received: Double, note: String?) async -> Bool {
@@ -374,50 +444,35 @@ final class Store: ObservableObject {
     }
     @discardableResult func saveRecurring(_ item: RecurringItem) async -> Bool {
         var saved = item
-        if isDemo {
-            if let id = item.id, let i = recurringItems.firstIndex(where: { $0.id == id }) { recurringItems[i] = item } else { saved.id = UUID().uuidString; recurringItems.append(saved) }
-            return true
-        }
-        guard let uid = client.userId else { return false }
-        var payload: [String: Any] = ["user_id": uid, "name": item.name, "amount_cents": item.amountCents, "currency": item.currency, "category": item.category, "item_type": item.type, "frequency": item.frequency, "next_on": item.nextOn, "active": item.active, "account_id": item.accountId ?? NSNull()]
-        do {
-            let data: Data
-            if let id = item.id {
-                payload.removeValue(forKey: "user_id")
-                data = try await client.patchJSON("/rest/v1/recurring_items?id=eq.\(id)", payload)
-            } else {
-                data = try await client.postJSON("/rest/v1/recurring_items", payload)
-            }
-            if let created = try JSONDecoder().decode([RecurringItem].self, from: data).first { saved = created }
-            if let id = saved.id, let i = recurringItems.firstIndex(where: { $0.id == id }) { recurringItems[i] = saved } else { recurringItems.append(saved) }
-            return true
-        } catch { return false }
+        let existed = item.id != nil && recurringItems.contains { $0.id == item.id }
+        if saved.id == nil { saved.id = UUID().uuidString }
+        if let i = recurringItems.firstIndex(where: { $0.id == saved.id }) { recurringItems[i] = saved } else { recurringItems.append(saved) }
+        if isDemo { return true }
+        guard let uid = client.userId, let id = saved.id else { return false }
+        var payload: [String: Any] = ["name": saved.name, "amount_cents": saved.amountCents, "currency": saved.currency, "category": saved.category, "item_type": saved.type, "frequency": saved.frequency, "next_on": saved.nextOn, "active": saved.active, "account_id": saved.accountId ?? NSNull()]
+        if existed { await queue("PATCH", "/rest/v1/recurring_items?id=eq.\(id)", payload) } else { payload["id"] = id; payload["user_id"] = uid; await queue("POST", "/rest/v1/recurring_items", payload, upsert: true) }
+        return true
     }
     func deleteRecurring(_ item: RecurringItem) async {
         recurringItems.removeAll { $0.id == item.id }
-        if isDemo { return }
-        guard let id = item.id else { return }
-        try? await client.deleteRow("/rest/v1/recurring_items?id=eq.\(id)")
+        if let id = item.id { await queue("DELETE", "/rest/v1/recurring_items?id=eq.\(id)") }
     }
     func toggleRecurringActive(_ item: RecurringItem) async {
         guard let index = recurringItems.firstIndex(where: { $0.id == item.id }) else { return }
         recurringItems[index].active.toggle()
-        if isDemo { return }
-        guard let id = item.id else { return }
-        do { _ = try await client.patchJSON("/rest/v1/recurring_items?id=eq.\(id)", ["active": recurringItems[index].active]) } catch { recurringItems[index].active.toggle() }
+        if let id = item.id { await queue("PATCH", "/rest/v1/recurring_items?id=eq.\(id)", ["active": recurringItems[index].active]) }
     }
     @discardableResult func addRule(merchant: String, category: String, account: String, tags: [String]) async -> Bool {
-        let local = TxRule(id: UUID().uuidString, merchantContains: merchant, category: category, accountName: account.isEmpty ? nil : account, tags: tags.isEmpty ? nil : tags)
-        if isDemo { rules.append(local); return true }
+        let id = UUID().uuidString
+        rules.append(TxRule(id: id, merchantContains: merchant, category: category, accountName: account.isEmpty ? nil : account, tags: tags.isEmpty ? nil : tags))
+        if isDemo { return true }
         guard let uid = client.userId else { return false }
-        let payload: [String: Any] = ["user_id": uid, "merchant_contains": merchant, "category": category, "account_name": account.isEmpty ? NSNull() : account, "tags": tags]
-        do { let data = try await client.postJSON("/rest/v1/transaction_rules", payload); if let created = try JSONDecoder().decode([TxRule].self, from: data).first { rules.append(created) } else { rules.append(local) }; return true } catch { return false }
+        await queue("POST", "/rest/v1/transaction_rules", ["id": id, "user_id": uid, "merchant_contains": merchant, "category": category, "account_name": account.isEmpty ? NSNull() : account, "tags": tags], upsert: true)
+        return true
     }
     func deleteRule(_ rule: TxRule) async {
         rules.removeAll { $0.id == rule.id }
-        if isDemo { return }
-        guard let id = rule.id else { return }
-        try? await client.deleteRow("/rest/v1/transaction_rules?id=eq.\(id)")
+        if let id = rule.id { await queue("DELETE", "/rest/v1/transaction_rules?id=eq.\(id)") }
     }
     func reconcile(account: Account, verified: Double) async -> Bool {
         let cents = Int((verified * 100).rounded())
@@ -446,69 +501,56 @@ final class Store: ObservableObject {
     }
     @discardableResult func addAccount(name: String, institution: String, type: String, currency: String, balance: Double, last4: String, origin: String) async -> Bool {
         let cents = Int((balance * 100).rounded())
-        let local = Account(id: UUID().uuidString, name: name, institution: institution, accountType: type, currency: currency, balanceCents: cents, lastFour: last4.isEmpty ? nil : last4, origin: origin)
-        if isDemo { accounts.append(local); return true }
+        let id = UUID().uuidString
+        accounts.append(Account(id: id, name: name, institution: institution, accountType: type, currency: currency, balanceCents: cents, lastFour: last4.isEmpty ? nil : last4, origin: origin))
+        if isDemo { return true }
         guard let uid = client.userId else { return false }
-        let payload: [String: Any] = ["user_id": uid, "name": name, "institution": institution, "account_type": type, "currency": currency, "balance_cents": cents, "last_four": last4.isEmpty ? NSNull() : last4, "origin": origin]
-        do { let saved = try await client.insertAccount(payload: payload); accounts.append(saved); return true } catch { return false }
+        await queue("POST", "/rest/v1/financial_accounts", ["id": id, "user_id": uid, "name": name, "institution": institution, "account_type": type, "currency": currency, "balance_cents": cents, "last_four": last4.isEmpty ? NSNull() : last4, "origin": origin], upsert: true)
+        return true
     }
     @discardableResult func updateAccount(_ account: Account) async -> Bool {
-        if isDemo { if let i = accounts.firstIndex(where: { $0.id == account.id }) { accounts[i] = account }; return true }
-        guard let id = account.id else { return false }
-        do { _ = try await client.patchJSON("/rest/v1/financial_accounts?id=eq.\(id)", ["name": account.name, "institution": account.institution, "account_type": account.accountType, "currency": account.currency, "balance_cents": account.balanceCents, "last_four": account.lastFour ?? NSNull(), "origin": account.origin]); await load(); return true } catch { return false }
+        if let i = accounts.firstIndex(where: { $0.id == account.id }) { accounts[i] = account }
+        if let id = account.id { await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(id)", ["name": account.name, "institution": account.institution, "account_type": account.accountType, "currency": account.currency, "balance_cents": account.balanceCents, "last_four": account.lastFour ?? NSNull(), "origin": account.origin]) }
+        return true
     }
     func deleteAccount(_ account: Account) async {
         accounts.removeAll { $0.id == account.id }
-        if isDemo { return }
-        guard let id = account.id else { return }
-        try? await client.deleteRow("/rest/v1/financial_accounts?id=eq.\(id)")
+        if let id = account.id { await queue("DELETE", "/rest/v1/financial_accounts?id=eq.\(id)") }
     }
     @discardableResult func saveDebt(_ debt: Debt) async -> Bool {
         var saved = debt
-        if isDemo {
-            if let id = debt.id, let i = debts.firstIndex(where: { $0.id == id }) { debts[i] = debt } else { saved.id = UUID().uuidString; debts.append(saved) }
-            return true
-        }
-        guard let uid = client.userId else { return false }
-        var payload: [String: Any] = ["user_id": uid, "name": debt.name, "debt_type": debt.debtType, "currency": debt.currency, "original_balance_cents": debt.originalCents, "current_balance_cents": debt.currentCents, "apr": debt.apr, "minimum_payment_cents": debt.minimumCents, "due_day": debt.dueDay ?? NSNull(), "closing_day": debt.closingDay ?? NSNull()]
-        do {
-            let data: Data
-            if let id = debt.id { payload.removeValue(forKey: "user_id"); data = try await client.patchJSON("/rest/v1/debts?id=eq.\(id)", payload) } else { data = try await client.postJSON("/rest/v1/debts", payload) }
-            if let created = try JSONDecoder().decode([Debt].self, from: data).first { saved = created }
-            if let id = saved.id, let i = debts.firstIndex(where: { $0.id == id }) { debts[i] = saved } else { debts.append(saved) }
-            return true
-        } catch { return false }
+        let existed = debt.id != nil && debts.contains { $0.id == debt.id }
+        if saved.id == nil { saved.id = UUID().uuidString }
+        if let i = debts.firstIndex(where: { $0.id == saved.id }) { debts[i] = saved } else { debts.append(saved) }
+        if isDemo { return true }
+        guard let uid = client.userId, let id = saved.id else { return false }
+        var payload: [String: Any] = ["name": saved.name, "debt_type": saved.debtType, "currency": saved.currency, "original_balance_cents": saved.originalCents, "current_balance_cents": saved.currentCents, "apr": saved.apr, "minimum_payment_cents": saved.minimumCents, "due_day": saved.dueDay ?? NSNull(), "closing_day": saved.closingDay ?? NSNull()]
+        if existed { await queue("PATCH", "/rest/v1/debts?id=eq.\(id)", payload) } else { payload["id"] = id; payload["user_id"] = uid; await queue("POST", "/rest/v1/debts", payload, upsert: true) }
+        return true
     }
     func saveBudgets(month: String, items: [(category: String, cents: Int, rollover: Bool)]) async -> Bool {
-        if isDemo { budgets = items.map { BudgetRow(category: $0.category, plannedCents: $0.cents, rollover: $0.rollover) }; return true }
+        budgets = items.map { BudgetRow(category: $0.category, plannedCents: $0.cents, rollover: $0.rollover) }
+        if isDemo { return true }
         guard let uid = client.userId else { return false }
-        do {
-            for item in items {
-                _ = try await client.postJSON("/rest/v1/budgets", ["user_id": uid, "month": month, "category": item.category, "planned_cents": item.cents, "rollover": item.rollover, "updated_at": ISO8601DateFormatter().string(from: Date())])
-            }
-            budgets = try await client.fetchBudgets(month: month)
-            return true
-        } catch { return false }
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        for item in items {
+            await queue("POST", "/rest/v1/budgets", ["user_id": uid, "month": month, "category": item.category, "planned_cents": item.cents, "rollover": item.rollover, "updated_at": stamp], upsert: true)
+        }
+        return true
     }
     @discardableResult func editTransaction(_ tx: Tx, merchant: String, cents: Int, category: String, account: String, date: String, tags: [String], reviewed: Bool) async -> Bool {
         guard let index = transactions.firstIndex(where: { ($0.id ?? "x") == (tx.id ?? "x") && $0.merchant == tx.merchant && $0.occurredOn == tx.occurredOn }) else { return false }
-        let updated = Tx(id: tx.id, merchant: merchant, category: category, accountName: account, amountCents: cents, currency: tx.currency, occurredOn: date, reviewed: reviewed, tags: tags, splits: tx.splits)
-        transactions[index] = updated
-        if isDemo { return true }
-        guard let id = tx.id else { return true }
-        do { _ = try await client.patchJSON("/rest/v1/transactions?id=eq.\(id)", ["merchant": merchant, "category": category, "account_name": account, "amount_cents": cents, "occurred_on": date, "tags": tags, "reviewed": reviewed]); return true } catch { transactions[index] = tx; return false }
+        transactions[index] = Tx(id: tx.id, merchant: merchant, category: category, accountName: account, amountCents: cents, currency: tx.currency, occurredOn: date, reviewed: reviewed, tags: tags, splits: tx.splits)
+        if let id = tx.id { await queue("PATCH", "/rest/v1/transactions?id=eq.\(id)", ["merchant": merchant, "category": category, "account_name": account, "amount_cents": cents, "occurred_on": date, "tags": tags, "reviewed": reviewed]) }
+        return true
     }
     func deleteGoal(_ goal: Goal) async {
         goals.removeAll { $0.id == goal.id }
-        if isDemo { return }
-        guard let id = goal.id else { return }
-        try? await client.deleteRow("/rest/v1/savings_goals?id=eq.\(id)")
+        if let id = goal.id { await queue("DELETE", "/rest/v1/savings_goals?id=eq.\(id)") }
     }
     func deleteDebt(_ debt: Debt) async {
         debts.removeAll { $0.id == debt.id }
-        if isDemo { return }
-        guard let id = debt.id else { return }
-        try? await client.deleteRow("/rest/v1/debts?id=eq.\(id)")
+        if let id = debt.id { await queue("DELETE", "/rest/v1/debts?id=eq.\(id)") }
     }
     func payDebt(_ debt: Debt, amount: Double) async {
         let cents = Int((amount * 100).rounded())

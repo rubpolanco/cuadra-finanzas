@@ -46,7 +46,7 @@ struct ForecastCard: View {
         let summary = forecastSummary(store: store)
         if summary.events > 0 {
             VStack(alignment: .leading, spacing: 12) {
-                HStack { VStack(alignment: .leading, spacing: 2) { Text("Proyección de 30 días").font(.headline).foregroundStyle(theme.ink); Text("\(summary.events) eventos previstos").font(.caption).foregroundStyle(theme.muted) }; Spacer(); Text(moneyText(summary.projected)).font(.headline).foregroundStyle(theme.ink) }
+                HStack { VStack(alignment: .leading, spacing: 2) { Text("Proyección de 30 días").font(.ui(.headline)).foregroundStyle(theme.ink); Text("\(summary.events) eventos previstos").font(.ui(.caption)).foregroundStyle(theme.muted) }; Spacer(); Text(moneyText(summary.projected)).font(.ui(.headline)).foregroundStyle(theme.ink) }
                 HStack(spacing: 12) {
                     forecastStat(title: "Saldo actual", value: moneyText(summary.balance))
                     forecastStat(title: "Entradas previstas", value: "+" + moneyText(summary.income))
@@ -59,7 +59,7 @@ struct ForecastCard: View {
         }
     }
     private func forecastStat(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) { Text(title).font(.caption).foregroundStyle(theme.muted); Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink) }
+        VStack(alignment: .leading, spacing: 3) { Text(title).font(.ui(.caption)).foregroundStyle(theme.muted); Text(value).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink) }
             .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
@@ -95,13 +95,13 @@ struct AccountsView: View {
     }
     private func accountRow(_ account: Account) -> some View {
         HStack(spacing: 12) {
-            Text(monogram(account.institution)).font(.caption.weight(.bold)).frame(width: 38, height: 38).background(theme.navy).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 10))
+            Text(monogram(account.institution)).font(.ui(.caption, .bold)).frame(width: 38, height: 38).background(theme.navy).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
-                Text(account.institution).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
-                Text("\(account.name)\(account.lastFour.map { " · \($0)" } ?? "") · \(account.currency)").font(.caption).foregroundStyle(theme.muted)
+                Text(account.institution).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                Text("\(account.name)\(account.lastFour.map { " · \($0)" } ?? "") · \(account.currency)").font(.ui(.caption)).foregroundStyle(theme.muted)
             }
             Spacer()
-            Text(moneyText(account.balance, currency: account.currency)).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
+            Text(moneyText(account.balance, currency: account.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
         }
         .contentShape(Rectangle())
         .onTapGesture { editing = account }
@@ -243,7 +243,7 @@ struct BudgetEditSheet: View {
                                 TextField("Plan (RD$)", text: binding(for: category)).keyboardType(.decimalPad)
                                 Toggle("Rollover", isOn: bindingBool(for: category)).labelsHidden()
                             }
-                            Text(rollovers[category] == true ? "El sobrante pasa al mes siguiente" : "Sin rollover").font(.caption).foregroundStyle(.secondary)
+                            Text(rollovers[category] == true ? "El sobrante pasa al mes siguiente" : "Sin rollover").font(.ui(.caption)).foregroundStyle(.secondary)
                         }
                     }
                 }

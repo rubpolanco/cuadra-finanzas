@@ -32,7 +32,7 @@ struct NetWorthCard: View {
     var body: some View {
         if !store.accounts.isEmpty || !store.debts.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                HStack { Text("Patrimonio neto").font(.headline).foregroundStyle(theme.ink); Spacer(); Text(moneyText(store.netWorthDOP)).font(.headline.monospacedDigit()).foregroundStyle(store.netWorthDOP < 0 ? Color(hex: 0xE05260) : theme.ink).privacy(privateMode) }
+                HStack { Text("Patrimonio neto").font(.ui(.headline)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(store.netWorthDOP)).font(.headline.monospacedDigit()).foregroundStyle(store.netWorthDOP < 0 ? Color(hex: 0xE05260) : theme.ink).privacy(privateMode) }
                 row("Cuentas", store.accountsTotalDOP)
                 row("Deudas", -store.debtsTotalDOP)
             }
@@ -40,7 +40,7 @@ struct NetWorthCard: View {
         }
     }
     private func row(_ title: String, _ value: Double) -> some View {
-        HStack { Text(title).font(.subheadline).foregroundStyle(theme.muted); Spacer(); Text((value < 0 ? "−" : "") + moneyText(abs(value))).font(.subheadline.monospacedDigit()).foregroundStyle(theme.ink).privacy(privateMode) }
+        HStack { Text(title).font(.ui(.subheadline)).foregroundStyle(theme.muted); Spacer(); Text((value < 0 ? "−" : "") + moneyText(abs(value))).font(.subheadline.monospacedDigit()).foregroundStyle(theme.ink).privacy(privateMode) }
     }
 }
 
@@ -69,7 +69,7 @@ struct CashFlowCard: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Entradas y salidas, 6 meses").font(.headline).foregroundStyle(theme.ink)
+            Text("Entradas y salidas, 6 meses").font(.ui(.headline)).foregroundStyle(theme.ink)
             if store.transactions.isEmpty {
                 Text("Registra movimientos para ver tu flujo mensual.").foregroundStyle(theme.muted)
             } else {

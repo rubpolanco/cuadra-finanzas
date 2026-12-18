@@ -38,7 +38,7 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     greetingHeader
-                    if store.syncFailed { syncBanner }
+                    if store.syncFailed || store.pendingCount > 0 { syncBanner }
                     if store.signedIn && !store.isDemo && store.accounts.isEmpty { onboardingCard }
                     balanceCard
                     NetWorthCard()
@@ -68,10 +68,10 @@ struct DashboardView: View {
     private var greetingDate: String { Self.greetingFormatter.string(from: Date()) }
     private var greetingHeader: some View {
         HStack(spacing: 12) {
-            Text(store.greetingInitial).font(.system(size: 17, weight: .bold, design: .rounded)).frame(width: 44, height: 44).background(theme.accent).foregroundStyle(.white).clipShape(Circle())
+            Text(store.greetingInitial).font(.sora(size: 17, .bold)).frame(width: 44, height: 44).background(theme.accent).foregroundStyle(.white).clipShape(Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text(greetingDate).font(.caption).foregroundStyle(theme.muted)
-                Text("Hola, \(store.greetingName)").font(.title3.weight(.bold)).foregroundStyle(theme.ink)
+                Text(greetingDate).font(.ui(.caption)).foregroundStyle(theme.muted)
+                Text("Hola, \(store.greetingName)").font(.ui(.title3, .bold)).foregroundStyle(theme.ink)
             }
             Spacer()
             Menu {
@@ -87,22 +87,22 @@ struct DashboardView: View {
                 Button("Ajustes") { showSettings = true }
                 Divider()
                 Button("Cerrar sesión", role: .destructive) { store.signOutAll() }
-            } label: { Image(systemName: "ellipsis.circle").font(.title2).foregroundStyle(theme.accent).frame(width: 44, height: 44) }.accessibilityLabel("Más opciones")
+            } label: { Image(systemName: "ellipsis.circle").font(.ui(.title2)).foregroundStyle(theme.accent).frame(width: 44, height: 44) }.accessibilityLabel("Más opciones")
         }
     }
     private var syncBanner: some View {
         HStack(spacing: 10) {
             Image(systemName: "wifi.slash").foregroundStyle(theme.orange)
-            Text("Sin conexión. Mostrando tus últimos datos guardados.").font(.footnote).foregroundStyle(theme.ink)
+            Text(store.pendingCount > 0 ? "\(store.pendingCount) cambios pendientes de subir. Se sincronizan al volver la conexión." : "Sin conexión. Mostrando tus últimos datos guardados.").font(.ui(.footnote)).foregroundStyle(theme.ink)
             Spacer()
-            Button("Reintentar") { Task { await store.load() } }.font(.footnote.weight(.semibold)).frame(minHeight: 44)
+            Button("Reintentar") { Task { await store.load() } }.font(.ui(.footnote, .semibold)).frame(minHeight: 44)
         }.padding(.horizontal, 14).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
     }
     private var onboardingCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: "wallet.pass.fill").font(.title2).foregroundStyle(theme.accent)
-            Text("Comencemos con tu primera cuenta").font(.headline).foregroundStyle(theme.ink)
-            Text("Agrega una cuenta para ver tus saldos en el panorama general. Tus datos viajan contigo, sincronizados y privados.").font(.subheadline).foregroundStyle(theme.muted)
+            Image(systemName: "wallet.pass.fill").font(.ui(.title2)).foregroundStyle(theme.accent)
+            Text("Comencemos con tu primera cuenta").font(.ui(.headline)).foregroundStyle(theme.ink)
+            Text("Agrega una cuenta para ver tus saldos en el panorama general. Tus datos viajan contigo, sincronizados y privados.").font(.ui(.subheadline)).foregroundStyle(theme.muted)
             HStack(spacing: 10) {
                 Button("Agregar cuenta") { showAddAccount = true }.buttonStyle(.borderedProminent).tint(theme.accent)
                 Button("Registrar movimiento") { addIncome = false; showAdd = true }.buttonStyle(.bordered)
@@ -111,8 +111,8 @@ struct DashboardView: View {
     }
     private var balanceCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack { Text("Disponible hoy").foregroundStyle(Color(hex: 0xB8C8DF)); Spacer(); Text(store.isDemo ? "Demo" : "DOP").font(.caption.weight(.semibold)).foregroundStyle(Color(hex: 0x7DB6F7)) }
-            Text(moneyText(animatedAvailable)).font(.system(size: 42, weight: .bold, design: .rounded)).foregroundStyle(.white).contentTransition(.numericText()).privacy(privateMode, radius: 6)
+            HStack { Text("Disponible hoy").foregroundStyle(Color(hex: 0xB8C8DF)); Spacer(); Text(store.isDemo ? "Demo" : "DOP").font(.ui(.caption, .semibold)).foregroundStyle(Color(hex: 0x7DB6F7)) }
+            Text(moneyText(animatedAvailable)).font(.sora(size: 42, .bold)).foregroundStyle(.white).contentTransition(.numericText()).privacy(privateMode, radius: 6)
             HStack(spacing: 16) {
                 stat(label: "Entró", value: "+" + moneyText(store.transactions.filter { $0.amount > 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }))
                 stat(label: "Salió", value: "−" + moneyText(abs(store.transactions.filter { $0.amount < 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) })))
@@ -128,7 +128,7 @@ struct DashboardView: View {
         .onChange(of: available) { _, newValue in withAnimation(.easeOut(duration: 0.8)) { animatedAvailable = newValue } }
     }
     private func stat(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) { Text(label).font(.caption).foregroundStyle(Color(hex: 0x8FA4C2)); Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(.white) }
+        VStack(alignment: .leading, spacing: 3) { Text(label).font(.ui(.caption)).foregroundStyle(Color(hex: 0x8FA4C2)); Text(value).font(.ui(.subheadline, .semibold)).foregroundStyle(.white) }
     }
     private var flowBars: some View {
         let recent = Array(store.transactions.prefix(7).reversed())
@@ -140,7 +140,7 @@ struct DashboardView: View {
                         .frame(width: 18, height: max(6, 44 * abs(tx.amount) / maxValue))
                 }
             }.frame(height: 48, alignment: .bottom)
-            Text("Últimos 7 movimientos").font(.caption2).foregroundStyle(Color(hex: 0x8399B6))
+            Text("Últimos 7 movimientos").font(.ui(.caption2)).foregroundStyle(Color(hex: 0x8399B6))
         }
     }
     private var quickActions: some View {
@@ -159,24 +159,24 @@ struct DashboardView: View {
                     .background(filled ? theme.accent : theme.raised)
                     .foregroundStyle(filled ? .white : theme.accent)
                     .clipShape(RoundedRectangle(cornerRadius: 14))
-                Text(title).font(.caption.weight(.medium)).foregroundStyle(theme.ink)
+                Text(title).font(.ui(.caption, .medium)).foregroundStyle(theme.ink)
             }.frame(maxWidth: .infinity)
         }.buttonStyle(.plain)
     }
     private var accountsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack { Text("Cuentas").font(.headline).foregroundStyle(theme.ink); Spacer(); Button("Ver todas") { showAccounts = true }.font(.subheadline).foregroundStyle(theme.accent) }
+            HStack { Text("Cuentas").font(.ui(.headline)).foregroundStyle(theme.ink); Spacer(); Button("Ver todas") { showAccounts = true }.font(.ui(.subheadline)).foregroundStyle(theme.accent) }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(store.accounts) { account in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 8) {
-                                Text(monogram(account.institution)).font(.caption.weight(.bold)).frame(width: 34, height: 34).background(theme.navy).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 9))
-                                Text(account.institution).font(.subheadline.weight(.medium)).foregroundStyle(theme.ink).lineLimit(1)
-                                Spacer(); Text(account.currency).font(.caption2).foregroundStyle(theme.muted)
+                                Text(monogram(account.institution)).font(.ui(.caption, .bold)).frame(width: 34, height: 34).background(theme.navy).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 9))
+                                Text(account.institution).font(.ui(.subheadline, .medium)).foregroundStyle(theme.ink).lineLimit(1)
+                                Spacer(); Text(account.currency).font(.ui(.caption2)).foregroundStyle(theme.muted)
                             }
-                            Text(moneyText(account.balance, currency: account.currency)).font(.headline).foregroundStyle(theme.ink).privacy(privateMode, radius: 4)
-                            Text(account.name + (account.lastFour.map { " · \($0)" } ?? "")).font(.caption).foregroundStyle(theme.muted)
+                            Text(moneyText(account.balance, currency: account.currency)).font(.ui(.headline)).foregroundStyle(theme.ink).privacy(privateMode, radius: 4)
+                            Text(account.name + (account.lastFour.map { " · \($0)" } ?? "")).font(.ui(.caption)).foregroundStyle(theme.muted)
                         }
                         .padding(16).frame(width: 210).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).contextMenu { Button("Conciliar cuenta") { reconciling = account } }
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
@@ -187,7 +187,7 @@ struct DashboardView: View {
     }
     private var recentSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Movimientos recientes").font(.headline).foregroundStyle(theme.ink)
+            Text("Movimientos recientes").font(.ui(.headline)).foregroundStyle(theme.ink)
             VStack(spacing: 0) {
                 ForEach(store.transactions.prefix(4)) { tx in TransactionRow(tx: tx) }
             }.background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
@@ -201,19 +201,19 @@ struct TransactionRow: View {
     @AppStorage("cuadra.private") private var privateMode = false
     var body: some View {
         HStack(spacing: 12) {
-            Text(tx.merchant.isEmpty ? "?" : monogram(tx.merchant)).font(.caption.weight(.bold)).frame(width: 38, height: 38).background(theme.raised).foregroundStyle(theme.accent).clipShape(RoundedRectangle(cornerRadius: 10))
+            Text(tx.merchant.isEmpty ? "?" : monogram(tx.merchant)).font(.ui(.caption, .bold)).frame(width: 38, height: 38).background(theme.raised).foregroundStyle(theme.accent).clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(tx.merchant).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink).lineLimit(1)
+                    Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
                     if !tx.reviewed { Circle().fill(theme.orange).frame(width: 7, height: 7) }
                 }
-                HStack(spacing: 5) { Circle().fill(categoryColor(tx.category)).frame(width: 7, height: 7); Text("\(tx.category) · \(tx.accountName) · \(tx.occurredOn)").font(.caption).foregroundStyle(theme.muted).lineLimit(1) }
+                HStack(spacing: 5) { Circle().fill(categoryColor(tx.category)).frame(width: 7, height: 7); Text("\(tx.category) · \(tx.accountName) · \(tx.occurredOn)").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(1) }
                 if let tags = tx.tags, !tags.isEmpty {
-                    HStack(spacing: 5) { ForEach(tags, id: \.self) { tag in Text(tag).font(.caption2.weight(.medium)).padding(.horizontal, 7).padding(.vertical, 2).background(theme.raised).foregroundStyle(theme.accent).clipShape(Capsule()) } }
+                    HStack(spacing: 5) { ForEach(tags, id: \.self) { tag in Text(tag).font(.ui(.caption2, .medium)).padding(.horizontal, 7).padding(.vertical, 2).background(theme.raised).foregroundStyle(theme.accent).clipShape(Capsule()) } }
                 }
             }
             Spacer(minLength: 8)
-            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.subheadline.weight(.semibold)).foregroundStyle(tx.amount >= 0 ? Color(hex: 0x2F9E6E) : theme.ink).privacy(privateMode, radius: 5)
+            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(tx.amount >= 0 ? Color(hex: 0x2F9E6E) : theme.ink).privacy(privateMode, radius: 5)
         }.padding(.vertical, 10).padding(.horizontal, 14)
     }
 }
@@ -313,7 +313,7 @@ struct AddTransactionSheet: View {
                         Button { Task { await voice.toggle() } } label: { Image(systemName: voice.listening ? "mic.fill" : "mic").foregroundStyle(voice.listening ? Color.red : Color.accentColor).frame(width: 44, height: 44) }
                             .buttonStyle(.plain).accessibilityLabel(voice.listening ? "Detener dictado" : "Dictar movimiento")
                     }
-                    if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.caption).foregroundStyle(.secondary) }
+                    if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.ui(.caption)).foregroundStyle(.secondary) }
                 }
                 Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented)
                 Section("Movimiento") {
@@ -333,7 +333,7 @@ struct AddTransactionSheet: View {
                         TextField("Monto primera parte", text: $splitAmount1Text).keyboardType(.decimalPad)
                         Picker("Segunda categoría", selection: $splitCategory2) { ForEach(categories, id: \.self) { Text($0).tag($0) } }
                         TextField("Monto segunda parte", text: $splitAmount2Text).keyboardType(.decimalPad)
-                        Text("El total dividido debe coincidir con el movimiento").font(.caption).foregroundStyle(.secondary)
+                        Text("El total dividido debe coincidir con el movimiento").font(.ui(.caption)).foregroundStyle(.secondary)
                     }
                 }
                 if let errorText { Text(errorText).foregroundStyle(.red) }
@@ -407,9 +407,9 @@ struct BudgetsView: View {
                             let planned = Double(store.budgets.first { $0.category == category }?.plannedCents ?? 0) / 100
                             let used = spent(category)
                             VStack(alignment: .leading, spacing: 8) {
-                                HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(category).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(planned - used)).font(.subheadline.weight(.semibold)).foregroundStyle(planned - used < 0 ? Color(hex: 0xE05260) : theme.ink) }
+                                HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(category).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(planned - used)).font(.ui(.subheadline, .semibold)).foregroundStyle(planned - used < 0 ? Color(hex: 0xE05260) : theme.ink) }
                                 ProgressView(value: planned > 0 ? min(used / planned, 1) : 0).tint(categoryColor(category))
-                                HStack { Text("Gastado " + moneyText(used)).font(.caption).foregroundStyle(theme.muted); Spacer(); Text("Plan " + moneyText(planned)).font(.caption).foregroundStyle(theme.muted) }
+                                HStack { Text("Gastado " + moneyText(used)).font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text("Plan " + moneyText(planned)).font(.ui(.caption)).foregroundStyle(theme.muted) }
                             }.padding(14)
                         }
                     }.background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
@@ -423,7 +423,7 @@ struct BudgetsView: View {
         }
     }
     private func summaryCard(title: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) { Text(title).font(.caption).foregroundStyle(theme.muted); Text(moneyText(value)).font(.title3.weight(.bold)).foregroundStyle(theme.ink) }
+        VStack(alignment: .leading, spacing: 4) { Text(title).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink) }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
     }
 }
@@ -440,18 +440,18 @@ struct GoalsView: View {
                     let totalCurrent = store.goals.reduce(0.0) { $0 + store.converted(Double($1.currentCents) / 100, from: $1.currency) }
                     let totalTarget = store.goals.reduce(0.0) { $0 + store.converted(Double($1.targetCents) / 100, from: $1.currency) }
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Metas de ahorro").font(.caption).foregroundStyle(theme.muted)
-                        Text(moneyText(totalCurrent)).font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(theme.ink)
-                        Text("\(moneyText(totalTarget)) · \(totalTarget > 0 ? Int(totalCurrent / totalTarget * 100) : 0)%").font(.subheadline).foregroundStyle(theme.muted)
+                        Text("Metas de ahorro").font(.ui(.caption)).foregroundStyle(theme.muted)
+                        Text(moneyText(totalCurrent)).font(.sora(size: 34, .bold)).foregroundStyle(theme.ink)
+                        Text("\(moneyText(totalTarget)) · \(totalTarget > 0 ? Int(totalCurrent / totalTarget * 100) : 0)%").font(.ui(.subheadline)).foregroundStyle(theme.muted)
                     }
                     ForEach(store.goals) { goal in
                         VStack(alignment: .leading, spacing: 10) {
                             if let photoUrl = goal.photoUrl, let photoData = Data(base64Encoded: photoUrl.components(separatedBy: ",").last ?? ""), let uiImage = UIImage(data: photoData) { Image(uiImage: uiImage).resizable().scaledToFill().frame(height: 120).clipped().clipShape(RoundedRectangle(cornerRadius: 12)) }
-                            HStack { Text(goal.name).font(.headline).foregroundStyle(theme.ink); Spacer(); Text("\(Int(goal.progress * 100))%").font(.caption.weight(.bold)).padding(.horizontal, 9).padding(.vertical, 4).background(theme.raised).foregroundStyle(theme.accent).clipShape(Capsule()) }
+                            HStack { Text(goal.name).font(.ui(.headline)).foregroundStyle(theme.ink); Spacer(); Text("\(Int(goal.progress * 100))%").font(.ui(.caption, .bold)).padding(.horizontal, 9).padding(.vertical, 4).background(theme.raised).foregroundStyle(theme.accent).clipShape(Capsule()) }
                             ProgressView(value: goal.progress).tint(theme.accent)
-                            Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
-                            if let deadline = goal.deadline, !deadline.isEmpty { Text("Fecha límite: \(deadline)").font(.caption).foregroundStyle(theme.muted) }
-                            Button("Aportar") { contributing = goal }.font(.subheadline.weight(.semibold)).foregroundStyle(theme.accent)
+                            Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                            if let deadline = goal.deadline, !deadline.isEmpty { Text("Fecha límite: \(deadline)").font(.ui(.caption)).foregroundStyle(theme.muted) }
+                            Button("Aportar") { contributing = goal }.font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent)
                         }.padding(18).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line)).contextMenu { Button("Eliminar meta", role: .destructive) { Task { await store.deleteGoal(goal) } } }
                     }
                     if store.goals.isEmpty { ContentUnavailableView("Sin metas todavía", systemImage: "target", description: Text("Tus metas aparecerán aquí.")) }
@@ -479,16 +479,16 @@ struct DebtsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Saldo pendiente").font(.caption).foregroundStyle(Color(hex: 0xAABBD2))
-                        Text(moneyText(store.debtsTotalDOP)).font(.system(size: 36, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                        Text("\(store.debts.count) deudas · \(moneyText(store.debts.reduce(0) { $0 + store.converted($1.minimum, from: $1.currency) })) / mes").font(.subheadline).foregroundStyle(Color(hex: 0xAABBD2))
+                        Text("Saldo pendiente").font(.ui(.caption)).foregroundStyle(Color(hex: 0xAABBD2))
+                        Text(moneyText(store.debtsTotalDOP)).font(.sora(size: 36, .bold)).foregroundStyle(.white)
+                        Text("\(store.debts.count) deudas · \(moneyText(store.debts.reduce(0) { $0 + store.converted($1.minimum, from: $1.currency) })) / mes").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xAABBD2))
                     }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(theme.navy).clipShape(RoundedRectangle(cornerRadius: 18))
                     ForEach(store.debts) { debt in
                         VStack(alignment: .leading, spacing: 10) {
-                            HStack { Text(debt.debtType == "credit_card" ? "Tarjeta de crédito" : "Préstamo").font(.caption).foregroundStyle(theme.muted); Spacer(); Text(debt.name).font(.caption.weight(.semibold)).foregroundStyle(theme.accent) }
-                            Text(moneyText(debt.balance, currency: debt.currency)).font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(theme.ink)
+                            HStack { Text(debt.debtType == "credit_card" ? "Tarjeta de crédito" : "Préstamo").font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text(debt.name).font(.ui(.caption, .semibold)).foregroundStyle(theme.accent) }
+                            Text(moneyText(debt.balance, currency: debt.currency)).font(.sora(size: 28, .bold)).foregroundStyle(theme.ink)
                             ProgressView(value: debt.paidRatio).tint(theme.accent)
-                            HStack { Text("\(Int(debt.paidRatio * 100))% pagado").font(.caption).foregroundStyle(theme.muted); Spacer(); Text("APR \(String(format: "%.2f", debt.apr))%").font(.caption).foregroundStyle(theme.muted) }
+                            HStack { Text("\(Int(debt.paidRatio * 100))% pagado").font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text("APR \(String(format: "%.2f", debt.apr))%").font(.ui(.caption)).foregroundStyle(theme.muted) }
                             HStack(spacing: 16) {
                                 detail(label: "Pago mínimo", value: moneyText(debt.minimum, currency: debt.currency))
                                 if let due = debt.dueDay { detail(label: "Vence el día", value: "\(due)") }
@@ -511,7 +511,7 @@ struct DebtsView: View {
         }
     }
     private func detail(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) { Text(label).font(.caption2).foregroundStyle(theme.muted); Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink) }
+        VStack(alignment: .leading, spacing: 2) { Text(label).font(.ui(.caption2)).foregroundStyle(theme.muted); Text(value).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink) }
     }
 }
 
@@ -524,7 +524,7 @@ struct PayDebtSheet: View {
         NavigationStack {
             Form {
                 Section("Pago de deuda") {
-                    Text(debt.name).font(.headline)
+                    Text(debt.name).font(.ui(.headline))
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
                 }
             }
@@ -571,7 +571,7 @@ struct ReportsView: View {
         let slices = categoryTotals
         let total = slices.reduce(0) { $0 + $1.value }
         return VStack(alignment: .leading, spacing: 14) {
-            Text("Gasto por categoría").font(.headline).foregroundStyle(theme.ink)
+            Text("Gasto por categoría").font(.ui(.headline)).foregroundStyle(theme.ink)
             if slices.isEmpty {
                 Text("Agrega un gasto para ver su distribución.").foregroundStyle(theme.muted)
             } else {
@@ -581,15 +581,15 @@ struct ReportsView: View {
                 }
                 .frame(height: 210)
                 .chartForegroundStyleScale(domain: slices.map(\.name), range: slices.map { categoryColor($0.name) })
-                .overlay { VStack { Text(moneyText(total)).font(.headline).foregroundStyle(theme.ink); Text("este período").font(.caption).foregroundStyle(theme.muted) } }
+                .overlay { VStack { Text(moneyText(total)).font(.ui(.headline)).foregroundStyle(theme.ink); Text("este período").font(.ui(.caption)).foregroundStyle(theme.muted) } }
                 VStack(spacing: 0) {
                     ForEach(slices, id: \.name) { slice in
                         HStack(spacing: 10) {
                             RoundedRectangle(cornerRadius: 3).fill(categoryColor(slice.name)).frame(width: 10, height: 10)
-                            Text(slice.name).font(.subheadline).foregroundStyle(theme.ink)
+                            Text(slice.name).font(.ui(.subheadline)).foregroundStyle(theme.ink)
                             Spacer()
-                            Text("\(total > 0 ? Int(slice.value / total * 100) : 0)%").font(.caption).foregroundStyle(theme.muted)
-                            Text(moneyText(slice.value)).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
+                            Text("\(total > 0 ? Int(slice.value / total * 100) : 0)%").font(.ui(.caption)).foregroundStyle(theme.muted)
+                            Text(moneyText(slice.value)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
                         }.padding(.vertical, 8)
                     }
                 }
@@ -611,13 +611,13 @@ struct ReportsView: View {
         let maxValue = max(daily.values.max() ?? 0, 1)
         let monthName = now.formatted(.dateTime.month(.wide).year())
         return VStack(alignment: .leading, spacing: 12) {
-            Text("Mapa de gasto · \(monthName)").font(.headline).foregroundStyle(theme.ink)
+            Text("Mapa de gasto · \(monthName)").font(.ui(.headline)).foregroundStyle(theme.ink)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 7), spacing: 5) {
                 ForEach(0..<firstWeekday, id: \.self) { _ in Color.clear.aspectRatio(1, contentMode: .fit) }
                 ForEach(1...dayCount, id: \.self) { day in
                     let value = daily[day] ?? 0
                     let ratio = value / maxValue
-                    Text("\(day)").font(.caption2.weight(.medium))
+                    Text("\(day)").font(.ui(.caption2, .medium))
                         .frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
                         .background(theme.accent.opacity(value > 0 ? 0.12 + 0.78 * ratio : 0))
                         .foregroundStyle(ratio > 0.55 ? .white : theme.ink)
@@ -632,7 +632,7 @@ struct ReportsView: View {
         for tx in store.transactions where tx.amount < 0 { totals[tx.merchant, default: 0] += store.converted(abs(tx.amount), from: tx.currency) }
         let top = totals.sorted { $0.value > $1.value }.prefix(5)
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Top comercios").font(.headline).foregroundStyle(theme.ink)
+            Text("Top comercios").font(.ui(.headline)).foregroundStyle(theme.ink)
             ForEach(Array(top.enumerated()), id: \.offset) { _, entry in
                 HStack { Text(entry.key).foregroundStyle(theme.ink); Spacer(); Text(moneyText(entry.value)).fontWeight(.semibold).foregroundStyle(theme.ink) }
             }
@@ -650,7 +650,7 @@ struct GoalContributeSheet: View {
         NavigationStack {
             Form {
                 Section("Aporte") {
-                    Text(goal.name).font(.headline)
+                    Text(goal.name).font(.ui(.headline))
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
                 }
             }

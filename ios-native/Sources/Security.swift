@@ -30,9 +30,9 @@ struct LockView: View {
             theme.navy.ignoresSafeArea()
             VStack(spacing: 18) {
                 Image("BrandMark").resizable().aspectRatio(contentMode: .fit).frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: 18))
-                Text("Cuadra está bloqueada").font(.title3.weight(.semibold)).foregroundStyle(.white)
+                Text("Cuadra está bloqueada").font(.ui(.title3, .semibold)).foregroundStyle(.white)
                 Button(action: onUnlock) {
-                    Label("Desbloquear", systemImage: "faceid").font(.headline).padding(.horizontal, 22).frame(minHeight: 48).background(theme.accent).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+                    Label("Desbloquear", systemImage: "faceid").font(.ui(.headline)).padding(.horizontal, 22).frame(minHeight: 48).background(theme.accent).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 12))
                 }
             }
         }
