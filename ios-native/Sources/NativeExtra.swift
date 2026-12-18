@@ -138,7 +138,7 @@ struct RecurringView: View {
     private var monthlyCost: Double { store.recurringItems.filter { $0.active && $0.type != "income" }.reduce(0) { $0 + store.converted($1.amount * monthlyFactor($1), from: $1.currency) } }
     private func monthlyFactor(_ item: RecurringItem) -> Double { item.frequency == "weekly" ? 52.0 / 12.0 : item.frequency == "yearly" ? 1.0 / 12.0 : 1 }
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Picker("Filtro", selection: $filter) { Text("Todos").tag("all"); Text("Gastos").tag("expense"); Text("Ingresos").tag("income") }.pickerStyle(.segmented)

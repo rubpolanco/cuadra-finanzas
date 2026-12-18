@@ -283,7 +283,7 @@ struct BudgetsView: View {
     }
     private var income: Double { store.transactions.filter { $0.amount > 0 && $0.occurredOn.hasPrefix(monthKey) }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) } }
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     let plannedTotal = store.budgets.reduce(0.0) { $0 + Double($1.plannedCents) / 100 }
@@ -332,7 +332,7 @@ struct GoalsView: View {
     @State private var contributing: Goal?
     @State private var showAddGoal = false
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     let totalCurrent = store.goals.reduce(0.0) { $0 + store.converted(Double($1.currentCents) / 100, from: $1.currency) }
@@ -380,7 +380,7 @@ struct DebtsView: View {
     @State private var editingDebt: Debt?
     @State private var simulating: Debt?
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -498,7 +498,7 @@ struct ReportsView: View {
         return totals.map { (name: $0.key, value: $0.value) }.sorted { $0.value > $1.value }
     }
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if store.transactions.isEmpty {
