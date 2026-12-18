@@ -31,10 +31,18 @@ struct MoneyCharacterizationTests {
         #expect(abs(doubleSum - 1.0) < 1e-9)
     }
 
-    @Test func moneyTextRoundsToWholeUnitsAndDropsCents() {
-        // KNOWN DEFECT: cents are never shown, 1234.56 displays as 1235.
-        let digits = moneyText(1234.56, currency: "DOP").filter(\.isNumber)
-        #expect(digits == "1235")
+    @Test func moneyTextShowsTheCurrencysOwnDecimals() {
+        #expect(moneyText(1234.56, currency: "DOP").filter(\.isNumber) == "123456")
+        #expect(moneyText(0, currency: "DOP").filter(\.isNumber) == "000")
+        #expect(moneyText(0.05, currency: "USD").filter(\.isNumber) == "005")
+        // Currencies without minor units stay whole.
+        #expect(moneyText(1234.56, currency: "JPY").filter(\.isNumber) == "1235")
+    }
+
+    @Test func moneyTextKeepsTheSignOfNegativeAmounts() {
+        let text = moneyText(-42.5, currency: "DOP")
+        #expect(text.filter(\.isNumber) == "4250")
+        #expect(text.contains("-") || text.contains("\u{2212}") || text.contains("("))
     }
 
     @Test func convertedUsesRateTableAndFallsBackToOne() {

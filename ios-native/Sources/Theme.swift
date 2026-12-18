@@ -59,7 +59,6 @@ func moneyText(_ value: Double, currency: String = Money.base) -> String {
         formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = currency
-        formatter.maximumFractionDigits = 0
         formatter.locale = Locale(identifier: "es_DO")
         moneyFormatters[currency] = formatter
     }
