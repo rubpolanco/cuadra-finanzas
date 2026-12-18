@@ -1,0 +1,125 @@
+import Foundation
+
+struct AuthResponse: Decodable {
+    let accessToken: String
+    let refreshToken: String?
+    let user: AuthUser
+    enum CodingKeys: String, CodingKey { case accessToken = "access_token", refreshToken = "refresh_token", user }
+    struct AuthUser: Decodable { let id: String; let email: String? }
+}
+
+struct Tx: Identifiable, Codable, Hashable {
+    var id: String?
+    var merchant: String
+    var category: String
+    var accountName: String
+    var amountCents: Int
+    var currency: String
+    var occurredOn: String
+    var reviewed: Bool
+    var tags: [String]?
+    enum CodingKeys: String, CodingKey { case id, merchant, category, accountName = "account_name", amountCents = "amount_cents", currency, occurredOn = "occurred_on", reviewed, tags }
+    var amount: Double { Double(amountCents) / 100 }
+}
+
+struct Account: Identifiable, Codable, Hashable {
+    var id: String?
+    var name: String
+    var institution: String
+    var accountType: String
+    var currency: String
+    var balanceCents: Int
+    var lastFour: String?
+    var origin: String
+    enum CodingKeys: String, CodingKey { case id, name, institution, accountType = "account_type", currency, balanceCents = "balance_cents", lastFour = "last_four", origin }
+    var balance: Double { Double(balanceCents) / 100 }
+}
+
+struct Debt: Identifiable, Codable, Hashable {
+    var id: String?
+    var name: String
+    var debtType: String
+    var currency: String
+    var originalCents: Int
+    var currentCents: Int
+    var apr: Double
+    var minimumCents: Int
+    var dueDay: Int?
+    var closingDay: Int?
+    enum CodingKeys: String, CodingKey { case id, name, debtType = "debt_type", currency, originalCents = "original_balance_cents", currentCents = "current_balance_cents", apr, minimumCents = "minimum_payment_cents", dueDay = "due_day", closingDay = "closing_day" }
+    var balance: Double { Double(currentCents) / 100 }
+    var minimum: Double { Double(minimumCents) / 100 }
+    var paidRatio: Double { originalCents > 0 ? min(1, max(0, 1 - Double(currentCents) / Double(originalCents))) : 0 }
+}
+
+struct Goal: Identifiable, Codable, Hashable {
+    var id: String?
+    var name: String
+    var targetCents: Int
+    var currentCents: Int
+    var currency: String
+    var deadline: String?
+    enum CodingKeys: String, CodingKey { case id, name, targetCents = "target_cents", currentCents = "current_cents", currency, deadline }
+    var progress: Double { targetCents > 0 ? min(1, Double(currentCents) / Double(targetCents)) : 0 }
+}
+
+struct BudgetRow: Codable, Hashable {
+    var category: String
+    var plannedCents: Int
+    enum CodingKeys: String, CodingKey { case category, plannedCents = "planned_cents" }
+}
+
+struct NewTransaction: Encodable {
+    var userId: String
+    var merchant: String
+    var category: String
+    var accountName: String
+    var amountCents: Int
+    var currency: String
+    var occurredOn: String
+    var reviewed: Bool
+    var tags: [String]
+    enum CodingKeys: String, CodingKey { case userId = "user_id", merchant, category, accountName = "account_name", amountCents = "amount_cents", currency, occurredOn = "occurred_on", reviewed, tags }
+}
+
+struct ErrorBody: Decodable { let message: String?; let errorDescription: String? }
+
+func demoTransactions() -> [Tx] {
+    let day: (Int) -> String = { offset in
+        let date = Calendar.current.date(byAdding: .day, value: offset, to: Date()) ?? Date()
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+        return f.string(from: date)
+    }
+    return [
+        Tx(id: "demo-1", merchant: "Supermercado Nacional", category: "Alimentación", accountName: "Visa · 7742", amountCents: -284000, currency: "DOP", occurredOn: day(0), reviewed: false, tags: ["casa"]),
+        Tx(id: "demo-2", merchant: "Altice", category: "Servicios", accountName: "Popular · 4821", amountCents: -219500, currency: "DOP", occurredOn: day(0), reviewed: true, tags: nil),
+        Tx(id: "demo-3", merchant: "Transferencia recibida", category: "Ingresos", accountName: "BHD · 1056", amountCents: 1850000, currency: "DOP", occurredOn: day(-1), reviewed: false, tags: nil),
+        Tx(id: "demo-4", merchant: "Uber", category: "Transporte", accountName: "Visa · 7742", amountCents: -48500, currency: "DOP", occurredOn: day(-1), reviewed: true, tags: nil),
+        Tx(id: "demo-5", merchant: "Farmacia Carol", category: "Salud", accountName: "Popular · 4821", amountCents: -126000, currency: "DOP", occurredOn: day(-3), reviewed: false, tags: ["salud"]),
+        Tx(id: "demo-6", merchant: "La Sirena", category: "Hogar", accountName: "Visa · 7742", amountCents: -374000, currency: "DOP", occurredOn: day(-4), reviewed: true, tags: nil),
+    ]
+}
+
+func demoAccounts() -> [Account] {
+    [
+        Account(id: "demo-a1", name: "Nómina", institution: "Banco Popular", accountType: "checking", currency: "DOP", balanceCents: 8364000, lastFour: "4821", origin: "local_bank"),
+        Account(id: "demo-a2", name: "Ahorros", institution: "BHD", accountType: "savings", currency: "DOP", balanceCents: 16420000, lastFour: "1056", origin: "local_bank"),
+        Account(id: "demo-a3", name: "Ahorros USD", institution: "Banco Popular", accountType: "savings", currency: "USD", balanceCents: 285000, lastFour: "9014", origin: "local_bank"),
+        Account(id: "demo-a4", name: "Pagos internacionales", institution: "PayPal", accountType: "wallet", currency: "USD", balanceCents: 62000, lastFour: nil, origin: "paypal"),
+    ]
+}
+
+func demoDebts() -> [Debt] {
+    [
+        Debt(id: "demo-d1", name: "Visa Platinum", debtType: "credit_card", currency: "DOP", originalCents: 7500000, currentCents: 1845000, apr: 48, minimumCents: 420000, dueDay: 19, closingDay: 24),
+        Debt(id: "demo-d2", name: "Préstamo vehículo", debtType: "personal_loan", currency: "DOP", originalCents: 62000000, currentCents: 42860000, apr: 12.8, minimumCents: 1874000, dueDay: 24, closingDay: nil),
+    ]
+}
+
+func demoGoals() -> [Goal] {
+    [
+        Goal(id: "demo-g1", name: "Fondo de emergencia", targetCents: 30000000, currentCents: 18400000, currency: "DOP", deadline: nil),
+        Goal(id: "demo-g2", name: "Viaje a España", targetCents: 18000000, currentCents: 9200000, currency: "DOP", deadline: nil),
+        Goal(id: "demo-g3", name: "Inicial para vehículo", targetCents: 60000000, currentCents: 24500000, currency: "DOP", deadline: nil),
+    ]
+}

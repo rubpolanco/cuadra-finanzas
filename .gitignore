@@ -12,3 +12,5 @@ node_modules/
 .impeccable/
 build/
 *.ipa
+ios-native/Cuadra.xcodeproj/
+ios-native/build/

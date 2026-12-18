@@ -1,0 +1,168 @@
+import SwiftUI
+
+@main
+struct CuadraApp: App {
+    @StateObject private var store = Store()
+    @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
+    @Environment(\.colorScheme) private var systemScheme
+    var body: some Scene {
+        WindowGroup {
+            let theme = AppTheme(rawValue: themeRaw) ?? .system
+            RootView()
+                .environmentObject(store)
+                .preferredColorScheme(theme.colorScheme)
+                .environment(\.cuadraTheme, CuadraTheme.resolve(theme, system: systemScheme))
+                .task { await store.load() }
+        }
+    }
+}
+
+struct RootView: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        if store.isDemo || store.signedIn {
+            MainTabsView()
+        } else {
+            LoginView()
+        }
+    }
+}
+
+struct MainTabsView: View {
+    var body: some View {
+        TabView {
+            DashboardView().tabItem { Label("Inicio", systemImage: "house.fill") }
+            TransactionsView().tabItem { Label("Movimientos", systemImage: "list.bullet") }
+            BudgetsView().tabItem { Label("Presupuesto", systemImage: "chart.pie.fill") }
+            GoalsView().tabItem { Label("Metas", systemImage: "target") }
+            DebtsView().tabItem { Label("Deudas", systemImage: "creditcard.fill") }
+            ReportsView().tabItem { Label("Reportes", systemImage: "chart.bar.fill") }
+        }
+    }
+}
+
+struct LoginView: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.cuadraTheme) var theme
+    @State private var email = ""
+    @State private var password = ""
+    @State private var signUpMode = false
+    @State private var showPassword = false
+    @State private var errorText: String?
+    @State private var busy = false
+    var body: some View {
+        ZStack {
+            theme.paper.ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    brandPanel
+                    formPanel
+                }
+            }
+        }
+    }
+    private var brandPanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12).fill(theme.navy)
+                    Text("C").font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(Color(hex: 0x3B8FF0))
+                }.frame(width: 48, height: 48)
+                Text("cuadra").font(.system(size: 24, weight: .bold, design: .rounded)).foregroundStyle(.white)
+            }
+            Text("Tu dinero,\nen orden.").font(.system(size: 38, weight: .bold, design: .rounded)).foregroundStyle(.white)
+            Text("Saldos, presupuesto, deudas y metas en una sola vista — pensados para la República Dominicana.").foregroundStyle(Color(hex: 0xAEBFD6)).lineSpacing(4)
+            VStack(alignment: .leading, spacing: 10) {
+                trustRow(icon: "lock.shield.fill", text: "Cada cuenta ve únicamente sus propios registros")
+                trustRow(icon: "banknote.fill", text: "Sin credenciales bancarias: Cuadra no mueve dinero")
+                trustRow(icon: "icloud.fill", text: "Respaldo privado en la nube")
+            }
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.navy)
+    }
+    private func trustRow(icon: String, text: String) -> some View {
+        HStack(spacing: 12) { Image(systemName: icon).foregroundStyle(Color(hex: 0x7DB6F7)); Text(text).font(.subheadline).foregroundStyle(Color(hex: 0xE6EEFB)) }
+    }
+    private var formPanel: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(signUpMode ? "Crea tu espacio privado" : "Bienvenido de nuevo")
+                .font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(theme.ink)
+            Picker("Modo", selection: $signUpMode) {
+                Text("Iniciar sesión").tag(false)
+                Text("Crear cuenta").tag(true)
+            }.pickerStyle(.segmented)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Correo electrónico").font(.caption.weight(.semibold)).foregroundStyle(theme.muted)
+                TextField("tu@correo.com", text: $email).textFieldStyle(.roundedBorder).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Contraseña").font(.caption.weight(.semibold)).foregroundStyle(theme.muted)
+                HStack {
+                    Group { if showPassword { TextField("Mínimo 12 caracteres", text: $password) } else { SecureField("Mínimo 12 caracteres", text: $password) } }
+                    Button { showPassword.toggle() } label: { Image(systemName: showPassword ? "eye.slash" : "eye") }
+                }
+                .padding(.horizontal, 10).background(theme.surface).overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.line))
+                if signUpMode { Text("Mínimo 12 caracteres.").font(.caption).foregroundStyle(theme.muted) }
+            }
+            if let errorText {
+                Text(errorText).font(.footnote).foregroundStyle(Color(hex: 0xB83A3A)).frame(maxWidth: .infinity, alignment: .leading).padding(12).background(Color(hex: 0xFFF0F0)).clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+            Button {
+                Task { await submit() }
+            } label: {
+                Group { if busy { ProgressView().tint(.white) } else { Text(signUpMode ? "Crear cuenta" : "Iniciar sesión").fontWeight(.semibold) } }
+                    .frame(maxWidth: .infinity).padding(.vertical, 14).background(theme.accent).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+            }.disabled(busy || email.isEmpty || password.count < 12)
+            Button("Explorar la demostración") {
+                store.enterDemo()
+                Task { await store.load() }
+            }.frame(maxWidth: .infinity).foregroundStyle(theme.accent)
+            Text("Los valores de demostración son ilustrativos y nunca se mezclan con tu cuenta.").font(.caption).foregroundStyle(theme.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            Spacer(minLength: 24)
+        }
+        .padding(24)
+        .background(theme.surface)
+    }
+    private func submit() async {
+        busy = true; errorText = nil; defer { busy = false }
+        do {
+            try await store.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password, signUp: signUpMode)
+        } catch {
+            errorText = error.localizedDescription
+        }
+    }
+}
+
+struct SettingsView: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.cuadraTheme) var theme
+    @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Tema") {
+                    Picker("Tema", selection: $themeRaw) {
+                        ForEach(AppTheme.allCases, id: \.self) { option in Text(option.label).tag(option.rawValue) }
+                    }.pickerStyle(.segmented)
+                }
+                Section("Cuenta") {
+                    if store.isDemo {
+                        Text("Modo demostración").foregroundStyle(theme.muted)
+                    } else {
+                        LabeledContent("Usuario", value: store.client.userId ?? "—")
+                    }
+                }
+            }
+            .navigationTitle("Ajustes")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
+                ToolbarItem(placement: .bottomBar) {
+                    Button(role: .destructive) { store.signOutAll() } label: { Text("Cerrar sesión") }
+                }
+            }
+        }
+    }
+}
