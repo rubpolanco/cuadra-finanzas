@@ -29,7 +29,7 @@ struct Upcoming: Identifiable {
     let id: String; let date: Date; let title: String; let detail: String; let amount: Double; let currency: String; let debt: Debt?
 }
 
-func upcomingEvents(_ store: Store, days: Int) -> [Upcoming] {
+@MainActor func upcomingEvents(_ store: Store, days: Int) -> [Upcoming] {
     let calendar = Calendar.current
     let today = calendar.startOfDay(for: Date())
     guard let limit = calendar.date(byAdding: .day, value: days, to: today) else { return [] }
