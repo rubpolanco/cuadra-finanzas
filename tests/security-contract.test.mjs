@@ -487,6 +487,21 @@ test('native parity: transfers, recurring, shared spaces, csv import, splits, ph
   assert.match(app, /RecurringView\(\)\.tabItem/);
 });
 
+test('native theme resolves in RootView with es_DO locale and first-run onboarding', async () => {
+  const [app, views, data] = await Promise.all([
+    readFile(new URL('ios-native/Sources/App.swift', root), 'utf8'),
+    readFile(new URL('ios-native/Sources/Views.swift', root), 'utf8'),
+    readFile(new URL('ios-native/Sources/Data.swift', root), 'utf8'),
+  ]);
+  assert.match(app, /struct RootView[\s\S]+@Environment\(\\\.colorScheme\)/);
+  assert.match(app, /Locale\(identifier: "es_DO"\)/);
+  assert.match(app, /preferredColorScheme\(resolved\.isDark/);
+  assert.match(data, /func addAccount/);
+  assert.match(data, /var greetingName/);
+  assert.match(views, /struct AddAccountSheet/);
+  assert.match(views, /Comencemos con tu primera cuenta/);
+});
+
 test('transfers and recurring items are private and functional', async () => {
   const [sql, cloud, features] = await Promise.all([
     readFile(new URL('supabase/migrations/202612170002_transfers_recurring.sql', root), 'utf8'),

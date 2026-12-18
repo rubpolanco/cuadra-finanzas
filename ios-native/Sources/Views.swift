@@ -21,6 +21,7 @@ struct DashboardView: View {
     @State private var showAdd = false
     @State private var addIncome = false
     @State private var showSettings = false
+    @State private var showAddAccount = false
     @State private var showTransfer = false
     @State private var showShared = false
     @State private var showCommand = false
@@ -35,10 +36,11 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     greetingHeader
+                    if store.signedIn && !store.isDemo && store.accounts.isEmpty { onboardingCard }
                     balanceCard
                     quickActions
-                    accountsSection
-                    recentSection
+                    if !store.accounts.isEmpty { accountsSection }
+                    if !store.transactions.isEmpty { recentSection }
                 }.padding(16)
             }
             .background(theme.paper.ignoresSafeArea())
@@ -49,6 +51,7 @@ struct DashboardView: View {
             .refreshable { await store.load() }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: addIncome) }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .sheet(isPresented: $showAddAccount) { AddAccountSheet() }
             .sheet(isPresented: $showTransfer) { TransferSheet() }
             .sheet(isPresented: $showShared) { SharedView() }
             .sheet(isPresented: $showCommand) { CommandPaletteSheet(selection: $selection, onNewTransaction: { addIncome = false; showAdd = true }, onOpenSettings: { showSettings = true }) }
@@ -57,10 +60,10 @@ struct DashboardView: View {
     }
     private var greetingHeader: some View {
         HStack(spacing: 12) {
-            Text(store.isDemo ? "R" : "C").font(.system(size: 17, weight: .bold, design: .rounded)).frame(width: 44, height: 44).background(theme.accent).foregroundStyle(.white).clipShape(Circle())
+            Text(store.greetingInitial).font(.system(size: 17, weight: .bold, design: .rounded)).frame(width: 44, height: 44).background(theme.accent).foregroundStyle(.white).clipShape(Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.caption).foregroundStyle(theme.muted)
-                Text(store.isDemo ? "Hola, Ruben" : "Hola").font(.title3.weight(.bold)).foregroundStyle(theme.ink)
+                Text("Hola, \(store.greetingName)").font(.title3.weight(.bold)).foregroundStyle(theme.ink)
             }
             Spacer()
             Menu {
@@ -76,6 +79,17 @@ struct DashboardView: View {
                 Button("Cerrar sesión", role: .destructive) { store.signOutAll() }
             } label: { Image(systemName: "ellipsis.circle").font(.title2).foregroundStyle(theme.accent) }
         }
+    }
+    private var onboardingCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Image(systemName: "wallet.pass.fill").font(.title2).foregroundStyle(theme.accent)
+            Text("Comencemos con tu primera cuenta").font(.headline).foregroundStyle(theme.ink)
+            Text("Agrega una cuenta para ver tus saldos en el panorama general. Tus datos viajan contigo, sincronizados y privados.").font(.subheadline).foregroundStyle(theme.muted)
+            HStack(spacing: 10) {
+                Button("Agregar cuenta") { showAddAccount = true }.buttonStyle(.borderedProminent).tint(theme.accent)
+                Button("Registrar movimiento") { addIncome = false; showAdd = true }.buttonStyle(.bordered)
+            }
+        }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
     }
     private var balanceCard: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -115,7 +129,7 @@ struct DashboardView: View {
             quickButton(icon: "plus", title: "Gasto", filled: true) { addIncome = false; showAdd = true }
             quickButton(icon: "arrow.up.right", title: "Ingreso", filled: false) { addIncome = true; showAdd = true }
             quickButton(icon: "arrow.left.right", title: "Transferir", filled: false) { showTransfer = true }
-            quickButton(icon: "building.columns.fill", title: "Cuenta", filled: false) { addIncome = false; showAdd = true }
+            quickButton(icon: "building.columns.fill", title: "Cuenta", filled: false) { showAddAccount = true }
         }
     }
     private func quickButton(icon: String, title: String, filled: Bool, action: @escaping () -> Void) -> some View {
@@ -658,6 +672,47 @@ struct AddGoalSheet: View {
                             if await store.addGoal(name: name.trimmingCharacters(in: .whitespaces), target: target, current: current, photo: photoDataUrl) { dismiss() } else { errorText = "No pudimos guardar la meta." }
                         }
                     }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+    }
+}
+
+struct AddAccountSheet: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var institution = ""
+    @State private var type = "checking"
+    @State private var currency = "DOP"
+    @State private var balanceText = ""
+    @State private var last4 = ""
+    @State private var origin = "manual"
+    @State private var errorText: String?
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Cuenta nueva") {
+                    TextField("Nombre de la cuenta", text: $name)
+                    TextField("Institución u origen", text: $institution)
+                    Picker("Tipo", selection: $type) { Text("Corriente").tag("checking"); Text("Ahorros").tag("savings"); Text("Efectivo").tag("cash"); Text("Tarjeta de crédito").tag("credit"); Text("Billetera digital").tag("wallet"); Text("Inversión").tag("investment") }
+                    Picker("Moneda", selection: $currency) { Text("DOP · RD$").tag("DOP"); Text("USD").tag("USD"); Text("EUR").tag("EUR"); Text("GBP").tag("GBP"); Text("CAD").tag("CAD") }
+                    TextField("Saldo actual", text: $balanceText).keyboardType(.decimalPad)
+                    TextField("Últimos 4 dígitos (opcional)", text: $last4).keyboardType(.numberPad)
+                    Picker("Origen", selection: $origin) { Text("Manual").tag("manual"); Text("Banco RD").tag("local_bank"); Text("Banco internacional").tag("international_bank"); Text("PayPal").tag("paypal"); Text("Wise").tag("wise"); Text("Revolut").tag("revolut") }
+                }
+                if let errorText { Text(errorText).foregroundStyle(.red) }
+            }
+            .navigationTitle("Nueva cuenta")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Guardar cuenta") {
+                        Task {
+                            let balance = Double(balanceText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                            if await store.addAccount(name: name.trimmingCharacters(in: .whitespaces), institution: institution.trimmingCharacters(in: .whitespaces), type: type, currency: currency, balance: balance, last4: last4.trimmingCharacters(in: .whitespaces), origin: origin) { dismiss() } else { errorText = "No pudimos guardar la cuenta." }
+                        }
+                    }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || institution.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
         }

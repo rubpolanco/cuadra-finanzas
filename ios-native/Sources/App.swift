@@ -3,28 +3,32 @@ import SwiftUI
 @main
 struct CuadraApp: App {
     @StateObject private var store = Store()
-    @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
-    @Environment(\.colorScheme) private var systemScheme
     var body: some Scene {
         WindowGroup {
-            let theme = AppTheme(rawValue: themeRaw) ?? .system
             RootView()
                 .environmentObject(store)
-                .preferredColorScheme(theme.colorScheme)
-                .environment(\.cuadraTheme, CuadraTheme.resolve(theme, system: systemScheme))
-                .task { await store.load() }
         }
     }
 }
 
 struct RootView: View {
     @EnvironmentObject var store: Store
+    @Environment(\.colorScheme) private var systemScheme
+    @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
     var body: some View {
-        if store.isDemo || store.signedIn {
-            MainTabsView()
-        } else {
-            LoginView()
+        let themeChoice = AppTheme(rawValue: themeRaw) ?? .system
+        let resolved = CuadraTheme.resolve(themeChoice, system: systemScheme)
+        Group {
+            if store.isDemo || store.signedIn {
+                MainTabsView()
+            } else {
+                LoginView()
+            }
         }
+        .environment(\.cuadraTheme, resolved)
+        .environment(\.locale, Locale(identifier: "es_DO"))
+        .preferredColorScheme(resolved.isDark ? .dark : .light)
+        .task { await store.load() }
     }
 }
 
@@ -101,7 +105,7 @@ struct LoginView: View {
             }.pickerStyle(.segmented)
             VStack(alignment: .leading, spacing: 6) {
                 Text("Correo electrónico").font(.caption.weight(.semibold)).foregroundStyle(theme.muted)
-                TextField("tu@correo.com", text: $email).textFieldStyle(.roundedBorder).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                TextField("tu@correo.com", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().padding(.horizontal, 12).frame(height: 48).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.line))
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Contraseña").font(.caption.weight(.semibold)).foregroundStyle(theme.muted)

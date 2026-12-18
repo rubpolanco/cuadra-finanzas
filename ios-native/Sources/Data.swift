@@ -41,14 +41,18 @@ final class SupabaseClient {
     @Published var userId: String? {
         didSet { if let userId { Keychain.set(userId, for: "userId") } else { Keychain.remove("userId") } }
     }
+    @Published var userEmail: String? {
+        didSet { if let userEmail { Keychain.set(userEmail, for: "userEmail") } else { Keychain.remove("userEmail") } }
+    }
     init() {
         accessToken = Keychain.get("accessToken")
         refreshToken = Keychain.get("refreshToken")
         userId = Keychain.get("userId")
+        userEmail = Keychain.get("userEmail")
     }
     var isSignedIn: Bool { accessToken != nil && userId != nil }
     func signOut() {
-        accessToken = nil; refreshToken = nil; userId = nil
+        accessToken = nil; refreshToken = nil; userId = nil; userEmail = nil
     }
     func refreshSession() async throws {
         guard let token = refreshToken else { throw ClientError.message("Sesión expirada") }
@@ -93,6 +97,7 @@ final class SupabaseClient {
         accessToken = token
         refreshToken = decoded.refreshToken
         userId = decoded.user.id
+        if let email = decoded.user.email { userEmail = email }
     }
     func fetchTransactions() async throws -> [Tx] {
         let data = try await request("/rest/v1/transactions?select=*&order=occurred_on.desc&limit=200")
@@ -204,6 +209,11 @@ final class SupabaseClient {
         _ = try await postJSON("/rest/v1/shared_expenses", ["household_id": householdId, "user_id": uid, "merchant": merchant, "category": category, "amount_cents": Int((amount * 100).rounded()), "occurred_on": date])
     }
 
+    func insertAccount(payload: [String: Any]) async throws -> Account {
+        let data = try await postJSON("/rest/v1/financial_accounts", payload)
+        guard let created = try JSONDecoder().decode([Account].self, from: data).first else { throw ClientError.message("No se pudo guardar la cuenta") }
+        return created
+    }
     func recordDebtPayment(debtId: String, amountCents: Int, date: String) async throws {
         let payload: [String: Any] = ["p_debt": debtId, "p_account": NSNull(), "p_amount_cents": amountCents, "p_paid_on": date, "p_note": NSNull()]
         let body = try JSONSerialization.data(withJSONObject: payload)
@@ -235,6 +245,12 @@ final class Store: ObservableObject {
     var accountsTotalDOP: Double { accounts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
     var debtsTotalDOP: Double { debts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
     var netWorthDOP: Double { accountsTotalDOP - debtsTotalDOP }
+    var greetingName: String {
+        if isDemo { return "Ruben" }
+        if let email = client.userEmail, let name = email.split(separator: "@").first, !name.isEmpty { return String(name.prefix(1)).uppercased() + String(name.dropFirst()) }
+        return "Cuadra"
+    }
+    var greetingInitial: String { String(greetingName.prefix(1)).uppercased() }
     func load() async {
         loading = true; defer { loading = false }
         if isDemo {
@@ -394,6 +410,14 @@ final class Store: ObservableObject {
     @discardableResult func addSharedExpense(merchant: String, amount: Double, category: String, date: String) async -> Bool {
         guard let householdId = activeHouseholdId, !isDemo else { return false }
         do { try await client.addSharedExpense(householdId: householdId, merchant: merchant, amount: amount, category: category, date: date); sharedExpenses = try await client.fetchSharedExpenses(householdId: householdId); return true } catch { return false }
+    }
+    @discardableResult func addAccount(name: String, institution: String, type: String, currency: String, balance: Double, last4: String, origin: String) async -> Bool {
+        let cents = Int((balance * 100).rounded())
+        let local = Account(id: UUID().uuidString, name: name, institution: institution, accountType: type, currency: currency, balanceCents: cents, lastFour: last4.isEmpty ? nil : last4, origin: origin)
+        if isDemo { accounts.append(local); return true }
+        guard let uid = client.userId else { return false }
+        let payload: [String: Any] = ["user_id": uid, "name": name, "institution": institution, "account_type": type, "currency": currency, "balance_cents": cents, "last_four": last4.isEmpty ? NSNull() : last4, "origin": origin]
+        do { let saved = try await client.insertAccount(payload: payload); accounts.append(saved); return true } catch { return false }
     }
     func payDebt(_ debt: Debt, amount: Double) async {
         let cents = Int((amount * 100).rounded())
