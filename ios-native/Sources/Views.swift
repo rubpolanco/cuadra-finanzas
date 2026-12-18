@@ -540,9 +540,9 @@ struct ReportsView: View {
         }
     }
     private var heroCard: some View {
-        let period = Aggregates.totals(periodTx) { store.converted($0, from: $1) }
-        let spent = period.spent, income = period.income
-        let rate = Aggregates.savingsRate(period)
+        let current = Aggregates.totals(periodTx) { store.converted($0, from: $1) }
+        let spent = current.spent, income = current.income
+        let rate = Aggregates.savingsRate(current)
         var delta: (text: String, good: Bool)?
         if period == .month, let previous = Calendar.current.date(byAdding: .month, value: -1, to: Date()) {
             let key = Fmt.month.string(from: previous)
