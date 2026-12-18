@@ -348,12 +348,14 @@ final class Store: ObservableObject {
         client.signOut(); signedIn = false; isDemo = false
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil; transfers = []; recurringItems = []; rules = []; households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
     }
-    @discardableResult func addTransaction(merchant: String, signedAmount: Double, category: String, account: String, currency: String, date: String, tags: [String]) async -> Bool {
+    @discardableResult func addTransaction(merchant: String, signedAmount: Double, category: String, account: String, currency: String, date: String, tags: [String], splits: [Split] = []) async -> Bool {
         let cents = Int((signedAmount * 100).rounded())
-        let local = Tx(id: nil, merchant: merchant, category: category, accountName: account, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: tags)
+        var effectiveCategory = category; var effectiveAccount = account; var effectiveTags = tags
+        if let rule = rules.first(where: { merchant.lowercased().contains($0.merchantContains.lowercased()) }) { effectiveCategory = rule.category; if let ruleTags = rule.tags, !ruleTags.isEmpty { effectiveTags = ruleTags }; if let ruleAccount = rule.accountName, !ruleAccount.isEmpty { effectiveAccount = ruleAccount } }
+        let local = Tx(id: nil, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits)
         if isDemo { transactions.insert(local, at: 0); return true }
         guard let uid = client.userId else { return false }
-        let payload = NewTransaction(userId: uid, merchant: merchant, category: category, accountName: account, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: tags)
+        let payload = NewTransaction(userId: uid, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits)
         do { let saved = try await client.insertTransaction(payload); transactions.insert(saved, at: 0); return true } catch { return false }
     }
     func addToGoal(_ goal: Goal, amount: Double) async {
@@ -378,10 +380,10 @@ final class Store: ObservableObject {
         guard let id = tx.id else { transactions.insert(removed, at: index); return }
         do { try await client.deleteTransaction(id: id) } catch { transactions.insert(removed, at: index) }
     }
-    @discardableResult func addGoal(name: String, target: Double, current: Double) async -> Bool {
-        if isDemo { goals.append(Goal(id: UUID().uuidString, name: name, targetCents: Int(target * 100), currentCents: Int(current * 100), currency: "DOP", deadline: nil)); return true }
+    @discardableResult func addGoal(name: String, target: Double, current: Double, photo: String? = nil) async -> Bool {
+        if isDemo { goals.append(Goal(id: UUID().uuidString, name: name, targetCents: Int(target * 100), currentCents: Int(current * 100), currency: "DOP", deadline: nil, photoUrl: photo)); return true }
         guard let uid = client.userId else { return false }
-        let payload: [String: Any] = ["user_id": uid, "name": name, "target_cents": Int(target * 100), "current_cents": Int(current * 100), "currency": "DOP"]
+        let payload: [String: Any] = ["user_id": uid, "name": name, "target_cents": Int(target * 100), "current_cents": Int(current * 100), "currency": "DOP", "photo_url": photo ?? NSNull()]
         do { let saved = try await client.insertGoal(payload: payload); goals.append(saved); return true } catch { return false }
     }
     func payDebt(_ debt: Debt, amount: Double) async {
