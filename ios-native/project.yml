@@ -13,6 +13,8 @@ targets:
     platform: iOS
     sources:
       - Sources
+    dependencies:
+      - target: CuadraWidget
     scheme:
       testTargets:
         - CuadraTests
@@ -35,6 +37,10 @@ targets:
         NSSpeechRecognitionUsageDescription: Cuadra convierte tu voz en texto para registrar movimientos.
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
+        CFBundleURLTypes:
+          - CFBundleURLName: com.techconnectdr.cuadra
+            CFBundleURLSchemes:
+              - cuadra
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
     settings:
@@ -44,6 +50,28 @@ targets:
         GENERATE_INFOPLIST_FILE: 'YES'
         MARKETING_VERSION: '1.0'
         CURRENT_PROJECT_VERSION: '1'
+  CuadraWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Cuadra
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations:
+          - es
+          - en
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.techconnectdr.cuadra.widget
+        TARGETED_DEVICE_FAMILY: '1'
+        MARKETING_VERSION: '1.0'
+        CURRENT_PROJECT_VERSION: '1'
+        SKIP_INSTALL: 'YES'
   CuadraTests:
     type: bundle.unit-test
     platform: iOS

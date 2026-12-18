@@ -601,6 +601,13 @@ struct QuickAddTests {
         #expect(QuickActions.isIncome("something.else") == nil)
     }
 
+    @Test func widgetLinksMapToIncomeOrExpense() throws {
+        #expect(QuickActions.isIncome(url: try #require(URL(string: "cuadra://add/expense"))) == false)
+        #expect(QuickActions.isIncome(url: try #require(URL(string: "cuadra://add/income"))) == true)
+        #expect(QuickActions.isIncome(url: try #require(URL(string: "cuadra://add/other"))) == nil)
+        #expect(QuickActions.isIncome(url: try #require(URL(string: "https://add/expense"))) == nil)
+    }
+
     @Test func frequentCategoriesRankByCountThenName() {
         let items = [tx(-1, "Salidas"), tx(-1, "Salidas"), tx(-1, "Agua"), tx(-1, "Gas"), tx(-1, "Gas"), tx(-1, "Zeta"), tx(500, "Salario"), tx(500, "Salario"), tx(500, "Bono")]
         #expect(Catalog.frequent(items, income: false, limit: 3) == ["Gas", "Salidas", "Agua"])

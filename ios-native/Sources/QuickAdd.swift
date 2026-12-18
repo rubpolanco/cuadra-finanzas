@@ -19,6 +19,11 @@ enum QuickActions {
     static func isIncome(_ type: String) -> Bool? {
         switch type { case expenseType: false; case incomeType: true; default: nil }
     }
+    /// cuadra://add/expense and cuadra://add/income, opened from the widget.
+    static func isIncome(url: URL) -> Bool? {
+        guard url.scheme == "cuadra", url.host == "add" else { return nil }
+        switch url.path { case "/expense": return false; case "/income": return true; default: return nil }
+    }
     @MainActor static func install() {
         UIApplication.shared.shortcutItems = [
             UIApplicationShortcutItem(type: expenseType, localizedTitle: tr("Nuevo gasto"), localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: "minus.circle.fill"), userInfo: nil),

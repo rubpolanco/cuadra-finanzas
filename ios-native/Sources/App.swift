@@ -43,6 +43,7 @@ struct RootView: View {
                 LoginView()
             }
         }
+        .onOpenURL { url in if let income = QuickActions.isIncome(url: url) { QuickAddRouter.shared.request(income: income) } }
         .environment(\.cuadraTheme, resolved)
         .environment(\.locale, (AppLanguage(rawValue: langRaw) ?? .english).locale)
         .preferredColorScheme(resolved.isDark ? .dark : .light)
