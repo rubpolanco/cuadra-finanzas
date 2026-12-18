@@ -136,7 +136,6 @@ struct ProfileView: View {
                 Section {
                     Button(LocalizedStringKey(store.isDemo ? "Salir de la demostración" : "Cerrar sesión"), role: .destructive) { confirmSignOut = true }.listRowBackground(RowGlass())
                 }
-                Section { TechConnectFooter().listRowBackground(Color.clear) }
             }
             .scrollContentBackground(.hidden).background(AuroraBackground())
             .navigationTitle("Perfil").navigationBarTitleDisplayMode(.inline)
@@ -158,17 +157,9 @@ struct ProfileView: View {
                 Text(store.displayName).font(.sora(size: 24)).foregroundStyle(.white)
                 Text(store.profileSubtitle).font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xA9BBD6))
             }
-            HStack(spacing: 8) {
-                chip(store.isDemo ? "Demostración" : "Cuenta en la nube", icon: store.isDemo ? "play.circle" : "icloud.fill")
-                chip("\(base) · \(Money.symbol)", icon: "banknote")
-            }
         }
         .padding(.vertical, 24).frame(maxWidth: .infinity)
         .background(theme.navy).clipShape(RoundedRectangle(cornerRadius: 22))
-    }
-    private func chip(_ text: String, icon: String) -> some View {
-        HStack(spacing: 5) { Image(systemName: icon).font(.system(size: 11, weight: .semibold)); Text(LocalizedStringKey(text)).font(.ui(.caption, .semibold)) }
-            .foregroundStyle(Color(hex: 0x7DB6F7)).padding(.horizontal, 10).padding(.vertical, 6).background(Color.white.opacity(0.08)).clipShape(Capsule())
     }
 }
 

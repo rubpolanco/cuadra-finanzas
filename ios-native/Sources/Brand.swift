@@ -55,13 +55,14 @@ struct CuadraMark: View {
 
 struct BrandLockup: View {
     var onDark = false
+    var showTagline = true
     @Environment(\.cuadraTheme) private var theme
     var body: some View {
         HStack(spacing: 10) {
             CuadraMark(size: 34, tile: onDark)
             VStack(alignment: .leading, spacing: 0) {
                 Text("cuadra").font(.sora(size: 22)).foregroundStyle(onDark ? .white : theme.ink)
-                Text("by Tech Connect").font(.ui(.caption2)).foregroundStyle(onDark ? Color(hex: 0xA9BBD6) : theme.muted)
+                if showTagline { Text("by Tech Connect").font(.ui(.caption2)).foregroundStyle(onDark ? Color(hex: 0xA9BBD6) : theme.muted) }
             }
         }
         .accessibilityElement(children: .combine)

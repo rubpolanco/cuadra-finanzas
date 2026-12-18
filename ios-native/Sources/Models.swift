@@ -147,6 +147,14 @@ struct Transfer: Identifiable, Codable, Hashable {
     enum CodingKeys: String, CodingKey { case id, fromId = "from_account_id", toId = "to_account_id", sourceCents = "source_amount_cents", destCents = "destination_amount_cents", sourceCurrency = "source_currency", destCurrency = "destination_currency", date = "transferred_on", note }
 }
 
+struct DebtPayment: Identifiable, Codable, Hashable {
+    var id: String
+    var debtId: String
+    var amountCents: Int
+    var paidOn: String
+    enum CodingKeys: String, CodingKey { case id, debtId = "debt_id", amountCents = "amount_cents", paidOn = "paid_on" }
+}
+
 struct RecurringItem: Identifiable, Codable, Hashable {
     var id: String?
     var name: String

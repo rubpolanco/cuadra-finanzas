@@ -469,3 +469,13 @@
 "años" = "years";
 "%lld a %lld m" = "%lld yr %lld mo";
 "Corte %@ · mejor día de compra %@ · %lld días para pagar" = "Closes %@ · best day to buy %@ · %lld days to pay";
+"Pagos recientes" = "Recent payments";
+"Transferencias recientes" = "Recent transfers";
+"Configura Cuadra en tres pasos" = "Set up Cuadra in three steps";
+"Agrega tu primera cuenta" = "Add your first account";
+"Banco, tarjeta o efectivo" = "Bank, card or cash";
+"Registra un movimiento" = "Log a transaction";
+"Un gasto o ingreso de hoy" = "An expense or income from today";
+"Cuánto quieres gastar por categoría" = "How much you want to spend per category";
+"Ver reportes" = "View reports";
+"Sin gastos este mes." = "No spending this month.";

@@ -96,6 +96,20 @@ struct AccountsView: View {
                         ForEach(store.accounts.filter { digitalOrigins.contains($0.origin) }) { account in accountRow(account).listRowBackground(RowGlass()) }
                     }
                 }
+                if !store.transfers.isEmpty {
+                    Section("Transferencias recientes") {
+                        ForEach(store.transfers.prefix(6)) { transfer in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text((store.accounts.first { $0.id == transfer.fromId }?.name ?? "") + " → " + (store.accounts.first { $0.id == transfer.toId }?.name ?? "")).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                                    Text(transfer.date).font(.ui(.caption)).foregroundStyle(theme.muted)
+                                }
+                                Spacer()
+                                Text(moneyText(Double(transfer.sourceCents) / 100, currency: transfer.sourceCurrency)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
+                            }.listRowBackground(RowGlass())
+                        }
+                    }
+                }
                 if store.accounts.isEmpty { EmptyState(icon: "building.columns", title: "Sin cuentas todavía", message: "Agrega tus cuentas bancarias, tarjetas y efectivo para ver tu saldo total.", action: "Agregar cuenta") { showAdd = true }.listRowBackground(Color.clear).listRowSeparator(.hidden) }
             }
             .scrollContentBackground(.hidden).background(AuroraBackground())

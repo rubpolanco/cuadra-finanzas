@@ -189,6 +189,10 @@ final class SupabaseClient {
         try await request(path, method: "PATCH", body: try JSONSerialization.data(withJSONObject: payload), preferReturn: true)
     }
     func deleteRow(_ path: String) async throws { _ = try await request(path, method: "DELETE") }
+    func fetchDebtPayments() async throws -> [DebtPayment] {
+        let data = try await request("/rest/v1/debt_payments?select=id,debt_id,amount_cents,paid_on&order=paid_on.desc&limit=60")
+        return try JSONDecoder().decode([DebtPayment].self, from: data)
+    }
     func fetchTransfers() async throws -> [Transfer] {
         let data = try await request("/rest/v1/account_transfers?select=*&order=transferred_on.desc&limit=50")
         return try JSONDecoder().decode([Transfer].self, from: data)
@@ -267,6 +271,7 @@ final class Store: ObservableObject {
     @Published var goals: [Goal] = []
     @Published var budgets: [BudgetRow] = []
     @Published var transfers: [Transfer] = []
+    @Published var debtPayments: [DebtPayment] = []
     @Published var recurringItems: [RecurringItem] = []
     @Published var rules: [TxRule] = []
     @Published var households: [Household] = []
@@ -288,7 +293,7 @@ final class Store: ObservableObject {
         if UserDefaults.standard.bool(forKey: "cuadra.demo") { isDemo = true }
         if let uid = client.userId, let snap = Persistence.load(uid: uid) {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
-            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules
+            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []
         }
         if let uid = client.userId { outbox = Persistence.loadOutbox(uid: uid); pendingCount = outbox.count }
         monitor = Self.watchNetwork { [weak self] in Task { @MainActor in await self?.flushOutbox() } }
@@ -371,7 +376,7 @@ final class Store: ObservableObject {
     }
     private func persist() {
         guard !isDemo, let uid = client.userId else { return }
-        Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules), uid: uid)
+        Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments), uid: uid)
     }
     let client = SupabaseClient()
     static var rates: [String: Double] = {
@@ -416,10 +421,12 @@ final class Store: ObservableObject {
         goals = keep(try? await gls, goals)
         budgets = keep(try? await bdg, budgets)
         async let trf = client.fetchTransfers()
+        async let pay = client.fetchDebtPayments()
         async let rec = client.fetchRecurring()
         async let rls = client.fetchRules()
         async let hsh = client.fetchHouseholds()
         transfers = keep(try? await trf, transfers)
+        debtPayments = keep(try? await pay, debtPayments)
         recurringItems = keep(try? await rec, recurringItems)
         rules = keep(try? await rls, rules)
         households = keep(try? await hsh, households)
@@ -627,9 +634,11 @@ final class Store: ObservableObject {
         guard cents > 0, let index = debts.firstIndex(where: { $0.id == debt.id }) else { return }
         let newBalance = max(0, debts[index].currentCents - cents)
         debts[index].currentCents = newBalance
+        let paymentId = UUID().uuidString
+        if let id = debt.id { debtPayments.insert(DebtPayment(id: paymentId, debtId: id, amountCents: cents, paidOn: todayString()), at: 0) }
         if isDemo { return }
         guard let uid = client.userId, let id = debt.id else { return }
-        await queue("POST", "/rest/v1/debt_payments", ["id": UUID().uuidString, "user_id": uid, "debt_id": id, "amount_cents": cents, "paid_on": todayString()], upsert: true)
+        await queue("POST", "/rest/v1/debt_payments", ["id": paymentId, "user_id": uid, "debt_id": id, "amount_cents": cents, "paid_on": todayString()], upsert: true)
         await queue("PATCH", "/rest/v1/debts?id=eq.\(id)", ["current_balance_cents": newBalance])
     }
 }

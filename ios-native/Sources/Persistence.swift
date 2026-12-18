@@ -10,6 +10,7 @@ struct Snapshot: Codable {
     var transfers: [Transfer]
     var recurring: [RecurringItem]
     var rules: [TxRule]
+    var payments: [DebtPayment]?
 }
 
 /// A write that has been applied locally and still has to reach Supabase.

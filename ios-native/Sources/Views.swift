@@ -8,6 +8,30 @@ func categoryColor(_ name: String) -> Color {
     return Color(hex: palette[name] ?? 0x94A3B8)
 }
 
+func categoryIcon(_ name: String) -> String {
+    switch name {
+    case "Vivienda": return "house.fill"
+    case "Alimentación": return "fork.knife"
+    case "Transporte": return "car.fill"
+    case "Hogar", "Hogar y servicios", "Servicios": return "bolt.fill"
+    case "Salud": return "cross.case.fill"
+    case "Vida y ocio", "Entretenimiento": return "sparkles"
+    case "Educación": return "book.fill"
+    case "Ingresos", "Salario", "Nómina": return "banknote.fill"
+    case "Transferencia": return "arrow.left.arrow.right"
+    default: return "tag.fill"
+    }
+}
+
+struct CategoryTile: View {
+    let category: String
+    var size: CGFloat = 40
+    var body: some View {
+        Image(systemName: categoryIcon(category)).font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(categoryColor(category))
+            .frame(width: size, height: size).background(categoryColor(category).opacity(0.16)).clipShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+    }
+}
+
 func monogram(_ text: String) -> String {
     let words = text.split(separator: " ")
     if words.count > 1 { return String([words[0].first ?? "?", words[1].first ?? "?"]).uppercased() }
@@ -20,7 +44,7 @@ struct TransactionRow: View {
     @AppStorage("cuadra.private") private var privateMode = false
     var body: some View {
         HStack(spacing: 12) {
-            Text(tx.merchant.isEmpty ? "?" : monogram(tx.merchant)).font(.ui(.caption, .bold)).frame(width: 38, height: 38).background(theme.raised).foregroundStyle(theme.accent).clipShape(RoundedRectangle(cornerRadius: 10))
+            CategoryTile(category: tx.category)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
@@ -265,8 +289,13 @@ struct BudgetsView: View {
                             let planned = Double(store.budgets.first { $0.category == category }?.plannedCents ?? 0) / 100
                             let used = spent(category)
                             VStack(alignment: .leading, spacing: 8) {
-                                HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(tr(category)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(planned - used)).font(.ui(.subheadline, .semibold)).foregroundStyle(planned - used < 0 ? Color(hex: 0xE05260) : theme.ink) }
-                                ProgressView(value: planned > 0 ? min(used / planned, 1) : 0).tint(categoryColor(category))
+                                HStack { CategoryTile(category: category, size: 30); Text(tr(category)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(planned - used)).font(.ui(.subheadline, .semibold)).foregroundStyle(planned - used < 0 ? Color(hex: 0xE05260) : theme.ink) }
+                                GeometryReader { geo in
+                                    ZStack(alignment: .leading) {
+                                        Capsule().fill(categoryColor(category).opacity(0.16))
+                                        Capsule().fill(planned > 0 && used > planned ? Color(hex: 0xD64545) : categoryColor(category)).frame(width: geo.size.width * (planned > 0 ? min(used / planned, 1) : 0))
+                                    }
+                                }.frame(height: 8)
                                 HStack { Text(trf("Gastado %@", moneyText(used))).font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text(trf("Plan %@", moneyText(planned))).font(.ui(.caption)).foregroundStyle(theme.muted) }
                             }.padding(14)
                         }
@@ -356,6 +385,21 @@ struct DebtsView: View {
                             if let info = closingInfo(debt) { Text(info).font(.ui(.caption)).foregroundStyle(theme.muted) }
                             HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.buttonStyle(.borderedProminent).tint(theme.accent); Button("Simular") { simulating = debt }.buttonStyle(.bordered); Button("Editar") { editingDebt = debt }.buttonStyle(.bordered) }
                         }.padding(18).glassCard(16).contextMenu { Button("Eliminar deuda", role: .destructive) { Task { await store.deleteDebt(debt) } } }
+                    }
+                    if !store.debtPayments.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Pagos recientes").font(.ui(.headline)).foregroundStyle(theme.ink)
+                            ForEach(store.debtPayments.prefix(8)) { payment in
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(store.debts.first { $0.id == payment.debtId }?.name ?? tr("Deuda")).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                                        Text(payment.paidOn).font(.ui(.caption)).foregroundStyle(theme.muted)
+                                    }
+                                    Spacer()
+                                    Text(moneyText(Double(payment.amountCents) / 100, currency: store.debts.first { $0.id == payment.debtId }?.currency ?? Money.base)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
+                                }
+                            }
+                        }.padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
                     }
                     if store.debts.isEmpty { EmptyState(icon: "creditcard", title: "Sin deudas", message: "Registra una deuda para ver su plan de pago y cuánto te falta.", action: "Agregar deuda") { showAddDebt = true } }
                 }.padding(16)

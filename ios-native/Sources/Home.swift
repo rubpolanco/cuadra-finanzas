@@ -102,24 +102,27 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    brandBar
                     monthHeader
                     if store.syncFailed || store.pendingCount > 0 { syncBanner }
-                    if store.signedIn && !store.isDemo && store.accounts.isEmpty { onboardingCard }
+                    if store.signedIn && !store.isDemo && (store.accounts.isEmpty || store.transactions.isEmpty) { onboardingCard }
                     hero(stats: stats, next: upcoming.first).stagger(1)
                     actionStrip.stagger(2)
                     if !store.accounts.isEmpty { accountsDeck.stagger(3) }
                     if let next = upcoming.first { nextPayment(next).stagger(4) }
                     let week = upcoming.filter { $0.date <= (Calendar.current.date(byAdding: .day, value: 7, to: Calendar.current.startOfDay(for: Date())) ?? Date()) }
                     if !week.isEmpty { weekCard(week).stagger(5) }
+                    if store.transactions.contains(where: { $0.amount < 0 }) { topCategoriesCard.stagger(6) }
                     if !store.transactions.isEmpty { recentCard.stagger(6) }
                     NetWorthCard().stagger(7)
                     ForecastCard()
-                    TechConnectFooter()
                 }
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
             }
             .background(AuroraBackground())
+            .safeAreaInset(edge: .top, spacing: 0) {
+                brandBar.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: .infinity)
+                    .background { Rectangle().fill(.ultraThinMaterial).mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom)).ignoresSafeArea(edges: .top) }
+            }
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await store.load() }
             .onAppear { withAnimation(.easeOut(duration: 1.1)) { animatedAvailable = available } }
@@ -138,7 +141,7 @@ struct DashboardView: View {
 
     private var brandBar: some View {
         HStack(spacing: 8) {
-            BrandLockup()
+            BrandLockup(showTagline: false)
             Spacer()
             Button { showCommand = true } label: { Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.ink).frame(width: 44, height: 44) }.accessibilityLabel("Buscar")
             Button { showProfile = true } label: { AvatarBadge(name: store.displayName, size: 40) }.accessibilityLabel("Perfil")
@@ -162,15 +165,56 @@ struct DashboardView: View {
         }.padding(.horizontal, 14).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
     }
     private var onboardingCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: "wallet.pass.fill").font(.title2).foregroundStyle(theme.accent)
-            Text("Comencemos con tu primera cuenta").font(.ui(.headline)).foregroundStyle(theme.ink)
-            Text("Agrega una cuenta para ver tus saldos en el panorama general.").font(.ui(.subheadline)).foregroundStyle(theme.muted)
-            HStack(spacing: 10) {
-                Button("Agregar cuenta") { showAddAccount = true }.buttonStyle(.borderedProminent).tint(theme.accent)
-                Button("Registrar movimiento") { addIncome = false; showAdd = true }.buttonStyle(.bordered)
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Configura Cuadra en tres pasos").font(.sora(size: 20)).foregroundStyle(theme.ink).padding(.bottom, 6)
+            step("building.columns.fill", "Agrega tu primera cuenta", "Banco, tarjeta o efectivo", done: !store.accounts.isEmpty) { showAddAccount = true }
+            step("plus.circle.fill", "Registra un movimiento", "Un gasto o ingreso de hoy", done: !store.transactions.isEmpty) { addIncome = false; showAdd = true }
+            step("chart.pie.fill", "Define tu presupuesto", "Cuánto quieres gastar por categoría", done: !store.budgets.isEmpty) { selection = 2 }
+        }.padding(20).frame(maxWidth: .infinity, alignment: .leading).glassCard(22)
+    }
+    private func step(_ icon: String, _ title: String, _ detail: String, done: Bool, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            HStack(spacing: 12) {
+                Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(done ? Color(hex: 0x2F9E6E) : theme.accent)
+                    .frame(width: 42, height: 42).background((done ? Color(hex: 0x2F9E6E) : theme.accent).opacity(0.14)).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(LocalizedStringKey(title)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                    Text(LocalizedStringKey(detail)).font(.ui(.caption)).foregroundStyle(theme.muted)
+                }
+                Spacer()
+                Image(systemName: done ? "checkmark.circle.fill" : "chevron.right").font(.system(size: done ? 20 : 13, weight: .semibold)).foregroundStyle(done ? Color(hex: 0x2F9E6E) : theme.muted)
+            }.padding(.vertical, 6).contentShape(Rectangle())
+        }.buttonStyle(Pressable(scale: 0.98))
+    }
+
+    private var topCategoriesCard: some View {
+        let key = Fmt.month.string(from: Date())
+        var totals: [String: Double] = [:]
+        for tx in store.transactions where tx.amount < 0 && tx.occurredOn.hasPrefix(key) { totals[tx.category, default: 0] += store.converted(abs(tx.amount), from: tx.currency) }
+        let rows = Array(totals.sorted { $0.value > $1.value }.prefix(4))
+        let peak = max(rows.first?.value ?? 1, 1)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Gasto por categoría").font(.ui(.headline)).foregroundStyle(theme.ink)
+                Spacer()
+                Button("Ver reportes") { selection = 5 }.font(.ui(.footnote, .semibold)).foregroundStyle(theme.accent)
             }
-        }.padding(20).frame(maxWidth: .infinity, alignment: .leading).card(theme)
+            if rows.isEmpty { Text("Sin gastos este mes.").font(.ui(.subheadline)).foregroundStyle(theme.muted) }
+            ForEach(rows, id: \.key) { row in
+                HStack(spacing: 12) {
+                    CategoryTile(category: row.key, size: 36)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack { Text(tr(row.key)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(row.value)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).privacy(privateMode) }
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(categoryColor(row.key).opacity(0.16))
+                                Capsule().fill(categoryColor(row.key)).frame(width: geo.size.width * row.value / peak)
+                            }
+                        }.frame(height: 7)
+                    }
+                }
+            }
+        }.padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(22)
     }
 
     private func hero(stats: (income: Double, spent: Double), next: Upcoming?) -> some View {
@@ -192,8 +236,9 @@ struct DashboardView: View {
                 Rectangle().fill(Color.white.opacity(0.16)).frame(width: 1)
                 statCell("Balance del mes", (stats.income - stats.spent >= 0 ? "+" : "−") + moneyText(abs(stats.income - stats.spent)))
             }
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.16)))
-            VStack(alignment: .leading, spacing: 8) {
+            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.16)))
+            if !recent.isEmpty { VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(recent) { tx in
                         RoundedRectangle(cornerRadius: 3).fill(tx.amount >= 0 ? Color(hex: 0x58A6F4) : Color(hex: 0xF28A43))
@@ -204,7 +249,7 @@ struct DashboardView: View {
                 .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.18)).frame(height: 1) }
                 .accessibilityHidden(true)
                 Text("Últimos 7 movimientos").font(.ui(.caption)).foregroundStyle(onNavy)
-            }
+            } }
             Rectangle().fill(Color.white.opacity(0.14)).frame(height: 1)
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -220,8 +265,16 @@ struct DashboardView: View {
             }
         }
         .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.navy).clipShape(RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.white.opacity(theme.isDark ? 0.08 : 0)))
+        .background {
+            ZStack {
+                LinearGradient(colors: [Color(hex: 0x0E3A7A), Color(hex: 0x06162F)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                Circle().fill(Color(hex: 0x2F7DE1).opacity(0.40)).frame(width: 240, height: 240).blur(radius: 60).offset(x: 130, y: -100)
+                Circle().fill(theme.orange.opacity(0.20)).frame(width: 170, height: 170).blur(radius: 55).offset(x: -150, y: 150)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
+        .shadow(color: Color(hex: 0x0B2B5A).opacity(0.35), radius: 18, y: 10)
     }
     private func statCell(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -251,6 +304,11 @@ struct DashboardView: View {
         }.buttonStyle(Pressable())
     }
 
+    private func accountGradient(_ institution: String) -> [Color] {
+        let palette: [(UInt32, UInt32)] = [(0x2F7DE1, 0x0B2B5A), (0x14998C, 0x064E4A), (0x8B5CF6, 0x4C1D95), (0xE0831F, 0x78350F), (0xDB2F5F, 0x7F1D1D), (0x1D9BD1, 0x0C4A6E)]
+        let pick = palette[institution.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % palette.count }]
+        return [Color(hex: pick.0), Color(hex: pick.1)]
+    }
     private var accountsDeck: some View {
         VStack(alignment: .leading, spacing: 10) {
             header("Cuentas", action: "Ver cuentas") { selection = 7 }
@@ -259,15 +317,19 @@ struct DashboardView: View {
                     ForEach(store.accounts) { account in
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 10) {
-                                Text(monogram(account.institution)).font(.ui(.caption, .bold)).frame(width: 36, height: 36).background(theme.navy).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 10))
-                                Text(account.institution).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
+                                Text(monogram(account.institution)).font(.ui(.caption, .bold)).frame(width: 36, height: 36).background(Color.white.opacity(0.18)).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                Text(account.institution).font(.ui(.subheadline, .semibold)).foregroundStyle(.white).lineLimit(1)
                                 Spacer(minLength: 0)
-                                Text(account.currency).font(.ui(.caption2, .medium)).foregroundStyle(theme.muted)
+                                Text(account.currency).font(.ui(.caption2, .semibold)).foregroundStyle(.white.opacity(0.85)).padding(.horizontal, 7).padding(.vertical, 3).background(Color.white.opacity(0.16), in: Capsule())
                             }
-                            Text(moneyText(account.balance, currency: account.currency)).font(.sora(size: 22)).foregroundStyle(theme.ink).privacy(privateMode, radius: 6)
-                            Text(account.name + (account.lastFour.map { " · \($0)" } ?? "")).font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(1)
+                            Text(moneyText(account.balance, currency: account.currency)).font(.sora(size: 24)).foregroundStyle(.white).privacy(privateMode, radius: 6)
+                            Text(account.name + (account.lastFour.map { " · \($0)" } ?? "")).font(.ui(.caption)).foregroundStyle(.white.opacity(0.78)).lineLimit(1)
                         }
-                        .padding(16).frame(width: 220, alignment: .leading).card(theme)
+                        .padding(16).frame(width: 232, alignment: .leading)
+                        .background(LinearGradient(colors: accountGradient(account.institution), startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.18)))
+                        .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
                         .contextMenu { Button("Conciliar cuenta") { reconciling = account } }
                     }
                 }
