@@ -105,6 +105,7 @@ struct DashboardView: View {
                     if store.signedIn && !store.isDemo && (store.accounts.isEmpty || store.transactions.isEmpty) { onboardingCard }
                     hero(stats: stats, next: upcoming.first).stagger(1)
                     actionStrip.stagger(2)
+                    if let allowance = dailyAllowance { allowanceCard(allowance).stagger(2) }
                     if !store.accounts.isEmpty { accountsDeck.stagger(3) }
                     if let next = upcoming.first { nextPayment(next).stagger(4) }
                     let week = upcoming.filter { $0.date <= (Calendar.current.date(byAdding: .day, value: 7, to: Calendar.current.startOfDay(for: Date())) ?? Date()) }
@@ -151,6 +152,28 @@ struct DashboardView: View {
             Spacer()
             Text(Spanish.weekdayDay.string(from: Date())).font(.ui(.footnote)).foregroundStyle(theme.muted)
         }
+    }
+    private var dailyAllowance: Aggregates.Allowance? {
+        let key = Fmt.month.string(from: Date())
+        let convert: Aggregates.Convert = { store.converted($0, from: $1) }
+        let lines = store.budgets.filter { $0.plannedCents > 0 }
+        let planned = Double(lines.reduce(0) { $0 + $1.plannedCents }) / 100
+        let spent = lines.reduce(0.0) { $0 + Aggregates.spent(in: Catalog.budgetCategories(for: $1.category), monthPrefix: key, store.transactions, convert: convert) }
+        let calendar = Calendar.current
+        return Aggregates.allowance(planned: planned, spent: spent, today: calendar.component(.day, from: Date()), daysInMonth: calendar.range(of: .day, in: .month, for: Date())?.count ?? 30)
+    }
+    private func allowanceCard(_ allowance: Aggregates.Allowance) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(allowance.isOver ? "Presupuesto superado" : "Puedes gastar hoy").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted)
+            if allowance.isOver {
+                Label(trf("Te pasaste por %@ este mes.", moneyText(-allowance.remaining)), systemImage: "exclamationmark.triangle.fill").font(.ui(.title3, .bold)).foregroundStyle(theme.warnText)
+            } else {
+                Text(trf("%@ al día", moneyText(allowance.perDay))).font(.sora(size: 26, .bold)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+                Text(trf("Te quedan %@ de tu presupuesto para %lld días.", moneyText(allowance.remaining), allowance.daysLeft)).font(.ui(.footnote)).foregroundStyle(theme.muted)
+            }
+        }
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
+        .accessibilityElement(children: .combine)
     }
     private var rejectedCard: some View {
         VStack(alignment: .leading, spacing: 10) {

@@ -584,3 +584,8 @@
 "Mes pasado" = "Last month";
 "Día" = "Day";
 "Mes" = "Month";
+"Presupuesto superado" = "Budget exceeded";
+"Puedes gastar hoy" = "You can spend today";
+"Te pasaste por %@ este mes." = "You are over by %@ this month.";
+"%@ al día" = "%@ a day";
+"Te quedan %@ de tu presupuesto para %lld días." = "You have %@ of your budget left for %lld days.";

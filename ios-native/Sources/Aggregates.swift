@@ -16,6 +16,22 @@ enum Aggregates {
         var spent = 0.0
     }
 
+    struct Allowance: Equatable {
+        var remaining: Double
+        /// What can be spent each remaining day, never negative.
+        var perDay: Double
+        var daysLeft: Int
+        var isOver: Bool { remaining < 0 }
+    }
+
+    /// Budget left for the month spread over the days still ahead, counting today. nil when nothing is planned.
+    static func allowance(planned: Double, spent: Double, today: Int, daysInMonth: Int) -> Allowance? {
+        guard planned > 0, daysInMonth > 0 else { return nil }
+        let daysLeft = max(daysInMonth - min(max(today, 1), daysInMonth) + 1, 1)
+        let remaining = planned - spent
+        return Allowance(remaining: remaining, perDay: max(remaining, 0) / Double(daysLeft), daysLeft: daysLeft)
+    }
+
     /// Running spending total for each day of a month (index 0 is day 1), in the base currency.
     static func cumulativeSpending(monthPrefix: String, days: Int, _ transactions: [Tx], convert: Convert) -> [Double] {
         var daily = Array(repeating: 0.0, count: max(days, 0))

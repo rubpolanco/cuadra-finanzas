@@ -332,6 +332,19 @@ struct AggregateTests {
         Tx(id: nil, merchant: merchant, category: category, accountName: "Test", amountCents: cents, currency: currency, occurredOn: day, reviewed: true, tags: nil)
     }
 
+    @Test func allowanceSpreadsWhatIsLeftOverRemainingDaysIncludingToday() throws {
+        let mid = try #require(Aggregates.allowance(planned: 3000, spent: 1200, today: 16, daysInMonth: 30))
+        #expect(mid.remaining == 1800)
+        #expect(mid.daysLeft == 15)
+        #expect(mid.perDay == 120)
+        #expect(!mid.isOver)
+        let lastDay = try #require(Aggregates.allowance(planned: 500, spent: 100, today: 30, daysInMonth: 30))
+        #expect(lastDay.daysLeft == 1 && lastDay.perDay == 400)
+        let over = try #require(Aggregates.allowance(planned: 1000, spent: 1300, today: 10, daysInMonth: 30))
+        #expect(over.isOver && over.remaining == -300 && over.perDay == 0)
+        #expect(Aggregates.allowance(planned: 0, spent: 50, today: 5, daysInMonth: 30) == nil)
+    }
+
     @Test func cumulativeSpendingAddsUpToTheMonthTotal() {
         let items = [tx(-1000, on: "2026-03-02"), tx(-500, on: "2026-03-02"), tx(-250, on: "2026-03-10"), tx(9999, on: "2026-03-03"), tx(-777, on: "2026-04-01")]
         let run = Aggregates.cumulativeSpending(monthPrefix: "2026-03", days: 31, items) { amount, _ in amount }
