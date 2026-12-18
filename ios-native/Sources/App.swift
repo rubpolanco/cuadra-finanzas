@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 @main
 struct CuadraApp: App {
+    @UIApplicationDelegateAdaptor(CuadraAppDelegate.self) private var appDelegate
     @StateObject private var store = Store()
     init() {
         Diagnostics.shared.start()

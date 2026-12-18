@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import UIKit
 
 /// Hands a "new entry" request from Shortcuts, Siri or Back Tap to the screen that shows the add sheet.
 @MainActor
@@ -8,6 +9,46 @@ final class QuickAddRouter: ObservableObject {
     /// nil: nothing waiting. false: new expense. true: new income.
     @Published var pendingIncome: Bool?
     func request(income: Bool) { pendingIncome = income }
+}
+
+/// Long-press actions on the app icon.
+enum QuickActions {
+    static let expenseType = "com.techconnectdr.cuadra.expense"
+    static let incomeType = "com.techconnectdr.cuadra.income"
+    /// nil for an action this app does not know.
+    static func isIncome(_ type: String) -> Bool? {
+        switch type { case expenseType: false; case incomeType: true; default: nil }
+    }
+    @MainActor static func install() {
+        UIApplication.shared.shortcutItems = [
+            UIApplicationShortcutItem(type: expenseType, localizedTitle: tr("Nuevo gasto"), localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: "minus.circle.fill"), userInfo: nil),
+            UIApplicationShortcutItem(type: incomeType, localizedTitle: tr("Nuevo ingreso"), localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: "plus.circle.fill"), userInfo: nil),
+        ]
+    }
+    @MainActor @discardableResult static func handle(_ item: UIApplicationShortcutItem) -> Bool {
+        guard let income = isIncome(item.type) else { return false }
+        QuickAddRouter.shared.request(income: income)
+        return true
+    }
+}
+
+final class CuadraAppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        MainActor.assumeIsolated { QuickActions.install() }
+        return true
+    }
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        if let item = options.shortcutItem { MainActor.assumeIsolated { QuickActions.handle(item) } }
+        let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        configuration.delegateClass = CuadraSceneDelegate.self
+        return configuration
+    }
+}
+
+final class CuadraSceneDelegate: NSObject, UIWindowSceneDelegate {
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        completionHandler(MainActor.assumeIsolated { QuickActions.handle(shortcutItem) })
+    }
 }
 
 struct AddExpenseIntent: AppIntent {

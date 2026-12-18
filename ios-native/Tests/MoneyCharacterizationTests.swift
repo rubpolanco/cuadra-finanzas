@@ -588,3 +588,23 @@ struct CatalogTests {
         #expect(tags.allSatisfy { $0.count <= 40 })
     }
 }
+
+@Suite
+struct QuickAddTests {
+    private func tx(_ cents: Int, _ category: String) -> Tx {
+        Tx(id: nil, merchant: "M", category: category, accountName: "A", amountCents: cents, currency: "DOP", occurredOn: "2026-03-05", reviewed: true, tags: nil)
+    }
+
+    @Test func iconActionsMapToIncomeOrExpense() {
+        #expect(QuickActions.isIncome(QuickActions.expenseType) == false)
+        #expect(QuickActions.isIncome(QuickActions.incomeType) == true)
+        #expect(QuickActions.isIncome("something.else") == nil)
+    }
+
+    @Test func frequentCategoriesRankByCountThenName() {
+        let items = [tx(-1, "Salidas"), tx(-1, "Salidas"), tx(-1, "Agua"), tx(-1, "Gas"), tx(-1, "Gas"), tx(-1, "Zeta"), tx(500, "Salario"), tx(500, "Salario"), tx(500, "Bono")]
+        #expect(Catalog.frequent(items, income: false, limit: 3) == ["Gas", "Salidas", "Agua"])
+        #expect(Catalog.frequent(items, income: true) == ["Salario", "Bono"])
+        #expect(Catalog.frequent([], income: false).isEmpty)
+    }
+}

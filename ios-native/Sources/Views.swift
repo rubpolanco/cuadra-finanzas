@@ -188,6 +188,7 @@ struct AddTransactionSheet: View {
     @State private var tagsText = ""
     @State private var smartText = ""
     @State private var currency = Money.base
+    @Environment(\.cuadraTheme) private var theme
     @StateObject private var voice = VoiceCapture()
     @State private var useSplits = false
     @State private var splitCategory1 = "Alimentación"
@@ -218,6 +219,22 @@ struct AddTransactionSheet: View {
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
                     Picker("Moneda", selection: $currency) { ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) } }
                     CategoryPicker(title: "Categoría", selection: $category, income: isIncome)
+                    let frequent = Catalog.frequent(store.transactions, income: isIncome)
+                    if !frequent.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(frequent, id: \.self) { name in
+                                    Button { category = name } label: {
+                                        Label(LocalizedStringKey(name), systemImage: categoryIcon(name)).font(.ui(.footnote, .medium)).padding(.horizontal, 12).frame(minHeight: 36)
+                                            .background(category == name ? theme.orange.opacity(0.2) : theme.raised, in: Capsule())
+                                            .overlay(Capsule().stroke(category == name ? theme.orange : Color.clear, lineWidth: 1))
+                                            .foregroundStyle(theme.ink)
+                                    }
+                                    .buttonStyle(.plain).accessibilityAddTraits(category == name ? .isSelected : [])
+                                }
+                            }
+                        }
+                    }
                     Picker("Cuenta", selection: $account) {
                         ForEach(store.accounts.isEmpty ? ["Efectivo"] : store.accounts.map { "\($0.institution) · \($0.name)" }, id: \.self) { Text(tr($0)).tag($0) }
                         if !store.accounts.isEmpty { Text("Efectivo").tag("Efectivo") }

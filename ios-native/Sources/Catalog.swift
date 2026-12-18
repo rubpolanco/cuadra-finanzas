@@ -43,6 +43,14 @@ enum Catalog {
     /// Names that existed before the catalog, which saved data and budgets may already use.
     static let legacyNames = ["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos", "Vivienda", "Hogar y servicios", "Vida y ocio", "Educación", "Salario", "Nómina", "Transferencia"]
 
+    /// The categories used most often in `transactions` for one kind of entry, most used first. Ties go alphabetically.
+    static func frequent(_ transactions: [Tx], income: Bool, limit: Int = 4) -> [String] {
+        var counts: [String: Int] = [:]
+        for tx in transactions where (tx.amount >= 0) == income { counts[tx.category, default: 0] += 1 }
+        let ranked = counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+        return ranked.prefix(limit).map(\.key)
+    }
+
     /// Budget line names. Not offered in pickers, but old data and budgets use them, so icon and color must still resolve.
     private static let budgetLineNames = [c("Hogar y servicios", "bolt.fill", 0x8B6FD8, "Hogar y servicios"), c("Vida y ocio", "sparkles", 0x12A5A5, "Vida y ocio")]
     private static let byName: [String: CategoryInfo] = Dictionary((all + budgetLineNames).map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
