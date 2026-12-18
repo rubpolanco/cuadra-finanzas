@@ -566,3 +566,15 @@
 "Casa" = "Home";
 "Deducible" = "Deductible";
 "Factura" = "Invoice";
+"Atajos" = "Shortcuts";
+"Toque trasero y atajos" = "Back Tap and shortcuts";
+"Abre Cuadra con el formulario de gasto listo." = "Opens Cuadra with the expense form ready.";
+"Abre Cuadra con el formulario de ingreso listo." = "Opens Cuadra with the income form ready.";
+"Toca dos veces la parte trasera del teléfono para abrir el formulario de gasto, sin buscar la app." = "Tap the back of your phone twice to open the expense form without hunting for the app.";
+"Cómo activarlo" = "How to turn it on";
+"Abre Ajustes y entra en Accesibilidad" = "Open Settings and go to Accessibility";
+"Toca, y luego Toque trasero" = "Tap Touch, then Back Tap";
+"Elige Doble toque y selecciona Nuevo gasto" = "Choose Double Tap and select New expense";
+"Si quieres, usa Triple toque para Nuevo ingreso" = "Optionally, use Triple Tap for New income";
+"Abrir la app Atajos" = "Open the Shortcuts app";
+"Nuevo gasto y Nuevo ingreso aparecen en la lista de atajos de Cuadra. Toque trasero funciona en iPhone 8 o posterior." = "New expense and New income appear in the Cuadra shortcut list. Back Tap works on iPhone 8 or later.";

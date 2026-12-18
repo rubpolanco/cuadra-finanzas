@@ -43,12 +43,14 @@ enum Catalog {
     /// Names that existed before the catalog, which saved data and budgets may already use.
     static let legacyNames = ["Alimentación", "Transporte", "Hogar", "Salud", "Entretenimiento", "Servicios", "Compras", "Ingresos", "Vivienda", "Hogar y servicios", "Vida y ocio", "Educación", "Salario", "Nómina", "Transferencia"]
 
-    private static let byName: [String: CategoryInfo] = Dictionary(all.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+    /// Budget line names. Not offered in pickers, but old data and budgets use them, so icon and color must still resolve.
+    private static let budgetLineNames = [c("Hogar y servicios", "bolt.fill", 0x8B6FD8, "Hogar y servicios"), c("Vida y ocio", "sparkles", 0x12A5A5, "Vida y ocio")]
+    private static let byName: [String: CategoryInfo] = Dictionary((all + budgetLineNames).map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
     static func info(_ name: String) -> CategoryInfo? { byName[name] }
 
     /// Categories counted by one budget line: the line's own name plus every category filed under it.
     static func budgetCategories(for line: String) -> [String] {
-        [line] + expense.filter { $0.budgetGroup == line && $0.name != line }.map(\.name)
+        [line] + (expense + budgetLineNames).filter { $0.budgetGroup == line && $0.name != line }.map(\.name)
     }
 
     /// Quick-pick tags shown under the tag field.

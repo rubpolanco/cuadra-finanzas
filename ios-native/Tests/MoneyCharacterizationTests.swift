@@ -537,7 +537,9 @@ struct CatalogTests {
     @Test func namesAreUniqueAndKeepEveryLegacyName() {
         let names = Catalog.all.map(\.name)
         #expect(Set(names).count == names.count)
-        for legacy in Catalog.legacyNames where legacy != "Transferencia" { #expect(names.contains(legacy), "missing \(legacy)") }
+        for legacy in Catalog.legacyNames where legacy != "Transferencia" { #expect(Catalog.info(legacy) != nil, "missing \(legacy)") }
+        #expect(categoryIcon("Hogar y servicios") == "bolt.fill")
+        #expect(categoryIcon("Vida y ocio") == "sparkles")
     }
 
     @Test func budgetLinesKeepTheirOriginalGrouping() {

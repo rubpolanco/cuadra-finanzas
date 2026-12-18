@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Identifiable {
-    case add, settings, shared, about, profile
+    case add, addIncome, settings, shared, about, profile
     var id: Self { self }
 }
 
@@ -66,10 +66,16 @@ struct AppShell: View {
             Diagnostics.shared.record("screen", ["page": String(new)])
         }
         .sensoryFeedback(.selection, trigger: tab)
+        .onReceive(QuickAddRouter.shared.$pendingIncome) { income in
+            guard let income, store.signedIn || store.isDemo else { return }
+            sheet = income ? .addIncome : .add
+            QuickAddRouter.shared.pendingIncome = nil
+        }
         .sheet(isPresented: $askName) { NamePromptSheet() }
         .sheet(item: $sheet) { item in
             switch item {
             case .add: AddTransactionSheet(isIncome: false)
+            case .addIncome: AddTransactionSheet(isIncome: true)
             case .settings: SettingsView()
             case .shared: SharedView()
             case .about: AboutView()

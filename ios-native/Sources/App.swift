@@ -102,6 +102,7 @@ struct SettingsView: View {
                         ForEach(AppTheme.allCases, id: \.self) { option in Text(LocalizedStringKey(option.label)).tag(option.rawValue) }
                     }.pickerStyle(.segmented)
                 }
+                Section("Atajos") { NavigationLink { BackTapHelpView() } label: { Label("Toque trasero y atajos", systemImage: "hand.tap.fill") } }
                 Section("Moneda") { NavigationLink { CurrencySettingsView() } label: { LabeledContent("Moneda y tasas", value: Money.base) } }
                 Section("Respaldo en la nube") {
                     LabeledContent("Última sincronización", value: lastSync == 0 ? tr("Nunca") : Date(timeIntervalSince1970: lastSync).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(AppLanguage.current.locale)))
