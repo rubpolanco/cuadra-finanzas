@@ -10,6 +10,8 @@ struct AppShell: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) private var theme
     @State private var selection = UserDefaults.standard.integer(forKey: "cuadra.page")
+    @AppStorage("cuadra.namePrompted") private var namePrompted = false
+    @State private var askName = false
     @State private var sheet: ShellSheet? = {
         switch UserDefaults.standard.string(forKey: "cuadra.sheet") {
         case "more": return .more
@@ -26,6 +28,12 @@ struct AppShell: View {
                 .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 10)).combined(with: .scale(scale: 0.99)), removal: .opacity))
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .task {
+                guard store.signedIn, !store.isDemo, !namePrompted else { return }
+                await store.client.fetchUserEmail()
+                if (store.client.fullName ?? "").isEmpty { askName = true } else { namePrompted = true }
+            }
+            .sheet(isPresented: $askName) { NamePromptSheet() }
             .animation(.spring(response: 0.38, dampingFraction: 0.86), value: selection)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 CuadraTabBar(selection: $selection, onAdd: { sheet = .add }, onMore: { sheet = .more })

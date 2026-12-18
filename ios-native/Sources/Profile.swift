@@ -296,3 +296,34 @@ struct AddCurrencySheet: View {
         .presentationDetents([.medium])
     }
 }
+
+/// One-time prompt for accounts created before names existed.
+struct NamePromptSheet: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.cuadraTheme) var theme
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("cuadra.namePrompted") private var prompted = false
+    @State private var name = ""
+    private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
+    var body: some View {
+        VStack(spacing: 16) {
+            AvatarBadge(name: trimmed.isEmpty ? "C" : trimmed, size: 72).padding(.top, 28)
+            Text("¿Cómo te llamamos?").font(.sora(size: 26)).foregroundStyle(theme.ink)
+            Text("Tu nombre aparece en el inicio y en tu perfil.").font(.ui(.subheadline)).foregroundStyle(theme.muted).multilineTextAlignment(.center)
+            TextField("Tu nombre", text: $name).textContentType(.name).textInputAutocapitalization(.words).font(.ui(.body))
+                .padding(.horizontal, 14).frame(minHeight: 52).background(theme.surface)
+                .clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
+            Button {
+                Task { await store.updateName(trimmed); prompted = true; dismiss() }
+            } label: {
+                Text("Continuar").font(.ui(.body, .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 52)
+                    .background(trimmed.isEmpty ? theme.accent.opacity(0.35) : theme.accent).clipShape(RoundedRectangle(cornerRadius: 16))
+            }.buttonStyle(Pressable(scale: 0.97)).disabled(trimmed.isEmpty)
+            Button("Ahora no") { prompted = true; dismiss() }.font(.ui(.subheadline, .semibold)).foregroundStyle(theme.muted)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 24).background(theme.paper.ignoresSafeArea())
+        .presentationDetents([.medium]).presentationBackground(theme.paper)
+        .onDisappear { prompted = true }
+    }
+}

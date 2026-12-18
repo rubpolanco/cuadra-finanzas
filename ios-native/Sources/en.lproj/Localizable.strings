@@ -440,3 +440,7 @@
 "Meta (%@)" = "Goal (%@)";
 "Ahorrado (%@)" = "Saved (%@)";
 "Plan (%@)" = "Plan (%@)";
+"¿Cómo te llamamos?" = "What should we call you?";
+"Tu nombre aparece en el inicio y en tu perfil." = "Your name appears on Home and in your profile.";
+"Continuar" = "Continue";
+"Ahora no" = "Not now";
