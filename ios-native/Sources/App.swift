@@ -179,13 +179,13 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Ajustes")
-            .sheet(isPresented: $showRuleSheet) { RuleSheet() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
                 ToolbarItem(placement: .bottomBar) {
                     Button(role: .destructive) { store.signOutAll() } label: { Text("Cerrar sesión") }
                 }
             }
+            .sheet(isPresented: $showRuleSheet) { RuleSheet() }
         }
     }
 }

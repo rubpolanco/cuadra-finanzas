@@ -204,70 +204,6 @@ final class SupabaseClient {
         _ = try await postJSON("/rest/v1/shared_expenses", ["household_id": householdId, "user_id": uid, "merchant": merchant, "category": category, "amount_cents": Int((amount * 100).rounded()), "occurred_on": date])
     }
 
-    func postJSON(_ path: String, _ payload: [String: Any]) async throws -> Data {
-        try await request(path, method: "POST", body: try JSONSerialization.data(withJSONObject: payload), preferReturn: true)
-    }
-    func patchJSON(_ path: String, _ payload: [String: Any]) async throws -> Data {
-        try await request(path, method: "PATCH", body: try JSONSerialization.data(withJSONObject: payload), preferReturn: true)
-    }
-    func deleteRow(_ path: String) async throws { _ = try await request(path, method: "DELETE") }
-    func fetchTransfers() async throws -> [Transfer] {
-        let data = try await request("/rest/v1/account_transfers?select=*&order=transferred_on.desc&limit=50")
-        return try JSONDecoder().decode([Transfer].self, from: data)
-    }
-    func recordTransfer(fromId: String, toId: String, sourceCents: Int, destCents: Int, date: String, note: String?) async throws {
-        let payload: [String: Any] = ["p_from": fromId, "p_to": toId, "p_source_cents": sourceCents, "p_destination_cents": destCents, "p_transferred_on": date, "p_note": note ?? NSNull()]
-        _ = try await postJSON("/rest/v1/rpc/record_account_transfer", payload)
-    }
-    func fetchRecurring() async throws -> [RecurringItem] {
-        let data = try await request("/rest/v1/recurring_items?select=*&order=next_on.asc")
-        return try JSONDecoder().decode([RecurringItem].self, from: data)
-    }
-    func fetchRules() async throws -> [TxRule] {
-        let data = try await request("/rest/v1/transaction_rules?select=*&order=created_at.asc")
-        return try JSONDecoder().decode([TxRule].self, from: data)
-    }
-    func fetchHouseholds() async throws -> [Household] {
-        guard let uid = userId else { return [] }
-        let memberData = try await request("/rest/v1/household_members?select=household_id&user_id=eq.\(uid)")
-        struct Membership: Decodable { let householdId: String; enum CodingKeys: String, CodingKey { case householdId = "household_id" } }
-        let memberships = try JSONDecoder().decode([Membership].self, from: memberData)
-        if memberships.isEmpty { return [] }
-        let ids = memberships.map(\.householdId).joined(separator: ",")
-        let data = try await request("/rest/v1/households?select=*&id=in.(\(ids))&order=created_at.asc")
-        return try JSONDecoder().decode([Household].self, from: data)
-    }
-    func createHousehold(name: String) async throws -> Household {
-        guard let uid = userId else { throw ClientError.message("Inicia sesión") }
-        let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
-        let code = (0..<6).map { _ in alphabet[Int.random(in: 0..<alphabet.count)] }
-        let data = try await postJSON("/rest/v1/households", ["owner_id": uid, "name": name, "invite_code": String(code)])
-        let created = try JSONDecoder().decode([Household].self, from: data).first
-        guard let household = created else { throw ClientError.message("No se pudo crear el espacio") }
-        _ = try await postJSON("/rest/v1/household_members", ["household_id": household.id ?? "", "user_id": uid, "role": "owner"])
-        return household
-    }
-    func joinHousehold(code: String) async throws -> Household {
-        let payload: [String: Any] = ["p_code": code.uppercased().trimmingCharacters(in: .whitespaces)]
-        let data = try await postJSON("/rest/v1/rpc/join_household_by_code", payload)
-        let decoded = try JSONSerialization.jsonObject(with: data)
-        let householdId = (decoded as? String) ?? ""
-        let fetched = try await request("/rest/v1/households?select=*&id=eq.\(householdId)")
-        guard let household = try JSONDecoder().decode([Household].self, from: fetched).first else { throw ClientError.message("Código no válido") }
-        return household
-    }
-    func fetchMembers(householdId: String) async throws -> [HouseholdMember] {
-        let data = try await request("/rest/v1/household_members?select=*&household_id=eq.\(householdId)")
-        return try JSONDecoder().decode([HouseholdMember].self, from: data)
-    }
-    func fetchSharedExpenses(householdId: String) async throws -> [SharedExpense] {
-        let data = try await request("/rest/v1/shared_expenses?select=*&household_id=eq.\(householdId)&order=occurred_on.desc&limit=100")
-        return try JSONDecoder().decode([SharedExpense].self, from: data)
-    }
-    func addSharedExpense(householdId: String, merchant: String, amount: Double, category: String, date: String) async throws {
-        guard let uid = userId else { return }
-        _ = try await postJSON("/rest/v1/shared_expenses", ["household_id": householdId, "user_id": uid, "merchant": merchant, "category": category, "amount_cents": Int((amount * 100).rounded()), "occurred_on": date])
-    }
     func recordDebtPayment(debtId: String, amountCents: Int, date: String) async throws {
         let payload: [String: Any] = ["p_debt": debtId, "p_account": NSNull(), "p_amount_cents": amountCents, "p_paid_on": date, "p_note": NSNull()]
         let body = try JSONSerialization.data(withJSONObject: payload)
@@ -282,13 +218,6 @@ final class Store: ObservableObject {
     @Published var debts: [Debt] = []
     @Published var goals: [Goal] = []
     @Published var budgets: [BudgetRow] = []
-    @Published var transfers: [Transfer] = []
-    @Published var recurringItems: [RecurringItem] = []
-    @Published var rules: [TxRule] = []
-    @Published var households: [Household] = []
-    @Published var householdMembers: [HouseholdMember] = []
-    @Published var sharedExpenses: [SharedExpense] = []
-    @Published var activeHouseholdId: String?
     @Published var transfers: [Transfer] = []
     @Published var recurringItems: [RecurringItem] = []
     @Published var rules: [TxRule] = []
@@ -332,10 +261,6 @@ final class Store: ObservableObject {
         rules = (try? await client.fetchRules()) ?? rules
         households = (try? await client.fetchHouseholds()) ?? households
         if let first = households.first { activeHouseholdId = first.id; householdMembers = (try? await client.fetchMembers(householdId: first.id ?? "")) ?? []; sharedExpenses = (try? await client.fetchSharedExpenses(householdId: first.id ?? "")) ?? [] }
-        transfers = (try? await client.fetchTransfers()) ?? transfers
-        recurringItems = (try? await client.fetchRecurring()) ?? recurringItems
-        rules = (try? await client.fetchRules()) ?? rules
-        households = (try? await client.fetchHouseholds()) ?? households
         if let first = households.first { activeHouseholdId = first.id; householdMembers = (try? await client.fetchMembers(householdId: first.id ?? "")) ?? []; sharedExpenses = (try? await client.fetchSharedExpenses(householdId: first.id ?? "")) ?? [] }
     }
     func signIn(email: String, password: String, signUp: Bool) async throws {
