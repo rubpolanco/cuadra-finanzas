@@ -65,6 +65,7 @@ struct ForecastCard: View {
 }
 
 struct AccountsView: View {
+    var embedded = false
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @Environment(\.dismiss) private var dismiss
@@ -85,8 +86,8 @@ struct AccountsView: View {
             }
             .navigationTitle("Cuentas")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
-                ToolbarItem(placement: .topBarTrailing) { Button { showAdd = true } label: { Image(systemName: "plus") } }
+                if !embedded { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
+                ToolbarItem(placement: .topBarTrailing) { Button { showAdd = true } label: { Image(systemName: "plus") }.accessibilityLabel("Nueva cuenta") }
             }
             .sheet(isPresented: $showAdd) { AddAccountSheet() }
             .sheet(item: $editing) { account in AddAccountSheet(existing: account) }

@@ -23,7 +23,7 @@ struct RootView: View {
         let resolved = CuadraTheme.resolve(themeChoice, system: systemScheme)
         Group {
             if store.isDemo || store.signedIn {
-                MainTabsView()
+                AppShell()
             } else {
                 LoginView()
             }
@@ -37,26 +37,8 @@ struct RootView: View {
             if newPhase == .active, lock.locked { Task { await lock.unlock() } }
             if newPhase == .active, store.signedIn { Task { await store.syncIfDue() } }
         }
-        .task { await store.syncIfDue() }
+        .task { if store.isDemo { await store.load() } else { await store.syncIfDue() } }
         .task { await lock.unlock() }
-    }
-}
-
-struct MainTabsView: View {
-    @Environment(\.cuadraTheme) var theme
-    @State private var selection = 0
-    var body: some View {
-        TabView(selection: $selection) {
-            DashboardView(selection: $selection).tag(0).tabItem { Label("Inicio", systemImage: "house.fill") }
-            TransactionsView().tag(1).tabItem { Label("Movimientos", systemImage: "list.bullet") }
-            BudgetsView().tag(2).tabItem { Label("Presupuesto", systemImage: "chart.pie.fill") }
-            GoalsView().tag(3).tabItem { Label("Metas", systemImage: "target") }
-            DebtsView().tag(4).tabItem { Label("Deudas", systemImage: "creditcard.fill") }
-            ReportsView().tabItem { Label("Reportes", systemImage: "chart.bar.fill") }.tag(5)
-            RecurringView().tabItem { Label("Recurrentes", systemImage: "calendar") }.tag(6)
-        }
-        .tint(theme.accent)
-        .sensoryFeedback(.impact(weight: .light), trigger: selection)
     }
 }
 
@@ -82,16 +64,9 @@ struct LoginView: View {
     }
     private var brandPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Image("BrandMark")
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 52, height: 52)
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
-                Text("cuadra").font(.sora(size: 24, .bold)).foregroundStyle(.white)
-            }
+            BrandLockup(onDark: true)
             Text("Tu dinero,\nen orden.").font(.sora(size: 38, .bold)).foregroundStyle(.white)
-            Text("Saldos, presupuesto, deudas y metas en una sola vista — pensados para la República Dominicana.").foregroundStyle(Color(hex: 0xAEBFD6)).lineSpacing(4)
+            Text("Saldos, presupuesto, deudas y metas en una sola vista, pensados para la República Dominicana.").foregroundStyle(Color(hex: 0xAEBFD6)).lineSpacing(4)
             VStack(alignment: .leading, spacing: 10) {
                 trustRow(icon: "lock.shield.fill", text: "Cada cuenta ve únicamente sus propios registros")
                 trustRow(icon: "banknote.fill", text: "Sin credenciales bancarias: Cuadra no mueve dinero")
@@ -139,7 +114,7 @@ struct LoginView: View {
                 store.enterDemo()
                 Task { await store.load() }
             }.frame(maxWidth: .infinity).foregroundStyle(theme.accent)
-            Text("Los valores de demostración son ilustrativos y nunca se mezclan con tu cuenta.").font(.ui(.caption)).foregroundStyle(theme.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            HStack(spacing: 8) { Image("TechConnectMark").resizable().scaledToFit().frame(width: 20, height: 20); Text("Cuadra by Tech Connect").font(.ui(.caption)).foregroundStyle(theme.muted) }.frame(maxWidth: .infinity).padding(.top, 8)
             Spacer(minLength: 24)
         }
         .padding(24)
@@ -210,21 +185,19 @@ struct SettingsView: View {
                     }
                     Button("Nueva regla") { showRuleSheet = true }
                 }
+                Section { NavigationLink { AboutContent() } label: { Label("Acerca de Cuadra", systemImage: "info.circle") } }
                 Section("Cuenta") {
                     if store.isDemo {
                         Text("Modo demostración").foregroundStyle(theme.muted)
                     } else {
-                        LabeledContent("Usuario", value: store.client.userId ?? "—")
+                        LabeledContent("Correo", value: store.client.userEmail ?? "Sin correo")
                     }
                 }
+                Section { Button("Cerrar sesión", role: .destructive) { store.signOutAll() } }
             }
             .navigationTitle("Ajustes")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
-                ToolbarItem(placement: .bottomBar) {
-                    Button(role: .destructive) { store.signOutAll() } label: { Text("Cerrar sesión") }
-                }
-            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
             .sheet(isPresented: $showRuleSheet) { RuleSheet() }
             .onAppear { backupURL = store.backupFile() }
             .fileImporter(isPresented: $showRestore, allowedContentTypes: [.json]) { result in

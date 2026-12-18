@@ -1,0 +1,59 @@
+name: Native screenshots (simulator)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ios-native/**'
+      - '.github/workflows/screenshots-native.yml'
+
+jobs:
+  shots:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: ios-native
+        run: xcodegen generate
+      - name: Build for simulator
+        working-directory: ios-native
+        run: xcodebuild -project Cuadra.xcodeproj -scheme Cuadra -sdk iphonesimulator -configuration Debug -derivedDataPath build -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} build
+      - name: Capture screens
+        working-directory: ios-native
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if 'iPhone 1' in x['name'] and 'Pro' in x['name'] and 'Max' not in x['name']))")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Cuadra.app
+          mkdir -p shots
+          shoot() { # name, appearance, args...
+            name=$1; mode=$2; shift 2
+            xcrun simctl ui "$UDID" appearance "$mode"
+            xcrun simctl launch "$UDID" com.techconnectdr.cuadra "$@" >/dev/null
+            sleep 5
+            xcrun simctl io "$UDID" screenshot "shots/$name-$mode.png"
+            xcrun simctl terminate "$UDID" com.techconnectdr.cuadra
+          }
+          for mode in light dark; do
+            shoot login $mode
+            shoot inicio $mode -cuadra.demo 1 -cuadra.page 0
+            shoot movimientos $mode -cuadra.demo 1 -cuadra.page 1
+            shoot cuentas $mode -cuadra.demo 1 -cuadra.page 7
+            shoot presupuesto $mode -cuadra.demo 1 -cuadra.page 2
+            shoot metas $mode -cuadra.demo 1 -cuadra.page 3
+            shoot deudas $mode -cuadra.demo 1 -cuadra.page 4
+            shoot reportes $mode -cuadra.demo 1 -cuadra.page 5
+            shoot recurrentes $mode -cuadra.demo 1 -cuadra.page 6
+            shoot mas $mode -cuadra.demo 1 -cuadra.sheet more
+            shoot acerca $mode -cuadra.demo 1 -cuadra.sheet about
+            shoot ajustes $mode -cuadra.demo 1 -cuadra.sheet settings
+            shoot agregar $mode -cuadra.demo 1 -cuadra.sheet add
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-screenshots
+          path: ios-native/shots
+          if-no-files-found: error

@@ -14,187 +14,6 @@ func monogram(_ text: String) -> String {
     return String(text.prefix(2)).uppercased()
 }
 
-struct DashboardView: View {
-    @EnvironmentObject var store: Store
-    @Environment(\.cuadraTheme) var theme
-    @Binding var selection: Int
-    @AppStorage("cuadra.private") private var privateMode = false
-    @State private var showAccounts = false
-    @State private var showAdd = false
-    @State private var addIncome = false
-    @State private var showSettings = false
-    @State private var showAddAccount = false
-    @State private var showTransfer = false
-    @State private var showShared = false
-    @State private var showCommand = false
-    @State private var reconciling: Account?
-    @State private var animatedAvailable = 0.0
-    private var available: Double {
-        if !store.accounts.isEmpty { return store.accountsTotalDOP }
-        return store.transactions.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }
-    }
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    greetingHeader
-                    if store.syncFailed || store.pendingCount > 0 { syncBanner }
-                    if store.signedIn && !store.isDemo && store.accounts.isEmpty { onboardingCard }
-                    balanceCard
-                    NetWorthCard()
-                    quickActions
-                    if !store.accounts.isEmpty { accountsSection }
-                    if !store.transactions.isEmpty { recentSection }
-                    ForecastCard()
-                }.padding(16)
-            }
-            .background(theme.paper.ignoresSafeArea())
-            .navigationTitle("Tu dinero hoy")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("Ajustes") }
-            }
-            .refreshable { await store.load() }
-            .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: addIncome) }
-            .sheet(isPresented: $showSettings) { SettingsView() }
-            .sheet(isPresented: $showAddAccount) { AddAccountSheet() }
-            .sheet(isPresented: $showAccounts) { AccountsView() }
-            .sheet(isPresented: $showTransfer) { TransferSheet() }
-            .sheet(isPresented: $showShared) { SharedView() }
-            .sheet(isPresented: $showCommand) { CommandPaletteSheet(selection: $selection, onNewTransaction: { addIncome = false; showAdd = true }, onOpenSettings: { showSettings = true }) }
-            .sheet(item: $reconciling) { account in ReconcileSheet(account: account) }
-        }
-    }
-    private static let greetingFormatter: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "es_DO"); f.dateFormat = "EEEE, d 'de' MMMM"; return f }()
-    private var greetingDate: String { Self.greetingFormatter.string(from: Date()) }
-    private var greetingHeader: some View {
-        HStack(spacing: 12) {
-            Text(store.greetingInitial).font(.sora(size: 17, .bold)).frame(width: 44, height: 44).background(theme.accent).foregroundStyle(.white).clipShape(Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text(greetingDate).font(.ui(.caption)).foregroundStyle(theme.muted)
-                Text("Hola, \(store.greetingName)").font(.ui(.title3, .bold)).foregroundStyle(theme.ink)
-            }
-            Spacer()
-            Menu {
-                Button("Ver reportes") { selection = 5 }
-                Button("Presupuesto") { selection = 2 }
-                Button("Movimientos") { selection = 1 }
-                Divider()
-                Button("Recurrentes") { selection = 6 }
-                Button("Espacio compartido") { showShared = true }
-                Button("Comando rápido") { showCommand = true }
-                Button(privateMode ? "Mostrar montos" : "Ocultar montos") { privateMode.toggle() }
-                Button("Ver cuentas") { showAccounts = true }
-                Button("Ajustes") { showSettings = true }
-                Divider()
-                Button("Cerrar sesión", role: .destructive) { store.signOutAll() }
-            } label: { Image(systemName: "ellipsis.circle").font(.ui(.title2)).foregroundStyle(theme.accent).frame(width: 44, height: 44) }.accessibilityLabel("Más opciones")
-        }
-    }
-    private var syncBanner: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "wifi.slash").foregroundStyle(theme.orange)
-            Text(store.pendingCount > 0 ? "\(store.pendingCount) cambios pendientes de subir. Se sincronizan al volver la conexión." : "Sin conexión. Mostrando tus últimos datos guardados.").font(.ui(.footnote)).foregroundStyle(theme.ink)
-            Spacer()
-            Button("Reintentar") { Task { await store.load() } }.font(.ui(.footnote, .semibold)).frame(minHeight: 44)
-        }.padding(.horizontal, 14).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-    private var onboardingCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: "wallet.pass.fill").font(.ui(.title2)).foregroundStyle(theme.accent)
-            Text("Comencemos con tu primera cuenta").font(.ui(.headline)).foregroundStyle(theme.ink)
-            Text("Agrega una cuenta para ver tus saldos en el panorama general. Tus datos viajan contigo, sincronizados y privados.").font(.ui(.subheadline)).foregroundStyle(theme.muted)
-            HStack(spacing: 10) {
-                Button("Agregar cuenta") { showAddAccount = true }.buttonStyle(.borderedProminent).tint(theme.accent)
-                Button("Registrar movimiento") { addIncome = false; showAdd = true }.buttonStyle(.bordered)
-            }
-        }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
-    }
-    private var balanceCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack { Text("Disponible hoy").foregroundStyle(Color(hex: 0xB8C8DF)); Spacer(); Text(store.isDemo ? "Demo" : "DOP").font(.ui(.caption, .semibold)).foregroundStyle(Color(hex: 0x7DB6F7)) }
-            Text(moneyText(animatedAvailable)).font(.sora(size: 42, .bold)).foregroundStyle(.white).contentTransition(.numericText()).privacy(privateMode, radius: 6)
-            HStack(spacing: 16) {
-                stat(label: "Entró", value: "+" + moneyText(store.transactions.filter { $0.amount > 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }))
-                stat(label: "Salió", value: "−" + moneyText(abs(store.transactions.filter { $0.amount < 0 }.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) })))
-                stat(label: "Pendientes", value: "\(store.transactions.filter { !$0.reviewed }.count)")
-            }
-            flowBars
-        }
-        .padding(22).frame(maxWidth: .infinity, alignment: .leading)
-        .background(LinearGradient(colors: [theme.navy, Color(hex: 0x12376F)], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .overlay { Circle().stroke(Color.white.opacity(0.14), lineWidth: 26).frame(width: 230, height: 230).offset(x: 118, y: -78) }
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-        .onAppear { animatedAvailable = available }
-        .onChange(of: available) { _, newValue in withAnimation(.easeOut(duration: 0.8)) { animatedAvailable = newValue } }
-    }
-    private func stat(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) { Text(label).font(.ui(.caption)).foregroundStyle(Color(hex: 0x8FA4C2)); Text(value).font(.ui(.subheadline, .semibold)).foregroundStyle(.white) }
-    }
-    private var flowBars: some View {
-        let recent = Array(store.transactions.prefix(7).reversed())
-        let maxValue = max(recent.map { abs($0.amount) }.max() ?? 1, 1)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .bottom, spacing: 8) {
-                ForEach(Array(recent.enumerated()), id: \.offset) { _, tx in
-                    RoundedRectangle(cornerRadius: 4).fill(tx.amount >= 0 ? Color(hex: 0x58A6F4) : Color(hex: 0xF28A43))
-                        .frame(width: 18, height: max(6, 44 * abs(tx.amount) / maxValue))
-                }
-            }.frame(height: 48, alignment: .bottom)
-            Text("Últimos 7 movimientos").font(.ui(.caption2)).foregroundStyle(Color(hex: 0x8399B6))
-        }
-    }
-    private var quickActions: some View {
-        HStack(spacing: 10) {
-            quickButton(icon: "plus", title: "Gasto", filled: true) { addIncome = false; showAdd = true }
-            quickButton(icon: "arrow.up.right", title: "Ingreso", filled: false) { addIncome = true; showAdd = true }
-            quickButton(icon: "arrow.right.arrow.left", title: "Transferir", filled: false) { showTransfer = true }
-            quickButton(icon: "building.columns.fill", title: "Cuenta", filled: false) { showAddAccount = true }
-        }
-    }
-    private func quickButton(icon: String, title: String, filled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 7) {
-                Image(systemName: icon).font(.system(size: 17, weight: .semibold))
-                    .frame(width: 46, height: 46)
-                    .background(filled ? theme.accent : theme.raised)
-                    .foregroundStyle(filled ? .white : theme.accent)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                Text(title).font(.ui(.caption, .medium)).foregroundStyle(theme.ink)
-            }.frame(maxWidth: .infinity)
-        }.buttonStyle(.plain)
-    }
-    private var accountsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack { Text("Cuentas").font(.ui(.headline)).foregroundStyle(theme.ink); Spacer(); Button("Ver todas") { showAccounts = true }.font(.ui(.subheadline)).foregroundStyle(theme.accent) }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(store.accounts) { account in
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                Text(monogram(account.institution)).font(.ui(.caption, .bold)).frame(width: 34, height: 34).background(theme.navy).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 9))
-                                Text(account.institution).font(.ui(.subheadline, .medium)).foregroundStyle(theme.ink).lineLimit(1)
-                                Spacer(); Text(account.currency).font(.ui(.caption2)).foregroundStyle(theme.muted)
-                            }
-                            Text(moneyText(account.balance, currency: account.currency)).font(.ui(.headline)).foregroundStyle(theme.ink).privacy(privateMode, radius: 4)
-                            Text(account.name + (account.lastFour.map { " · \($0)" } ?? "")).font(.ui(.caption)).foregroundStyle(theme.muted)
-                        }
-                        .padding(16).frame(width: 210).background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).contextMenu { Button("Conciliar cuenta") { reconciling = account } }
-                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
-                    }
-                }
-            }
-        }
-    }
-    private var recentSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Movimientos recientes").font(.ui(.headline)).foregroundStyle(theme.ink)
-            VStack(spacing: 0) {
-                ForEach(store.transactions.prefix(4)) { tx in TransactionRow(tx: tx) }
-            }.background(theme.surface).clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line))
-        }
-    }
-}
-
 struct TransactionRow: View {
     let tx: Tx
     @Environment(\.cuadraTheme) var theme
@@ -207,7 +26,7 @@ struct TransactionRow: View {
                     Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
                     if !tx.reviewed { Circle().fill(theme.orange).frame(width: 7, height: 7) }
                 }
-                HStack(spacing: 5) { Circle().fill(categoryColor(tx.category)).frame(width: 7, height: 7); Text("\(tx.category) · \(tx.accountName) · \(tx.occurredOn)").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(1) }
+                HStack(spacing: 5) { Circle().fill(categoryColor(tx.category)).frame(width: 7, height: 7); Text("\(tx.category) · \(tx.accountName) · \(friendlyDay(tx.occurredOn))").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(1) }
                 if let tags = tx.tags, !tags.isEmpty {
                     HStack(spacing: 5) { ForEach(tags, id: \.self) { tag in Text(tag).font(.ui(.caption2, .medium)).padding(.horizontal, 7).padding(.vertical, 2).background(theme.raised).foregroundStyle(theme.accent).clipShape(Capsule()) } }
                 }
@@ -222,35 +41,67 @@ struct TransactionsView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @State private var search = ""
+    @State private var onlyPending = false
     @State private var showAdd = false
     @State private var showImporter = false
     @State private var importSummary: String?
     @State private var editingTx: Tx?
+    private var pendingCount: Int { store.transactions.filter { !$0.reviewed }.count }
     private var filtered: [Tx] {
-        guard !search.isEmpty else { return store.transactions }
+        let base = onlyPending ? store.transactions.filter { !$0.reviewed } : store.transactions
+        guard !search.isEmpty else { return base }
         let query = search.lowercased()
-        return store.transactions.filter { "\($0.merchant) \($0.category) \($0.accountName) \(($0.tags ?? []).joined(separator: " "))".lowercased().contains(query) }
+        return base.filter { "\($0.merchant) \($0.category) \($0.accountName) \(($0.tags ?? []).joined(separator: " "))".lowercased().contains(query) }
+    }
+    private var groups: [(key: String, items: [Tx])] {
+        var order: [String] = []
+        var buckets: [String: [Tx]] = [:]
+        for tx in filtered {
+            let key = String(tx.occurredOn.prefix(7))
+            if buckets[key] == nil { order.append(key) }
+            buckets[key, default: []].append(tx)
+        }
+        return order.map { (key: $0, items: buckets[$0] ?? []) }
+    }
+    private func monthTitle(_ key: String) -> String { Fmt.month.date(from: key).map { Spanish.monthYear.string(from: $0).capitalizedFirst } ?? key }
+    private var reviewBar: some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(pendingCount)").font(.sora(size: 28)).foregroundStyle(theme.ink)
+                Text("Por revisar").font(.ui(.caption)).foregroundStyle(theme.muted)
+            }
+            Spacer()
+            Picker("Filtro", selection: $onlyPending) { Text("Todos").tag(false); Text("Por revisar").tag(true) }.pickerStyle(.segmented).frame(maxWidth: 230)
+        }.padding(.horizontal, 16).padding(.vertical, 10)
     }
     var body: some View {
         NavigationStack {
-            Group {
+            VStack(spacing: 0) {
+                reviewBar
                 if filtered.isEmpty {
-                    ContentUnavailableView("Sin movimientos", systemImage: "list.bullet", description: Text("Agrega tu primer movimiento con el botón +."))
+                    ContentUnavailableView(onlyPending ? "Todo revisado" : "Sin movimientos", systemImage: onlyPending ? "checkmark.circle" : "list.bullet", description: Text(onlyPending ? "No tienes movimientos por revisar." : "Agrega tu primer movimiento con el botón +."))
                 } else {
                     List {
-                        ForEach(filtered) { tx in
-                        TransactionRow(tx: tx)
-                            .listRowBackground(theme.surface)
-                            .swipeActions(edge: .leading) { Button { Task { await store.toggleReviewed(tx) } } label: { Label(tx.reviewed ? "Marcar pendiente" : "Marcar revisado", systemImage: "eye") }.tint(.green) }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button(role: .destructive) { Task { await store.deleteTransaction(tx) } } label: { Label("Borrar", systemImage: "trash") } }
-                            .contextMenu { Button("Marcar revisado") { Task { await store.toggleReviewed(tx) } }; Button("Copiar monto") { UIPasteboard.general.string = "\(tx.amount)" }; Button("Editar") { editingTx = tx } }
-                            .onTapGesture { editingTx = tx }
-                    }
+                        ForEach(groups, id: \.key) { group in
+                            Section {
+                                ForEach(group.items) { tx in
+                                    TransactionRow(tx: tx)
+                                        .listRowInsets(EdgeInsets()).listRowBackground(theme.surface)
+                                        .swipeActions(edge: .leading) { Button { Task { await store.toggleReviewed(tx) } } label: { Label(tx.reviewed ? "Marcar pendiente" : "Marcar revisado", systemImage: "eye") }.tint(.green) }
+                                        .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button(role: .destructive) { Task { await store.deleteTransaction(tx) } } label: { Label("Borrar", systemImage: "trash") } }
+                                        .contextMenu { Button("Marcar revisado") { Task { await store.toggleReviewed(tx) } }; Button("Copiar monto") { UIPasteboard.general.string = "\(tx.amount)" }; Button("Editar") { editingTx = tx } }
+                                        .onTapGesture { editingTx = tx }
+                                }
+                            } header: {
+                                Text(monthTitle(group.key)).font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted).textCase(nil)
+                            }
+                        }
                     }.listStyle(.plain).scrollContentBackground(.hidden)
                 }
             }
             .background(theme.paper.ignoresSafeArea())
             .navigationTitle("Movimientos")
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "Buscar movimientos")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Nuevo movimiento") { showAdd = true }; Button("Importar CSV") { showImporter = true } } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel("Agregar movimiento") } }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }

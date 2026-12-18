@@ -268,6 +268,7 @@ final class Store: ObservableObject {
     private var persistSink: AnyCancellable?
     init() {
         signedIn = client.isSignedIn
+        if UserDefaults.standard.bool(forKey: "cuadra.demo") { isDemo = true }
         if let uid = client.userId, let snap = Persistence.load(uid: uid) {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
             budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules
