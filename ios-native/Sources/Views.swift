@@ -241,7 +241,7 @@ struct BudgetsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    let plannedTotal = store.budgets.reduce(0.0) { $0 + $1.plannedCents / 100 }
+                    let plannedTotal = store.budgets.reduce(0.0) { $0 + Double($1.plannedCents) / 100 }
                     HStack(spacing: 12) {
                         summaryCard(title: "Ingresos", value: income)
                         summaryCard(title: "Por asignar", value: income - plannedTotal)
