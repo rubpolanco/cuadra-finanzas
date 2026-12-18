@@ -445,6 +445,24 @@ test('native bridge wires splash, status bar, haptics, resume sync, reminders, a
   assert.match(worker, /native-bridge\.js/);
 });
 
+test('native app uses the real brand mark, Keychain sessions, and native menus', async () => {
+  const [app, views, data] = await Promise.all([
+    readFile(new URL('ios-native/Sources/App.swift', root), 'utf8'),
+    readFile(new URL('ios-native/Sources/Views.swift', root), 'utf8'),
+    readFile(new URL('ios-native/Sources/Data.swift', root), 'utf8'),
+  ]);
+  assert.match(app, /Image\("BrandMark"\)/);
+  assert.match(views, /struct GoalContributeSheet/);
+  assert.match(views, /struct AddGoalSheet/);
+  assert.match(views, /swipeActions/);
+  assert.match(views, /contextMenu/);
+  assert.match(views, /UIPasteboard/);
+  assert.match(app, /ShareLink/);
+  assert.match(data, /Keychain\.set\(accessToken/);
+  assert.match(data, /refreshSession/);
+  assert.match(data, /grant_type=refresh_token/);
+});
+
 test('transfers and recurring items are private and functional', async () => {
   const [sql, cloud, features] = await Promise.all([
     readFile(new URL('supabase/migrations/202612170002_transfers_recurring.sql', root), 'utf8'),

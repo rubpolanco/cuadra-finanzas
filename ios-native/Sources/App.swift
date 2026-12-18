@@ -29,15 +29,19 @@ struct RootView: View {
 }
 
 struct MainTabsView: View {
+    @Environment(\.cuadraTheme) var theme
+    @State private var selection = 0
     var body: some View {
-        TabView {
-            DashboardView().tabItem { Label("Inicio", systemImage: "house.fill") }
-            TransactionsView().tabItem { Label("Movimientos", systemImage: "list.bullet") }
-            BudgetsView().tabItem { Label("Presupuesto", systemImage: "chart.pie.fill") }
-            GoalsView().tabItem { Label("Metas", systemImage: "target") }
-            DebtsView().tabItem { Label("Deudas", systemImage: "creditcard.fill") }
-            ReportsView().tabItem { Label("Reportes", systemImage: "chart.bar.fill") }
+        TabView(selection: $selection) {
+            DashboardView(selection: $selection).tag(0).tabItem { Label("Inicio", systemImage: "house.fill") }
+            TransactionsView().tag(1).tabItem { Label("Movimientos", systemImage: "list.bullet") }
+            BudgetsView().tag(2).tabItem { Label("Presupuesto", systemImage: "chart.pie.fill") }
+            GoalsView().tag(3).tabItem { Label("Metas", systemImage: "target") }
+            DebtsView().tag(4).tabItem { Label("Deudas", systemImage: "creditcard.fill") }
+            ReportsView().tabItem { Label("Reportes", systemImage: "chart.bar.fill") }.tag(5)
         }
+        .tint(theme.accent)
+        .sensoryFeedback(.impact(weight: .light), trigger: selection)
     }
 }
 
@@ -64,10 +68,11 @@ struct LoginView: View {
     private var brandPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12).fill(theme.navy)
-                    Text("C").font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(Color(hex: 0x3B8FF0))
-                }.frame(width: 48, height: 48)
+                Image("BrandMark")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 52, height: 52)
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
                 Text("cuadra").font(.system(size: 24, weight: .bold, design: .rounded)).foregroundStyle(.white)
             }
             Text("Tu dinero,\nen orden.").font(.system(size: 38, weight: .bold, design: .rounded)).foregroundStyle(.white)
@@ -80,7 +85,7 @@ struct LoginView: View {
         }
         .padding(28)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.navy)
+        .background(LinearGradient(colors: [theme.navy, Color(hex: 0x12376F)], startPoint: .topLeading, endPoint: .bottomTrailing))
     }
     private func trustRow(icon: String, text: String) -> some View {
         HStack(spacing: 12) { Image(systemName: icon).foregroundStyle(Color(hex: 0x7DB6F7)); Text(text).font(.subheadline).foregroundStyle(Color(hex: 0xE6EEFB)) }
@@ -140,6 +145,11 @@ struct SettingsView: View {
     @Environment(\.cuadraTheme) var theme
     @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
     @Environment(\.dismiss) private var dismiss
+    private var csvText: String {
+        let header = "date,description,category,account,amount,currency,reviewed"
+        let rows = store.transactions.map { "\($0.occurredOn),\($0.merchant),\($0.category),\($0.accountName),\($0.amount),\($0.currency),\($0.reviewed ? "yes" : "no")" }
+        return ([header] + rows).joined(separator: "\n")
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -147,6 +157,9 @@ struct SettingsView: View {
                     Picker("Tema", selection: $themeRaw) {
                         ForEach(AppTheme.allCases, id: \.self) { option in Text(option.label).tag(option.rawValue) }
                     }.pickerStyle(.segmented)
+                }
+                Section("Datos") {
+                    ShareLink(item: csvText) { Label("Exportar movimientos (CSV)", systemImage: "square.and.export") }
                 }
                 Section("Cuenta") {
                     if store.isDemo {

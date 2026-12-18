@@ -1,31 +1,65 @@
 import Foundation
 import SwiftUI
+import Security
 
 enum ClientError: LocalizedError {
     case message(String)
     var errorDescription: String? { switch self { case .message(let text): return text } }
 }
 
+
+enum Keychain {
+    static func set(_ value: String, for key: String) {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.techconnectdr.cuadra", kSecAttrAccount as String: key]
+        SecItemDelete(query as CFDictionary)
+        var insert = query
+        insert[kSecValueData as String] = Data(value.utf8)
+        insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        SecItemAdd(insert as CFDictionary, nil)
+    }
+    static func get(_ key: String) -> String? {
+        var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.techconnectdr.cuadra", kSecAttrAccount as String: key, kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+    static func remove(_ key: String) {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.techconnectdr.cuadra", kSecAttrAccount as String: key]
+        SecItemDelete(query as CFDictionary)
+    }
+}
+
 final class SupabaseClient {
     static let baseURL = "https://ukcxorhnarortizfqvcj.supabase.co"
     static let publishableKey = "sb_publishable_bKJ6u-eh1m16Y7-KIGKkJA_U1c8KWaw"
     @Published var accessToken: String? {
-        didSet { UserDefaults.standard.set(accessToken, forKey: "cuadra.accessToken") }
+        didSet { if let accessToken { Keychain.set(accessToken, for: "accessToken") } else { Keychain.remove("accessToken") } }
+    }
+    @Published var refreshToken: String? {
+        didSet { if let refreshToken { Keychain.set(refreshToken, for: "refreshToken") } else { Keychain.remove("refreshToken") } }
     }
     @Published var userId: String? {
-        didSet { UserDefaults.standard.set(userId, forKey: "cuadra.userId") }
+        didSet { if let userId { Keychain.set(userId, for: "userId") } else { Keychain.remove("userId") } }
     }
     init() {
-        accessToken = UserDefaults.standard.string(forKey: "cuadra.accessToken")
-        userId = UserDefaults.standard.string(forKey: "cuadra.userId")
+        accessToken = Keychain.get("accessToken")
+        refreshToken = Keychain.get("refreshToken")
+        userId = Keychain.get("userId")
     }
     var isSignedIn: Bool { accessToken != nil && userId != nil }
     func signOut() {
-        accessToken = nil; userId = nil
-        UserDefaults.standard.removeObject(forKey: "cuadra.accessToken")
-        UserDefaults.standard.removeObject(forKey: "cuadra.userId")
+        accessToken = nil; refreshToken = nil; userId = nil
     }
-    private func request(_ path: String, method: String = "GET", body: Data? = nil, auth: Bool = true, preferReturn: Bool = false) async throws -> Data {
+    func refreshSession() async throws {
+        guard let token = refreshToken else { throw ClientError.message("Sesión expirada") }
+        let body = try JSONEncoder().encode(["refresh_token": token])
+        let data = try await perform("/auth/v1/token?grant_type=refresh_token", method: "POST", body: body, auth: false)
+        let decoded = try JSONDecoder().decode(AuthResponse.self, from: data.0)
+        guard let newToken = decoded.accessToken else { throw ClientError.message("Sesión expirada") }
+        accessToken = newToken
+        if let newRefresh = decoded.refreshToken { refreshToken = newRefresh }
+    }
+    private func perform(_ path: String, method: String = "GET", body: Data? = nil, auth: Bool = true, preferReturn: Bool = false) async throws -> (Data, Int) {
         guard let url = URL(string: Self.baseURL + path) else { throw ClientError.message("URL inválida") }
         var req = URLRequest(url: url)
         req.httpMethod = method
@@ -35,12 +69,19 @@ final class SupabaseClient {
         if preferReturn { req.setValue("return=representation", forHTTPHeaderField: "Prefer") }
         if let body { req.httpBody = body }
         let (data, response) = try await URLSession.shared.data(for: req)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            let decoded = try? JSONDecoder().decode(ErrorBody.self, from: data)
-            let hostText = response.url?.absoluteString ?? "sin conexión"
-            throw ClientError.message(decoded?.message ?? decoded?.errorDescription ?? "Error de conexión (\(hostText))")
+        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+    }
+    private func request(_ path: String, method: String = "GET", body: Data? = nil, auth: Bool = true, preferReturn: Bool = false) async throws -> Data {
+        var result = try await perform(path, method: method, body: body, auth: auth, preferReturn: preferReturn)
+        if result.1 == 401 && auth && refreshToken != nil {
+            try? await refreshSession()
+            result = try await perform(path, method: method, body: body, auth: auth, preferReturn: preferReturn)
         }
-        return data
+        guard (200...299).contains(result.1) else {
+            let decoded = try? JSONDecoder().decode(ErrorBody.self, from: result.0)
+            throw ClientError.message(decoded?.message ?? decoded?.errorDescription ?? "Error de conexión")
+        }
+        return result.0
     }
     func signIn(email: String, password: String, signUp: Bool) async throws {
         let payload = ["email": email, "password": password]
@@ -48,7 +89,9 @@ final class SupabaseClient {
         let path = signUp ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password"
         let data = try await request(path, method: "POST", body: body, auth: false)
         let decoded = try JSONDecoder().decode(AuthResponse.self, from: data)
-        accessToken = decoded.accessToken
+        guard let token = decoded.accessToken else { throw ClientError.message("Revisa tu correo para confirmar tu cuenta.") }
+        accessToken = token
+        refreshToken = decoded.refreshToken
         userId = decoded.user.id
     }
     func fetchTransactions() async throws -> [Tx] {
@@ -75,6 +118,24 @@ final class SupabaseClient {
         let data = try await request("/rest/v1/transactions", method: "POST", body: try JSONEncoder().encode(tx), preferReturn: true)
         let rows = try JSONDecoder().decode([Tx].self, from: data)
         guard let created = rows.first else { throw ClientError.message("No se pudo guardar el movimiento") }
+        return created
+    }
+    func updateGoalCurrent(id: String, cents: Int) async throws {
+        let body = try JSONEncoder().encode(["current_cents": cents])
+        _ = try await request("/rest/v1/savings_goals?id=eq.\(id)", method: "PATCH", body: body, preferReturn: true)
+    }
+    func patchTransaction(id: String, reviewed: Bool) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["reviewed": reviewed])
+        _ = try await request("/rest/v1/transactions?id=eq.\(id)", method: "PATCH", body: body, preferReturn: true)
+    }
+    func deleteTransaction(id: String) async throws {
+        _ = try await request("/rest/v1/transactions?id=eq.\(id)", method: "DELETE")
+    }
+    func insertGoal(payload: [String: Any]) async throws -> Goal {
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let data = try await request("/rest/v1/savings_goals", method: "POST", body: body, preferReturn: true)
+        let rows = try JSONDecoder().decode([Goal].self, from: data)
+        guard let created = rows.first else { throw ClientError.message("No se pudo guardar la meta") }
         return created
     }
     func recordDebtPayment(debtId: String, amountCents: Int, date: String) async throws {
@@ -140,6 +201,34 @@ final class Store: ObservableObject {
         guard let uid = client.userId else { return false }
         let payload = NewTransaction(userId: uid, merchant: merchant, category: category, accountName: account, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: tags)
         do { let saved = try await client.insertTransaction(payload); transactions.insert(saved, at: 0); return true } catch { return false }
+    }
+    func addToGoal(_ goal: Goal, amount: Double) async {
+        guard amount > 0, let index = goals.firstIndex(where: { $0.id == goal.id }) else { return }
+        let cents = Int((amount * 100).rounded())
+        if isDemo { goals[index].currentCents += cents; return }
+        let previous = goals[index].currentCents
+        goals[index].currentCents += cents
+        do { try await client.updateGoalCurrent(id: goal.id ?? "", cents: goals[index].currentCents) } catch { goals[index].currentCents = previous }
+    }
+    func toggleReviewed(_ tx: Tx) async {
+        guard let index = transactions.firstIndex(where: { ($0.id ?? "x") == (tx.id ?? "x") && $0.merchant == tx.merchant && $0.occurredOn == tx.occurredOn }) else { return }
+        transactions[index].reviewed.toggle()
+        if isDemo { return }
+        guard let id = tx.id else { return }
+        do { try await client.patchTransaction(id: id, reviewed: transactions[index].reviewed) } catch { transactions[index].reviewed.toggle() }
+    }
+    func deleteTransaction(_ tx: Tx) async {
+        guard let index = transactions.firstIndex(where: { ($0.id ?? "x") == (tx.id ?? "x") && $0.merchant == tx.merchant && $0.occurredOn == tx.occurredOn }) else { return }
+        let removed = transactions.remove(at: index)
+        if isDemo { return }
+        guard let id = tx.id else { transactions.insert(removed, at: index); return }
+        do { try await client.deleteTransaction(id: id) } catch { transactions.insert(removed, at: index) }
+    }
+    @discardableResult func addGoal(name: String, target: Double, current: Double) async -> Bool {
+        if isDemo { goals.append(Goal(id: UUID().uuidString, name: name, targetCents: Int(target * 100), currentCents: Int(current * 100), currency: "DOP", deadline: nil)); return true }
+        guard let uid = client.userId else { return false }
+        let payload: [String: Any] = ["user_id": uid, "name": name, "target_cents": Int(target * 100), "current_cents": Int(current * 100), "currency": "DOP"]
+        do { let saved = try await client.insertGoal(payload: payload); goals.append(saved); return true } catch { return false }
     }
     func payDebt(_ debt: Debt, amount: Double) async {
         let cents = Int((amount * 100).rounded())

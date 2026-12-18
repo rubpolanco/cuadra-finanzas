@@ -1,7 +1,7 @@
 import Foundation
 
 struct AuthResponse: Decodable {
-    let accessToken: String
+    let accessToken: String?
     let refreshToken: String?
     let user: AuthUser
     enum CodingKeys: String, CodingKey { case accessToken = "access_token", refreshToken = "refresh_token", user }
