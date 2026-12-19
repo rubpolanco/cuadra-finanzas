@@ -240,13 +240,13 @@ struct AddTransactionSheet: View {
                     }
                     if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.ui(.caption)).foregroundStyle(.secondary) }
                 }.listRowBackground(RowGlass())
+                Section { AmountHero(title: isIncome ? "Monto del ingreso" : "Monto del gasto", text: $amountText, currency: currency) }
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     if let learned = Learner.suggest(merchant: merchant, income: isIncome, history: store.transactions), learned.category != category {
                         HStack { SuggestionChip(category: learned.category, caption: tr(learned.confidence >= 0.95 ? "Sugerido" : "Posible"), detail: tr(learned.category), strong: learned.confidence >= 0.95, hint: tr("Usa esta categoría según tu historial")) { category = learned.category }; Spacer(minLength: 0) }
                             .listRowBackground(RowGlass()).listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                     }
-                    TextField("Monto", text: $amountText).keyboardType(.decimalPad)
                     Picker("Moneda", selection: $currency) { ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) } }
                     CategoryPicker(title: "Categoría", selection: $category, income: isIncome)
                     let frequent = Catalog.frequent(store.transactions, income: isIncome)
@@ -294,7 +294,7 @@ struct AddTransactionSheet: View {
                 let list = income ? Catalog.income : Catalog.expense
                 if !list.contains(where: { $0.name == category }) { category = list[0].name }
             }
-            .dismissKeyboardOnScroll()
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle(isIncome ? "Nuevo ingreso" : "Nuevo gasto")
             .onChange(of: voice.transcript) { _, text in smartText = text }
             .task(id: smartText) { await refineSmart(smartText) }
@@ -353,6 +353,7 @@ struct BudgetsView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @State private var showBudgetEdit = false
+    @State private var showMove = UserDefaults.standard.string(forKey: "cuadra.sheet") == "envelope"
     private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
     private var monthKey: String { let f = Fmt.month; return f.string(from: Date()) }
     private func spent(_ category: String, monthPrefix: String? = nil) -> Double {
@@ -364,14 +365,27 @@ struct BudgetsView: View {
         BudgetMath.carryIn(rollover: store.budgets.first { $0.category == category }?.rollover ?? false, planned: planned, spentLastMonth: spent(category, monthPrefix: lastMonthKey))
     }
     private var income: Double { Aggregates.totals(store.transactions, monthPrefix: monthKey) { store.converted($0, from: $1) }.income }
+    /// One row per envelope: base plan and what is left after spending, in cents.
+    private var moveRows: [EnvelopeMoveSheet.Row] {
+        categories.map { category in
+            let base = store.budgets.first { $0.category == category }?.plannedCents ?? 0
+            let carried = carry(category, planned: Double(base) / 100)
+            return EnvelopeMoveSheet.Row(category: category, baseCents: base, availableCents: Int(((Double(base) / 100 + carried - spent(category)) * 100).rounded()))
+        }
+    }
     var body: some View {
         Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     let plannedTotal = store.budgets.reduce(0.0) { $0 + Double($1.plannedCents) / 100 }
+                    let left = income - plannedTotal
                     HStack(spacing: 12) {
                         summaryCard(title: "Ingresos", value: income)
-                        summaryCard(title: "Por asignar", value: income - plannedTotal)
+                        summaryCard(title: "Por asignar", value: left, tint: abs(left) < 0.005 ? Color(hex: 0x2F9E6E) : (left < 0 ? theme.dangerText : theme.orange))
+                    }
+                    if !store.budgets.isEmpty {
+                        Button { showMove = true } label: { Label("Mover dinero entre sobres", systemImage: "arrow.left.arrow.right").font(.ui(.subheadline, .semibold)).frame(maxWidth: .infinity, minHeight: 44) }
+                            .buttonStyle(.glass)
                     }
                     if store.budgets.isEmpty {
                         EmptyState(icon: "chart.pie", title: "Define tu presupuesto", message: "Asigna un monto a cada categoría y mira cuánto te queda en el mes.", action: "Definir presupuesto") { showBudgetEdit = true }
@@ -407,11 +421,12 @@ struct BudgetsView: View {
             .navigationTitle("Presupuesto")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Editar") { showBudgetEdit = true } } }
             .sheet(isPresented: $showBudgetEdit) { BudgetEditSheet() }
+            .sheet(isPresented: $showMove) { EnvelopeMoveSheet(rows: moveRows, month: monthKey) }
             .refreshable { await store.load() }
         }
     }
-    private func summaryCard(title: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6) }
+    private func summaryCard(title: String, value: Double, tint: Color? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text((value < -0.005 ? "−" : "") + moneyText(abs(value))).font(.ui(.title3, .bold)).foregroundStyle(tint ?? theme.ink).lineLimit(1).minimumScaleFactor(0.6) }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
     }
 }
@@ -532,15 +547,23 @@ struct PayDebtSheet: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     @State private var amountText = ""
+    private var quickOptions: [QuickAmount] {
+        let floor = min(debt.minimum, debt.balance)
+        return QuickAmounts.debt(minimum: debt.minimum, balance: debt.balance).map { value in
+            QuickAmount(label: tr(value == debt.balance ? "Total" : (value == floor ? "Mínimo" : "Mitad")), value: value)
+        }
+    }
     var body: some View {
         NavigationStack {
             Form {
-                Section("Pago de deuda") {
-                    Text(debt.name).font(.ui(.headline))
-                    TextField("Monto", text: $amountText).keyboardType(.decimalPad)
+                Section { AmountHero(title: "Monto del pago", text: $amountText, currency: debt.currency, note: debt.name) }
+                Section {
+                    LabeledContent("Saldo pendiente", value: moneyText(debt.balance, currency: debt.currency))
+                    LabeledContent("Saldo después del pago", value: moneyText(max(debt.balance - amountValue(amountText), 0), currency: debt.currency))
                 }.listRowBackground(RowGlass())
             }
-            .dismissKeyboardOnScroll()
+            .quickAmounts(quickOptions, text: $amountText)
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Registrar pago")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -700,6 +723,9 @@ struct ReportsView: View {
                 .frame(height: 210)
                 .chartForegroundStyleScale(domain: slices.map(\.name), range: slices.map { categoryColor($0.name) })
                 .overlay { VStack { Text(moneyText(total)).font(.ui(.headline)).foregroundStyle(theme.ink); Text("este período").font(.ui(.caption)).foregroundStyle(theme.muted) } }
+                if let top = slices.max(by: { $0.value < $1.value }), total > 0 {
+                    Text(trf("%@ es el %lld%% de tus gastos del período.", tr(top.name), Int(top.value / total * 100))).font(.ui(.footnote)).foregroundStyle(theme.muted)
+                }
                 VStack(spacing: 0) {
                     ForEach(slices, id: \.name) { slice in
                         HStack(spacing: 10) {
@@ -743,19 +769,34 @@ struct ReportsView: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.line))
                 }
             }
+            HStack(spacing: 6) {
+                Text("Menos").font(.ui(.caption2)).foregroundStyle(theme.muted)
+                ForEach([0.12, 0.35, 0.6, 0.9], id: \.self) { level in
+                    RoundedRectangle(cornerRadius: 4).fill(theme.accent.opacity(level)).frame(width: 16, height: 16)
+                }
+                Text("Más").font(.ui(.caption2)).foregroundStyle(theme.muted)
+                Spacer()
+                if let peak = daily.max(by: { $0.value < $1.value }), peak.value > 0 {
+                    Text(trf("Día más alto: %lld · %@", peak.key, moneyText(peak.value))).font(.ui(.caption2)).foregroundStyle(theme.muted)
+                }
+            }.accessibilityElement(children: .combine)
         }.padding(18).glassCard(16)
     }
     private var merchantsSection: some View {
         let top = Aggregates.spentByMerchant(periodTx) { store.converted($0, from: $1) }.prefix(5)
-        return VStack(alignment: .leading, spacing: 10) {
+        let biggest = max(top.map(\.value).max() ?? 1, 1)
+        return VStack(alignment: .leading, spacing: 12) {
             Text("Top comercios").font(.ui(.headline)).foregroundStyle(theme.ink)
             ForEach(Array(top.enumerated()), id: \.offset) { _, entry in
-                HStack(spacing: 12) {
-                    Text(monogram(entry.name)).font(.ui(.caption, .bold)).foregroundStyle(theme.accent).frame(width: 34, height: 34).background(theme.accent.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    Text(entry.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
-                    Spacer()
-                    Text(moneyText(entry.value)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
-                }
+                VStack(spacing: 6) {
+                    HStack(spacing: 12) {
+                        Text(monogram(entry.name)).font(.ui(.caption, .bold)).foregroundStyle(theme.accent).frame(width: 34, height: 34).background(theme.accent.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        Text(entry.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
+                        Spacer()
+                        Text(moneyText(entry.value)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
+                    }
+                    ProgressView(value: entry.value, total: biggest).tint(theme.accent).accessibilityHidden(true)
+                }.accessibilityElement(children: .combine)
             }
             if top.isEmpty { Text("Sin gastos registrados.").foregroundStyle(theme.muted) }
         }.padding(18).glassCard(16)
@@ -767,15 +808,28 @@ struct GoalContributeSheet: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     @State private var amountText = ""
+    private var remaining: Double { Double(goal.targetCents - goal.currentCents) / 100 }
+    private var afterPercent: Int {
+        guard goal.targetCents > 0 else { return 0 }
+        return min(100, Int(((Double(goal.currentCents) / 100 + amountValue(amountText)) / (Double(goal.targetCents) / 100) * 100).rounded()))
+    }
+    private var quickOptions: [QuickAmount] {
+        QuickAmounts.goal(remaining: remaining).map { value in
+            QuickAmount(label: remaining > 0 && value == remaining ? tr("Lo que falta") : "+" + Int(value).formatted(), value: value)
+        }
+    }
     var body: some View {
         NavigationStack {
             Form {
-                Section("Aporte") {
-                    Text(goal.name).font(.ui(.headline))
-                    TextField("Monto", text: $amountText).keyboardType(.decimalPad)
+                Section { AmountHero(title: "Monto del aporte", text: $amountText, currency: goal.currency, note: goal.name) }
+                Section {
+                    LabeledContent("Ahorrado", value: moneyText(Double(goal.currentCents) / 100, currency: goal.currency))
+                    LabeledContent("Meta", value: moneyText(Double(goal.targetCents) / 100, currency: goal.currency))
+                    LabeledContent("Después del aporte", value: "\(afterPercent)%")
                 }.listRowBackground(RowGlass())
             }
-            .dismissKeyboardOnScroll()
+            .quickAmounts(quickOptions, text: $amountText)
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Aportar")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -812,9 +866,9 @@ struct AddGoalSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { AmountHero(title: "Meta de ahorro", text: $targetText) }
                 Section("Nueva meta") {
                     TextField("Nombre", text: $name)
-                    TextField(trf("Meta (%@)", Money.symbol), text: $targetText).keyboardType(.decimalPad)
                     TextField(trf("Ahorrado (%@)", Money.symbol), text: $currentText).keyboardType(.decimalPad)
                 }.listRowBackground(RowGlass())
                 Section("Foto (opcional)") {
@@ -824,7 +878,7 @@ struct AddGoalSheet: View {
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
-            .dismissKeyboardOnScroll()
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Nueva meta")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -858,18 +912,18 @@ struct AddAccountSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { AmountHero(title: "Saldo actual", text: $balanceText, currency: currency) }
                 Section("Cuenta nueva") {
                     TextField("Nombre de la cuenta", text: $name)
                     TextField("Institución u origen", text: $institution)
                     Picker("Tipo", selection: $type) { Text("Corriente").tag("checking"); Text("Ahorros").tag("savings"); Text("Efectivo").tag("cash"); Text("Tarjeta de crédito").tag("credit"); Text("Billetera digital").tag("wallet"); Text("Inversión").tag("investment") }
                     Picker("Moneda", selection: $currency) { ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) } }
-                    TextField("Saldo actual", text: $balanceText).keyboardType(.decimalPad)
                     TextField("Últimos 4 dígitos (opcional)", text: $last4).keyboardType(.numberPad)
                     Picker("Origen", selection: $origin) { Text("Manual").tag("manual"); Text("Banco RD").tag("local_bank"); Text("Banco internacional").tag("international_bank"); Text("PayPal").tag("paypal"); Text("Wise").tag("wise"); Text("Revolut").tag("revolut") }
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
-            .dismissKeyboardOnScroll()
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle(existing == nil ? "Nueva cuenta" : "Editar cuenta")
             .onAppear { if let existing { name = existing.name; institution = existing.institution; type = existing.accountType; currency = existing.currency; balanceText = "\(existing.balance)"; last4 = existing.lastFour ?? ""; origin = existing.origin } }
             .toolbar {

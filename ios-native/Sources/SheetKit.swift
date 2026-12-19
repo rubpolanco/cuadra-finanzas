@@ -1,0 +1,110 @@
+import SwiftUI
+
+/// Amount typed in a sheet. Accepts a comma as the decimal mark.
+func amountValue(_ text: String) -> Double { Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0 }
+
+func currencySymbol(_ code: String) -> String {
+    if code == Money.base { return Money.symbol }
+    let formatter = NumberFormatter()
+    formatter.numberStyle = .currency
+    formatter.currencyCode = code
+    formatter.locale = Locale(identifier: "es_DO")
+    return formatter.currencySymbol ?? code
+}
+
+/// Suggested amounts for the quick chips. Pure, so tests cover it.
+enum QuickAmounts {
+    /// Whole amounts print without decimals, the rest with two.
+    static func text(_ value: Double) -> String {
+        value == value.rounded() ? String(Int(value)) : String(format: "%.2f", value)
+    }
+    /// Fixed steps below what the goal still needs, then the exact remainder.
+    static func goal(remaining: Double) -> [Double] {
+        let steps: [Double] = [500, 1000, 5000]
+        guard remaining > 0 else { return steps }
+        return steps.filter { $0 < remaining } + [remaining]
+    }
+    /// Minimum, half and full balance, without repeats and never above what is owed.
+    static func debt(minimum: Double, balance: Double) -> [Double] {
+        guard balance > 0 else { return [] }
+        let floor = Swift.min(minimum, balance)
+        var out: [Double] = []
+        if floor > 0 { out.append(floor) }
+        let half = (balance / 2).rounded()
+        if half > floor { out.append(half) }
+        if balance > floor { out.append(balance) }
+        return out
+    }
+}
+
+/// Big amount entry for money sheets. A solid card, because glass inside a Form row draws a grey band.
+struct AmountHero: View {
+    let title: String
+    @Binding var text: String
+    var currency: String = Money.base
+    var note: String? = nil
+    var noteColor: Color? = nil
+    @Environment(\.cuadraTheme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(LocalizedStringKey(title)).font(.ui(.caption, .semibold)).foregroundStyle(theme.muted)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(currencySymbol(currency)).font(.sora(size: 26, .semibold)).foregroundStyle(theme.muted)
+                TextField("0", text: $text).keyboardType(.decimalPad).font(.sora(size: 38)).foregroundStyle(theme.ink).minimumScaleFactor(0.6)
+            }
+            if let note { Text(note).font(.ui(.footnote)).foregroundStyle(noteColor ?? theme.muted).fixedSize(horizontal: false, vertical: true) }
+        }
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(20)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+    }
+}
+
+struct QuickAmount: Hashable {
+    let label: String
+    let value: Double
+}
+
+/// Glass chips that fill the amount. Pin with `quickAmounts`, outside the Form.
+struct QuickAmountBar: View {
+    let options: [QuickAmount]
+    @Binding var text: String
+    @Environment(\.cuadraTheme) private var theme
+    @State private var taps = 0
+
+    var body: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                ForEach(options, id: \.self) { option in
+                    let picked = abs(amountValue(text) - option.value) < 0.005
+                    Button { text = QuickAmounts.text(option.value); taps += 1 } label: {
+                        Text(option.label).font(.ui(.subheadline, .semibold)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
+                            .padding(.horizontal, 14).frame(minHeight: 44)
+                            .glass(Capsule(), tint: picked ? theme.accent.opacity(0.35) : nil, interactive: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(picked ? .isSelected : [])
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .sensoryFeedback(.selection, trigger: taps)
+    }
+}
+
+extension View {
+    /// Pins quick-amount chips above a Form.
+    func quickAmounts(_ options: [QuickAmount], text: Binding<String>) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) { if !options.isEmpty { QuickAmountBar(options: options, text: text) } }
+    }
+}
+
+extension View {
+    /// Aurora behind a form sheet so the translucent rows and the solid amount card have light to sit on.
+    func sheetBackdrop() -> some View {
+        scrollContentBackground(.hidden).background(AuroraBackground())
+    }
+}

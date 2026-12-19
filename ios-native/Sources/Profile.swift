@@ -177,6 +177,7 @@ struct ChangePasswordSheet: View {
                 Section { SecureField("Nueva contraseña", text: $password).textContentType(.newPassword); SecureField("Repite la contraseña", text: $confirm).textContentType(.newPassword) } footer: { Text("Mínimo 12 caracteres.") }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).font(.footnote).listRowBackground(RowGlass()) }
             }
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Cambiar contraseña").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -277,7 +278,7 @@ struct AddCurrencySheet: View {
                     HStack { Text("1 \(code) ="); TextField("0", text: $rateText).keyboardType(.decimalPad).multilineTextAlignment(.trailing); Text(Money.symbol) }
                 } footer: { Text("Escribe el valor actual de 1 unidad en tu moneda principal.") }.listRowBackground(RowGlass())
             }
-            .dismissKeyboardOnScroll()
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Agregar moneda").navigationBarTitleDisplayMode(.inline)
             .onAppear { if code.isEmpty { code = available.first?.code ?? "" } }
             .toolbar {

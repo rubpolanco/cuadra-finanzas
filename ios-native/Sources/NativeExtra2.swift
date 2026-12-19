@@ -164,12 +164,14 @@ struct DebtSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { AmountHero(title: "Saldo pendiente", text: $balanceText, currency: currency) }
                 Section(item == nil ? "Nueva deuda" : "Editar deuda") {
                     TextField("Nombre", text: $name)
                     Picker("Tipo", selection: $type) { Text("Tarjeta de crédito").tag("credit_card"); Text("Préstamo personal").tag("personal_loan"); Text("Préstamo vehículo").tag("auto_loan"); Text("Hipoteca").tag("mortgage"); Text("Otro").tag("other") }
                     Picker("Moneda", selection: $currency) { ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) } }
                     TextField("Saldo original", text: $originalText).keyboardType(.decimalPad)
-                    TextField("Saldo pendiente", text: $balanceText).keyboardType(.decimalPad)
+                }.listRowBackground(RowGlass())
+                Section("Pago y fechas") {
                     TextField("Tasa anual (APR)", text: $aprText).keyboardType(.decimalPad)
                     TextField("Pago mínimo", text: $minimumText).keyboardType(.decimalPad)
                     TextField("Día de pago (1-31)", text: $dueDayText).keyboardType(.numberPad)
@@ -177,7 +179,7 @@ struct DebtSheet: View {
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
-            .dismissKeyboardOnScroll()
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle(item == nil ? "Nueva deuda" : "Editar deuda")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -222,9 +224,9 @@ struct EditTransactionSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { AmountHero(title: isIncome ? "Monto del ingreso" : "Monto del gasto", text: $amountText, currency: tx.currency) }
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
-                    TextField("Monto", text: $amountText).keyboardType(.decimalPad)
                     CategoryPicker(title: "Categoría", selection: $category, income: nil)
                     TextField("Cuenta", text: $account)
                     DatePicker("Fecha", selection: $date, displayedComponents: .date)
@@ -233,7 +235,7 @@ struct EditTransactionSheet: View {
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
-            .dismissKeyboardOnScroll()
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .safeAreaInset(edge: .top, spacing: 0) { TypeChipBar(isIncome: $isIncome) }
             .navigationTitle("Editar movimiento")
             .toolbar {
@@ -296,7 +298,7 @@ struct BudgetEditSheet: View {
                     }
                 }.listRowBackground(RowGlass())
             }
-            .dismissKeyboardOnScroll()
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Editar presupuesto")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }

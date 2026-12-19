@@ -254,16 +254,16 @@ struct RecurringSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { AmountHero(title: "Monto", text: $amountText, currency: item?.currency ?? "DOP") }
                 Section("Recurrente") {
                     TextField("Nombre", text: $name)
-                    TextField("Monto", text: $amountText).keyboardType(.decimalPad)
                     CategoryPicker(title: "Categoría", selection: $category, income: nil)
                     Picker("Frecuencia", selection: $frequency) { Text("Semanal").tag("weekly"); Text("Mensual").tag("monthly"); Text("Anual").tag("yearly") }
                     DatePicker("Próxima fecha", selection: $nextOn, displayedComponents: .date)
                     Toggle("Activo", isOn: $active)
                 }.listRowBackground(RowGlass())
             }
-            .dismissKeyboardOnScroll()
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .safeAreaInset(edge: .top, spacing: 0) { TypeChipBar(isIncome: $isIncome) }
             .navigationTitle(item == nil ? "Nuevo recurrente" : "Editar recurrente")
             .toolbar {
@@ -298,6 +298,8 @@ struct TransferSheet: View {
     @State private var noteText = ""
     @State private var errorText: String?
     private var amount: Double { Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
+    private var fromCurrency: String { store.accounts.first(where: { $0.id == fromId })?.currency ?? Money.base }
+    private var toCurrency: String { store.accounts.first(where: { $0.id == toId })?.currency ?? Money.base }
     private var received: Double {
         guard let from = store.accounts.first(where: { $0.id == fromId }), let to = store.accounts.first(where: { $0.id == toId }) else { return amount }
         return amount * (Store.rates[from.currency] ?? 1) / (Store.rates[to.currency] ?? 1)
@@ -305,17 +307,16 @@ struct TransferSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { AmountHero(title: "Monto enviado", text: $amountText, currency: fromCurrency, note: trf("Recibe %@", moneyText(received, currency: toCurrency))) }
                 Section("Transferencia") {
                     Picker("Desde", selection: $fromId) { ForEach(store.accounts) { Text("\($0.institution) · \($0.name)").tag($0.id ?? "") } }
                     Picker("Hacia", selection: $toId) { ForEach(store.accounts) { Text("\($0.institution) · \($0.name)").tag($0.id ?? "") } }
-                    TextField("Monto enviado", text: $amountText).keyboardType(.decimalPad)
-                    LabeledContent("Monto recibido", value: moneyText(received, currency: store.accounts.first(where: { $0.id == toId })?.currency ?? "DOP"))
                     TextField("Nota (opcional)", text: $noteText)
                 }.listRowBackground(RowGlass())
                 if store.accounts.count < 2 { Text("Necesitas al menos dos cuentas.").foregroundStyle(.red).listRowBackground(RowGlass()) }
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
-            .dismissKeyboardOnScroll()
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Transferir")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -340,19 +341,25 @@ struct ReconcileSheet: View {
     let account: Account
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.cuadraTheme) private var theme
     @State private var amountText = ""
     @State private var errorText: String?
+    private var difference: Double { amountValue(amountText) - account.balance }
+    private var differenceNote: String {
+        abs(difference) < 0.005 ? tr("Coincide con Cuadra") : trf("Diferencia con Cuadra: %@", (difference < 0 ? "−" : "+") + moneyText(abs(difference), currency: account.currency))
+    }
     var body: some View {
         NavigationStack {
             Form {
+                Section { AmountHero(title: "Saldo verificado", text: $amountText, currency: account.currency, note: differenceNote, noteColor: abs(difference) < 0.005 ? Color(hex: 0x2F9E6E) : theme.orange) }
                 Section("Conciliar cuenta") {
                     Text(account.institution + " · " + account.name).font(.ui(.headline))
+                    LabeledContent("Saldo en Cuadra", value: moneyText(account.balance, currency: account.currency))
                     Text("Compara el saldo de Cuadra con el saldo de tu banco y guarda el valor verificado.").font(.ui(.footnote)).foregroundStyle(.secondary)
-                    TextField("Saldo verificado", text: $amountText).keyboardType(.decimalPad)
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
-            .dismissKeyboardOnScroll()
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Conciliar")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -378,13 +385,14 @@ struct RuleSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Nueva regla") {
+                Section {
                     TextField("El comercio contiene", text: $merchant)
                     CategoryPicker(title: "Categoría", selection: $category, income: nil)
                     TextField("Cuenta opcional", text: $account)
                     TextField("Etiquetas opcionales", text: $tagsText)
-                }.listRowBackground(RowGlass())
+                } header: { Text("Nueva regla") } footer: { Text("Cada movimiento nuevo de este comercio recibirá esa categoría.") }.listRowBackground(RowGlass())
             }
+            .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Nueva regla")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }

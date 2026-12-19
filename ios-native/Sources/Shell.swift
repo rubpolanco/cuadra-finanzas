@@ -1,8 +1,30 @@
 import SwiftUI
 
-enum ShellSheet: Identifiable {
+enum ShellSheet: Hashable, Identifiable {
     case add, addIncome, settings, shared, about, profile, chat, calendar
+    /// A form sheet opened by a launch argument, for the screenshot workflow.
+    case shot(String)
     var id: Self { self }
+}
+
+/// Opens a form sheet on the first demo record, so the screenshot workflow can reach sheets that need an item.
+struct ShotSheet: View {
+    static let names: Set<String> = ["pagar", "aportar", "transferir", "conciliar", "editar", "recurrente", "deuda", "cuenta", "meta"]
+    let name: String
+    @EnvironmentObject var store: Store
+    var body: some View {
+        switch name {
+        case "pagar": if let debt = store.debts.first { PayDebtSheet(debt: debt) }
+        case "aportar": if let goal = store.goals.first { GoalContributeSheet(goal: goal) }
+        case "transferir": TransferSheet()
+        case "conciliar": if let account = store.accounts.first { ReconcileSheet(account: account) }
+        case "editar": if let tx = store.transactions.first { EditTransactionSheet(tx: tx) }
+        case "recurrente": RecurringSheet(item: store.recurringItems.first)
+        case "deuda": DebtSheet(item: store.debts.first)
+        case "cuenta": AddAccountSheet()
+        default: AddGoalSheet()
+        }
+    }
 }
 
 /// Pages reachable from the More tab.
@@ -26,6 +48,7 @@ struct AppShell: View {
         case "calendar": return .calendar
         case "add": return .add
         case "settings": return .settings
+        case let name? where ShotSheet.names.contains(name): return .shot(name)
         default: return nil
         }
     }()
@@ -87,6 +110,7 @@ struct AppShell: View {
             case .profile: ProfileView()
             case .chat: ChatView()
             case .calendar: BillCalendarView()
+            case .shot(let name): ShotSheet(name: name)
             }
         }
     }
