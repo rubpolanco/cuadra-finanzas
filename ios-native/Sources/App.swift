@@ -34,7 +34,8 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     @State private var showSplash = true
     var body: some View {
-        let themeChoice = AppTheme(rawValue: themeRaw) ?? .system
+        let loginShown = !(store.isDemo || store.signedIn)
+        let themeChoice = loginShown ? AppTheme.dark : (AppTheme(rawValue: themeRaw) ?? .system)
         let resolved = CuadraTheme.resolve(themeChoice, system: systemScheme)
         Group {
             if store.isDemo || store.signedIn {
@@ -46,7 +47,8 @@ struct RootView: View {
         .onOpenURL { url in if let income = QuickActions.isIncome(url: url) { QuickAddRouter.shared.request(income: income) } }
         .environment(\.cuadraTheme, resolved)
         .environment(\.locale, (AppLanguage(rawValue: langRaw) ?? .english).locale)
-        .preferredColorScheme(resolved.isDark ? .dark : .light)
+        // Login keeps a navy header, so it is always dark: a light status bar stays readable on it.
+        .preferredColorScheme(loginShown ? .dark : (themeChoice == .system ? nil : (resolved.isDark ? .dark : .light)))
         .overlay { if showSplash { SplashView().transition(.opacity) } }
         .task { try? await Task.sleep(nanoseconds: 2_000_000_000); withAnimation(.easeOut(duration: 0.45)) { showSplash = false } }
         .overlay { if lock.locked || (lock.enabled && phase != .active) { LockView { Task { await lock.unlock() } }.environment(\.cuadraTheme, resolved).transition(.opacity) } }
