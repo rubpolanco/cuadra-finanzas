@@ -57,10 +57,10 @@ enum SmartEntryAI {
         entry.amount = amount
         let name = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
         if !name.isEmpty { entry.merchant = name }
-        let valid = Set((isIncome ? Catalog.income : Catalog.expense).map(\.name))
-        if valid.contains(category) { entry.category = category }
-        // Only ever turn income on; an expense answer must not flip a sheet the user opened as income.
+        // Only ever turn income on; an expense answer must not flip an income entry.
         if isIncome { entry.isIncome = true }
+        let valid = Set((entry.isIncome == true ? Catalog.income : Catalog.expense).map(\.name))
+        if valid.contains(category) { entry.category = category }
         if let label = QuickLog.pick(account, from: accounts) { entry.account = label }
         return entry
     }
