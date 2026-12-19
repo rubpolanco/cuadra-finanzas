@@ -222,7 +222,6 @@ struct EditTransactionSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented).listRowBackground(RowGlass())
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
@@ -235,6 +234,7 @@ struct EditTransactionSheet: View {
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .dismissKeyboardOnScroll()
+            .safeAreaInset(edge: .top, spacing: 0) { TypeChipBar(isIncome: $isIncome) }
             .navigationTitle("Editar movimiento")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }

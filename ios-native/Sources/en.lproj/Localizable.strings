@@ -673,3 +673,4 @@
 "Pago previsto mañana" = "Payment due tomorrow";
 "Mañana vence %@" = "%@ is due tomorrow";
 "Necesitas %@ al mes" = "You need %@ a month";
+"Plan %@ + %@ del mes pasado" = "Plan %@ + %@ from last month";

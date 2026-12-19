@@ -254,7 +254,6 @@ struct RecurringSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented).listRowBackground(RowGlass())
                 Section("Recurrente") {
                     TextField("Nombre", text: $name)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
@@ -265,6 +264,7 @@ struct RecurringSheet: View {
                 }.listRowBackground(RowGlass())
             }
             .dismissKeyboardOnScroll()
+            .safeAreaInset(edge: .top, spacing: 0) { TypeChipBar(isIncome: $isIncome) }
             .navigationTitle(item == nil ? "Nuevo recurrente" : "Editar recurrente")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }

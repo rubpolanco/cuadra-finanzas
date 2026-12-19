@@ -355,9 +355,13 @@ struct BudgetsView: View {
     @State private var showBudgetEdit = false
     private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
     private var monthKey: String { let f = Fmt.month; return f.string(from: Date()) }
-    private func spent(_ category: String) -> Double {
+    private func spent(_ category: String, monthPrefix: String? = nil) -> Double {
         let aliases = Catalog.budgetCategories(for: category)
-        return Aggregates.spent(in: aliases, monthPrefix: monthKey, store.transactions) { store.converted($0, from: $1) }
+        return Aggregates.spent(in: aliases, monthPrefix: monthPrefix ?? monthKey, store.transactions) { store.converted($0, from: $1) }
+    }
+    private var lastMonthKey: String { Fmt.month.string(from: Calendar.current.date(byAdding: .month, value: -1, to: Date()) ?? Date()) }
+    private func carry(_ category: String, planned: Double) -> Double {
+        BudgetMath.carryIn(rollover: store.budgets.first { $0.category == category }?.rollover ?? false, planned: planned, spentLastMonth: spent(category, monthPrefix: lastMonthKey))
     }
     private var income: Double { Aggregates.totals(store.transactions, monthPrefix: monthKey) { store.converted($0, from: $1) }.income }
     var body: some View {
@@ -374,7 +378,9 @@ struct BudgetsView: View {
                     } else {
                     VStack(spacing: 0) {
                         ForEach(categories, id: \.self) { category in
-                            let planned = Double(store.budgets.first { $0.category == category }?.plannedCents ?? 0) / 100
+                            let basePlan = Double(store.budgets.first { $0.category == category }?.plannedCents ?? 0) / 100
+                            let carried = carry(category, planned: basePlan)
+                            let planned = basePlan + carried
                             let used = spent(category)
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack { CategoryTile(category: category, size: 30); Text(tr(category)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(planned - used)).font(.ui(.subheadline, .semibold)).foregroundStyle(planned - used < 0 ? Color(hex: 0xE05260) : theme.ink) }
@@ -388,7 +394,7 @@ struct BudgetsView: View {
                                     Text(trf("Gastado %@", moneyText(used))).font(.ui(.caption)).foregroundStyle(theme.muted)
                                     if planned > 0 && used > planned { Label("Excedido", systemImage: "exclamationmark.triangle.fill").font(.ui(.caption, .semibold)).foregroundStyle(theme.dangerText) }
                                     Spacer()
-                                    Text(trf("Plan %@", moneyText(planned))).font(.ui(.caption)).foregroundStyle(theme.muted)
+                                    Text(carried > 0 ? trf("Plan %@ + %@ del mes pasado", moneyText(basePlan), moneyText(carried)) : trf("Plan %@", moneyText(planned))).font(.ui(.caption)).foregroundStyle(theme.muted)
                                 }
                             }.padding(14).accessibilityElement(children: .combine)
                             .overlay(alignment: .bottom) { if category != categories.last { Divider().overlay(theme.line).padding(.horizontal, 14) } }
