@@ -16,6 +16,11 @@ enum Reminders {
         }
     }
 
+    /// Notification text shows on the lock screen, so it carries no amount while private mode or the Face ID lock is on.
+    nonisolated static func detail(_ text: String, amount: String, hidden: Bool) -> String {
+        hidden ? text : (text.isEmpty ? amount : "\(text): \(amount)")
+    }
+
     static func clear() async {
         let center = UNUserNotificationCenter.current()
         let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
@@ -40,6 +45,7 @@ enum Reminders {
         await clear()
         let center = UNUserNotificationCenter.current()
         let calendar = Calendar.current
+        let hidden = WidgetSync.isHidden(UserDefaults.standard)
         for item in recurring where item.active {
             guard let day = Fmt.day.date(from: item.nextOn) else { continue }
             var parts = calendar.dateComponents([.year, .month, .day], from: day)
@@ -47,7 +53,7 @@ enum Reminders {
             guard let fire = calendar.date(from: parts), fire > Date() else { continue }
             let content = UNMutableNotificationContent()
             content.title = item.type == "income" ? tr("Ingreso previsto hoy") : tr("Pago previsto hoy")
-            content.body = "\(item.name): \(moneyText(item.amount, currency: item.currency))"
+            content.body = detail(item.name, amount: moneyText(item.amount, currency: item.currency), hidden: hidden)
             content.sound = .default
             try? await center.add(UNNotificationRequest(identifier: "\(prefix)rec.\(item.id ?? item.name)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
             // A heads-up the morning before, when there is still time to move money.
@@ -64,7 +70,7 @@ enum Reminders {
             guard let due = debt.dueDay, debt.currentCents > 0 else { continue }
             let content = UNMutableNotificationContent()
             content.title = trf("Hoy vence %@", debt.name)
-            content.body = trf("Pago mínimo: %@", moneyText(debt.minimum, currency: debt.currency))
+            content.body = hidden ? "" : trf("Pago mínimo: %@", moneyText(debt.minimum, currency: debt.currency))
             content.sound = .default
             // shortcut: day 29-31 skips months without that day, upgrade to last-day-of-month logic if it matters.
             let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(day: due, hour: 9), repeats: true)

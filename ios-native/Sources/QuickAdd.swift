@@ -118,6 +118,8 @@ enum QuickLogIntentRunner {
     @MainActor static func run(amount: Double, note: String, account: String?, income: Bool) async throws -> some IntentResult & ProvidesDialog {
         switch await QuickLog.record(amount: amount, description: note, account: account, income: income, in: Store.shared) {
         case .saved(let merchant, let category):
+            // The app may never open after this, so upload now instead of waiting for the 20 s timer.
+            await Store.shared.flushOutbox()
             let text = trf(income ? "Ingreso guardado: %@ en %@" : "Gasto guardado: %@ en %@", merchant, tr(category))
             return .result(dialog: IntentDialog(stringLiteral: text))
         case .invalid: throw QuickLogError.invalid

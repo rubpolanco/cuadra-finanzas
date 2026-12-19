@@ -23,3 +23,15 @@ import Testing
         #expect(dates.contains(date(2028, 2, 29, 9)))
     }
 }
+
+@Suite struct ReminderTextTests {
+    @Test func showsTheAmountNormally() {
+        #expect(Reminders.detail("Rent", amount: "RD$28,000.00", hidden: false) == "Rent: RD$28,000.00")
+    }
+
+    @Test func leavesTheAmountOutWhenHidden() {
+        let text = Reminders.detail("Rent", amount: "RD$28,000.00", hidden: true)
+        #expect(text == "Rent")
+        #expect(!text.contains("28"))
+    }
+}

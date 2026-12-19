@@ -62,7 +62,7 @@ final class Diagnostics: NSObject, MXMetricManagerSubscriber {
     func didReceive(_ payloads: [MXDiagnosticPayload]) {
         for payload in payloads {
             for crash in payload.crashDiagnostics ?? [] {
-                let tree = String(decoding: crash.callStackTree.jsonRepresentation().prefix(30_000), as: UTF8.self)
+                let tree = String(decoding: crash.callStackTree.jsonRepresentation().prefix(12_000), as: UTF8.self)
                 record("crash", ["exception": crash.exceptionType?.stringValue ?? "", "signal": crash.signal?.stringValue ?? "", "reason": crash.terminationReason ?? "", "stack": tree])
             }
             for hang in payload.hangDiagnostics ?? [] {
