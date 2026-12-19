@@ -217,14 +217,6 @@ struct AddTransactionSheet: View {
     @State private var errorText: String?
     @State private var busy = false
     init(isIncome: Bool) { _isIncome = State(initialValue: isIncome) }
-    private func typeChip(_ title: String, income: Bool) -> some View {
-        Button { isIncome = income } label: {
-            Text(LocalizedStringKey(title)).font(.ui(.subheadline, .semibold)).foregroundStyle(.primary).padding(.horizontal, 20).frame(minHeight: 44)
-                .glass(Capsule(), tint: isIncome == income ? theme.accent.opacity(0.35) : nil, interactive: true)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isIncome == income ? .isSelected : [])
-    }
     var body: some View {
         NavigationStack {
             Form {
@@ -240,13 +232,7 @@ struct AddTransactionSheet: View {
                     }
                     if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.ui(.caption)).foregroundStyle(.secondary) }
                 }.listRowBackground(RowGlass())
-                GlassEffectContainer(spacing: 8) {
-                    HStack(spacing: 8) {
-                        typeChip("Gasto", income: false); typeChip("Ingreso", income: true)
-                        Spacer(minLength: 0)
-                    }
-                }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                    .sensoryFeedback(.selection, trigger: isIncome)
+                Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented).listRowBackground(RowGlass())
                     .onChange(of: isIncome) { _, income in
                         let list = income ? Catalog.income : Catalog.expense
                         if !list.contains(where: { $0.name == category }) { category = list[0].name }
@@ -263,16 +249,17 @@ struct AddTransactionSheet: View {
                     let frequent = Catalog.frequent(store.transactions, income: isIncome)
                     if !frequent.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
-                            GlassEffectContainer(spacing: 8) { HStack(spacing: 8) {
+                            HStack(spacing: 8) {
                                 ForEach(frequent, id: \.self) { name in
                                     Button { category = name } label: {
-                                        Label(LocalizedStringKey(name), systemImage: categoryIcon(name)).font(.ui(.footnote, .medium)).padding(.horizontal, 12).frame(minHeight: 44)
-                                            .foregroundStyle(.primary)
-                                            .glass(Capsule(), tint: category == name ? theme.orange.opacity(0.3) : nil, interactive: true)
+                                        Label(LocalizedStringKey(name), systemImage: categoryIcon(name)).font(.ui(.footnote, .medium)).padding(.horizontal, 12).frame(minHeight: 36)
+                                            .background(category == name ? theme.orange.opacity(0.2) : theme.raised, in: Capsule())
+                                            .overlay(Capsule().stroke(category == name ? theme.orange : Color.clear, lineWidth: 1))
+                                            .foregroundStyle(theme.ink)
                                     }
                                     .buttonStyle(.plain).accessibilityAddTraits(category == name ? .isSelected : [])
                                 }
-                            } }
+                            }
                         }
                     }
                     Picker("Cuenta", selection: $account) {
