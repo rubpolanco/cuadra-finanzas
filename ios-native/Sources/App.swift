@@ -114,26 +114,26 @@ struct SettingsView: View {
                             .accessibilityLabel("Cristal líquido").accessibilityValue(LocalizedStringKey(GlassLevel.name(glassLevel)))
                     }
                 } header: { Text("Apariencia") } footer: { Text("Cambia botones y chips. Las barras del sistema siguen el ajuste de iOS.") }.listRowBackground(RowGlass())
-                Section("Atajos") { NavigationLink { BackTapHelpView() } label: { Label("Toque trasero y atajos", systemImage: "hand.tap.fill") } }.listRowBackground(RowGlass())
+                Section("Atajos") { NavigationLink { BackTapHelpView() } label: { Label("Toque trasero y atajos", systemImage: "hand.tap.fill").labelStyle(.tile(0x8B5CF6)) } }.listRowBackground(RowGlass())
                 Section("Moneda") { NavigationLink { CurrencySettingsView() } label: { LabeledContent("Moneda y tasas", value: Money.base) } }.listRowBackground(RowGlass())
                 Section("Respaldo en la nube") {
                     LabeledContent("Última sincronización", value: lastSync == 0 ? tr("Nunca") : Date(timeIntervalSince1970: lastSync).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(AppLanguage.current.locale)))
                     if store.pendingCount > 0 { Text("\(store.pendingCount) cambios esperan conexión para subirse.").font(.footnote).foregroundStyle(theme.muted) }
-                    Button("Sincronizar ahora") { Task { await store.load() } }
+                    Button { Task { await store.load() } } label: { Label("Sincronizar ahora", systemImage: "arrow.triangle.2.circlepath").labelStyle(.tile(0x2F7DE1)) }
                     if let backupURL { ShareLink("Exportar copia completa (JSON)", item: backupURL) }
                     if !store.isDemo { Button("Restaurar desde copia") { showRestore = true } }
                 }.listRowBackground(RowGlass())
                 Section {
-                    Toggle("Compartir diagnósticos anónimos", isOn: $diagnostics)
+                    Toggle(isOn: $diagnostics) { Label("Compartir diagnósticos anónimos", systemImage: "waveform.path.ecg").labelStyle(.tile(0x14998C)) }
                     if let diagFile = Diagnostics.shared.exportFile() { ShareLink("Exportar diagnósticos", item: diagFile) }
                 } header: { Text("Diagnósticos") } footer: { Text("Informes de fallos y uso básico, sin datos financieros ni tu correo.") }.listRowBackground(RowGlass())
                 Section("Seguridad") {
-                    Toggle("Bloqueo con Face ID", isOn: $lockOn)
-                    Toggle("Recordatorios de pagos", isOn: $remindersOn).onChange(of: remindersOn) { _, on in Task { await Reminders.toggle(on, store: store) } }
+                    Toggle(isOn: $lockOn) { Label("Bloqueo con Face ID", systemImage: "faceid").labelStyle(.tile(0x2F7DE1)) }
+                    Toggle(isOn: $remindersOn) { Label("Recordatorios de pagos", systemImage: "bell.fill").labelStyle(.tile(0xE0831F)) }.onChange(of: remindersOn) { _, on in Task { await Reminders.toggle(on, store: store) } }
                 }.listRowBackground(RowGlass())
-                Section("Privacidad") { Toggle("Ocultar montos", isOn: $privateMode) }.listRowBackground(RowGlass())
+                Section("Privacidad") { Toggle(isOn: $privateMode) { Label("Ocultar montos", systemImage: "eye.slash.fill").labelStyle(.tile(0x64748B)) } }.listRowBackground(RowGlass())
                 Section("Datos") {
-                    ShareLink(item: csvText) { Label("Exportar movimientos (CSV)", systemImage: "square.and.export") }
+                    ShareLink(item: csvText) { Label("Exportar movimientos (CSV)", systemImage: "square.and.export").labelStyle(.tile(0x2F9E6E)) }
                 }.listRowBackground(RowGlass())
                 Section("Reglas de movimientos") {
                     if store.rules.isEmpty { Text("Sin reglas todavía").foregroundStyle(theme.muted) }
@@ -142,7 +142,7 @@ struct SettingsView: View {
                     }
                     Button("Nueva regla") { showRuleSheet = true }
                 }.listRowBackground(RowGlass())
-                Section { NavigationLink { AboutContent() } label: { Label("Acerca de Cuadra", systemImage: "info.circle") } }.listRowBackground(RowGlass())
+                Section { NavigationLink { AboutContent() } label: { Label("Acerca de Cuadra", systemImage: "info.circle.fill").labelStyle(.tile(0x1D9BD1)) } }.listRowBackground(RowGlass())
                 Section("Cuenta") {
                     if store.isDemo {
                         Text("Modo demostración").foregroundStyle(theme.muted)
