@@ -58,7 +58,7 @@ struct AmountHero: View {
         .padding(18).frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(20)
         .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
     }
 }
 
