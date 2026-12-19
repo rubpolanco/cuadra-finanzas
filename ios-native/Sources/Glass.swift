@@ -76,8 +76,9 @@ struct AuroraBackground: View {
 struct RowGlass: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.cuadraTheme) private var theme
+    @AppStorage(GlassLevel.key) private var level = GlassLevel.standard
     var body: some View {
-        if reduceTransparency { Rectangle().fill(theme.surface) }
+        if reduceTransparency || level <= 0 { Rectangle().fill(theme.surface) }
         else if theme.isDark { Rectangle().fill(theme.surface.opacity(0.85)) }
         else { Rectangle().fill(theme.surface.opacity(0.78)) }
     }

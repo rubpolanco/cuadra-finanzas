@@ -9,7 +9,7 @@ enum ShellSheet: Hashable, Identifiable {
 
 /// Opens a form sheet on the first demo record, so the screenshot workflow can reach sheets that need an item.
 struct ShotSheet: View {
-    static let names: Set<String> = ["pagar", "aportar", "transferir", "conciliar", "editar", "recurrente", "deuda", "cuenta", "meta", "backtap", "applepay", "simular", "comandos"]
+    static let names: Set<String> = ["pagar", "aportar", "transferir", "conciliar", "editar", "recurrente", "deuda", "cuenta", "meta", "backtap", "applepay", "simular", "comandos", "nombre", "clave"]
     let name: String
     @EnvironmentObject var store: Store
     var body: some View {
@@ -24,6 +24,8 @@ struct ShotSheet: View {
         case "cuenta": AddAccountSheet()
         case "backtap": NavigationStack { BackTapGuideView() }
         case "applepay": NavigationStack { ApplePayGuideView() }
+        case "nombre": NamePromptSheet()
+        case "clave": ChangePasswordSheet()
         case "simular": if let debt = store.debts.first { PayoffSheet(debt: debt) }
         case "comandos": CommandPaletteSheet(selection: .constant(0), onNewTransaction: {}, onOpenSettings: {})
         default: AddGoalSheet()

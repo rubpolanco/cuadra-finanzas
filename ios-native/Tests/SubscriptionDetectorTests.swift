@@ -53,6 +53,18 @@ import Testing
         #expect(detect([salary, two, three]).isEmpty)
     }
 
+    @Test func aBillThatSwingsByHalfIsNotASubscription() {
+        #expect(detect([tx("Edesur", "2026-10-05", 1_000), tx("Edesur", "2026-11-05", 1_500), tx("Edesur", "2026-12-05", 1_000)]).isEmpty)
+    }
+
+    @Test func aMerchantVisitedTwiceNearTheSameDateIsNotMonthly() {
+        #expect(detect([tx("Cafe", "2026-12-01"), tx("Cafe", "2026-12-18")]).isEmpty)
+    }
+
+    @Test func aYearlyChargeWithAWildPriceChangeIsIgnored() {
+        #expect(detect([tx("Dentista", "2025-12-15", 2_000), tx("Dentista", "2026-12-15", 9_000)]).isEmpty)
+    }
+
     @Test func sameDayChargesCountOnce() {
         #expect(detect([tx("Netflix", "2026-12-05"), tx("Netflix", "2026-12-05"), tx("Netflix", "2026-11-05")]).isEmpty)
     }

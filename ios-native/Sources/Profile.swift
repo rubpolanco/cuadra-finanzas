@@ -165,6 +165,7 @@ struct ProfileView: View {
 
 struct ChangePasswordSheet: View {
     @EnvironmentObject var store: Store
+    @Environment(\.cuadraTheme) private var theme
     @Environment(\.dismiss) private var dismiss
     @State private var password = ""
     @State private var confirm = ""
@@ -175,7 +176,7 @@ struct ChangePasswordSheet: View {
         NavigationStack {
             Form {
                 Section { SecureField("Nueva contraseña", text: $password).textContentType(.newPassword); SecureField("Repite la contraseña", text: $confirm).textContentType(.newPassword) } footer: { Text("Mínimo 12 caracteres.") }.listRowBackground(RowGlass())
-                if let errorText { Text(tr(errorText)).foregroundStyle(.red).font(.footnote).listRowBackground(RowGlass()) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(theme.dangerText).font(.footnote).listRowBackground(RowGlass()) }
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Cambiar contraseña").navigationBarTitleDisplayMode(.inline)
@@ -306,13 +307,13 @@ struct NamePromptSheet: View {
             Text("¿Cómo te llamamos?").font(.sora(size: 26)).foregroundStyle(theme.ink)
             Text("Tu nombre aparece en el inicio y en tu perfil.").font(.ui(.subheadline)).foregroundStyle(theme.muted).multilineTextAlignment(.center)
             TextField("Tu nombre", text: $name).textContentType(.name).textInputAutocapitalization(.words).font(.ui(.body))
-                .padding(.horizontal, 14).frame(minHeight: 52).background(theme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.line))
+                .padding(.horizontal, 14).frame(minHeight: 52)
+                .glass(RoundedRectangle(cornerRadius: 14, style: .continuous))
             Button {
                 Task { await store.updateName(trimmed); prompted = true; dismiss() }
             } label: {
                 Text("Continuar").font(.ui(.body, .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 52)
-                    .background(trimmed.isEmpty ? theme.accent.opacity(0.35) : theme.accent).clipShape(RoundedRectangle(cornerRadius: 16))
+                    .glass(RoundedRectangle(cornerRadius: 16, style: .continuous), tint: trimmed.isEmpty ? theme.accent.opacity(0.35) : theme.accent, interactive: true)
             }.buttonStyle(Pressable(scale: 0.97)).disabled(trimmed.isEmpty)
             Button("Ahora no") { prompted = true; dismiss() }.font(.ui(.subheadline, .semibold)).foregroundStyle(theme.muted)
             Spacer(minLength: 0)

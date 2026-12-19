@@ -105,6 +105,18 @@ func demoTransactions() -> [Tx] {
         Tx(id: "demo-4", merchant: "Uber", category: "Transporte", accountName: "Visa · 7742", amountCents: -48500, currency: "DOP", occurredOn: day(-1), reviewed: true, tags: nil),
         Tx(id: "demo-5", merchant: "Farmacia Carol", category: "Salud", accountName: "Popular · 4821", amountCents: -126000, currency: "DOP", occurredOn: day(-3), reviewed: false, tags: ["salud"]),
         Tx(id: "demo-6", merchant: "La Sirena", category: "Hogar", accountName: "Visa · 7742", amountCents: -374000, currency: "DOP", occurredOn: day(-4), reviewed: true, tags: nil),
+    ] + demoSubscriptionHistory(day: day)
+}
+
+/// Older, evenly spaced charges so the subscription tracker has something to show in the demo.
+private func demoSubscriptionHistory(day: (Int) -> String) -> [Tx] {
+    func charge(_ id: String, _ merchant: String, _ category: String, _ amountCents: Int, _ offset: Int) -> Tx {
+        Tx(id: id, merchant: merchant, category: category, accountName: "Visa · 7742", amountCents: -amountCents, currency: "DOP", occurredOn: day(offset), reviewed: true, tags: nil)
+    }
+    return [
+        charge("demo-s1", "Netflix", "Ocio", 79900, -62), charge("demo-s2", "Netflix", "Ocio", 79900, -32), charge("demo-s3", "Netflix", "Ocio", 99900, -2),
+        charge("demo-s4", "Spotify", "Ocio", 29900, -75), charge("demo-s5", "Spotify", "Ocio", 29900, -45), charge("demo-s6", "Spotify", "Ocio", 29900, -15),
+        charge("demo-s7", "Gimnasio", "Salud", 250000, -80), charge("demo-s8", "Gimnasio", "Salud", 250000, -50), charge("demo-s9", "Gimnasio", "Salud", 250000, -20),
     ]
 }
 

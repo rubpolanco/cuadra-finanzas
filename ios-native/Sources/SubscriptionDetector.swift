@@ -9,7 +9,7 @@ enum SubscriptionDetector {
         /// How far a gap may stray from the period, in days.
         var slack: Int { switch self { case .weekly: 2; case .monthly: 5; case .yearly: 15 } }
         /// Largest allowed ratio between the highest and lowest charge.
-        var amountRatio: Double { self == .weekly ? 1.1 : 1.5 }
+        var amountRatio: Double { switch self { case .weekly: 1.1; case .monthly: 1.3; case .yearly: 1.3 } }
         var minimumCharges: Int { self == .yearly ? 2 : 3 }
         var perMonth: Double { switch self { case .weekly: 52.0 / 12; case .monthly: 1; case .yearly: 1.0 / 12 } }
     }
