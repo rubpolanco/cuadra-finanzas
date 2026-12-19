@@ -556,19 +556,21 @@ struct ReportsView: View {
                     if store.transactions.isEmpty {
                         EmptyState(icon: "chart.bar.xaxis", title: "Aún no hay reportes", message: "Registra tus gastos e ingresos y aquí verás en qué se va tu dinero.", action: "Agregar movimiento") { showAdd = true }
                     } else {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            GlassEffectContainer(spacing: 8) {
-                                HStack(spacing: 8) {
-                                    ForEach(ReportPeriod.allCases) { p in
-                                        Button { period = p } label: {
-                                            Text(LocalizedStringKey(p.label)).font(.ui(.subheadline, .semibold)).foregroundStyle(.primary).padding(.horizontal, 16).frame(minHeight: 44)
-                                                .glass(Capsule(), tint: period == p ? theme.accent.opacity(0.35) : nil, interactive: true)
-                                        }
-                                        .buttonStyle(.plain)
-                                        .accessibilityAddTraits(period == p ? .isSelected : [])
+                        let chips = GlassEffectContainer(spacing: 8) {
+                            HStack(spacing: 8) {
+                                ForEach(ReportPeriod.allCases) { p in
+                                    Button { period = p } label: {
+                                        Text(LocalizedStringKey(p.label)).font(.ui(.subheadline, .semibold)).foregroundStyle(.primary).padding(.horizontal, 16).frame(minHeight: 44)
+                                            .glass(Capsule(), tint: period == p ? theme.accent.opacity(0.35) : nil, interactive: true)
                                     }
+                                    .buttonStyle(.plain)
+                                    .accessibilityAddTraits(period == p ? .isSelected : [])
                                 }
                             }
+                        }
+                        ViewThatFits(in: .horizontal) {
+                            chips
+                            ScrollView(.horizontal, showsIndicators: false) { chips }.scrollClipDisabled()
                         }.sensoryFeedback(.selection, trigger: period)
                         heroCard
                         if period == .month { paceSection }
