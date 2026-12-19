@@ -115,12 +115,27 @@ final class SupabaseClient: RemoteSource {
         return result.0
     }
     enum SendOutcome: Equatable { case done, retry, rejected(String) }
+
+    /// merge-duplicates resolves conflicts on the primary key only. Budgets are unique per user, month and category,
+    /// so that key has to be named or a second save of the same month fails with a 409.
+    /// Also fixes writes queued before this existed, so Retry works on them.
+    nonisolated static func upsertPath(_ path: String) -> String {
+        path == "/rest/v1/budgets" ? path + "?on_conflict=user_id,month,category" : path
+    }
+
+    /// One upsert may not touch the same row twice, so repeated saves of a budget line collapse to the latest.
+    nonisolated static func dedupedBudgetRows(_ rows: [[String: Any]]) -> [[String: Any]] {
+        var latest: [String: Int] = [:]
+        for (index, row) in rows.enumerated() { latest["\(row["month"] ?? "")|\(row["category"] ?? "")"] = index }
+        return rows.enumerated().filter { index, row in latest["\(row["month"] ?? "")|\(row["category"] ?? "")"] == index }.map(\.element)
+    }
     /// Replays one queued write. Network trouble and server errors keep it queued, other 4xx drop it so it cannot block the queue.
     func send(_ op: PendingOp) async -> SendOutcome {
         do {
             let prefer = op.upsert ? "resolution=merge-duplicates,return=minimal,missing=default" : "return=minimal"
-            var result = try await perform(op.path, method: op.method, body: op.body, prefer: prefer)
-            if result.1 == 401, refreshToken != nil { try? await refreshSession(); result = try await perform(op.path, method: op.method, body: op.body, prefer: prefer) }
+            let path = op.upsert ? Self.upsertPath(op.path) : op.path
+            var result = try await perform(path, method: op.method, body: op.body, prefer: prefer)
+            if result.1 == 401, refreshToken != nil { try? await refreshSession(); result = try await perform(path, method: op.method, body: op.body, prefer: prefer) }
             switch result.1 {
             case 200...299: return .done
             case 401, 408, 429, 500...599: return .retry
@@ -369,6 +384,7 @@ final class Store: ObservableObject {
             if first.method == "PATCH" { merged[0].merge(more[0]) { _, new in new } } else { merged += more }
             count += 1
         }
+        if first.path.hasPrefix("/rest/v1/budgets") { merged = SupabaseClient.dedupedBudgetRows(merged) }
         guard count > 1, let body = try? JSONSerialization.data(withJSONObject: first.method == "PATCH" ? merged[0] : merged) else { return (first, 1) }
         return (PendingOp(id: first.id, method: first.method, path: first.path, body: body, upsert: first.upsert), count)
     }
