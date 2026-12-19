@@ -381,7 +381,7 @@ struct BudgetsView: View {
                                 GeometryReader { geo in
                                     ZStack(alignment: .leading) {
                                         Capsule().fill(categoryColor(category).opacity(0.16))
-                                        Capsule().fill(planned > 0 && used > planned ? Color(hex: 0xD64545) : categoryColor(category)).frame(width: geo.size.width * (planned > 0 ? min(used / planned, 1) : 0))
+                                        Capsule().fill(planned > 0 && used > planned ? Color(hex: 0xD64545) : (planned > 0 && used >= planned * 0.85 ? theme.orange : categoryColor(category))).frame(width: geo.size.width * (planned > 0 ? min(used / planned, 1) : 0))
                                     }
                                 }.frame(height: 10)
                                 HStack {
@@ -391,6 +391,7 @@ struct BudgetsView: View {
                                     Text(trf("Plan %@", moneyText(planned))).font(.ui(.caption)).foregroundStyle(theme.muted)
                                 }
                             }.padding(14).accessibilityElement(children: .combine)
+                            .overlay(alignment: .bottom) { if category != categories.last { Divider().overlay(theme.line).padding(.horizontal, 14) } }
                         }
                     }.glassCard(16)
                     }
@@ -434,6 +435,7 @@ struct GoalsView: View {
                                     Text(goal.name).font(.ui(.headline)).foregroundStyle(theme.ink)
                                     Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
                                     if let deadline = goal.deadline, !deadline.isEmpty { Text("Fecha límite: \(deadline)").font(.ui(.caption)).foregroundStyle(theme.muted) }
+                                    if let need = goal.monthlyNeeded() { Text(trf("Necesitas %@ al mes", moneyText(need, currency: goal.currency))).font(.ui(.caption, .semibold)).foregroundStyle(theme.accent) }
                                 }
                                 Spacer(minLength: 0)
                             }
