@@ -777,3 +777,7 @@
 "Si anotas el mismo pago a mano, quedará duplicado." = "If you also log the same payment by hand, it will be duplicated.";
 "El teléfono debe estar desbloqueado, algo que ya ocurre al pagar." = "The phone must be unlocked, which already happens when you pay.";
 "Prueba de Apple Pay" = "Apple Pay test";
+"Superaste el presupuesto de %@" = "You went over the %@ budget";
+"Vas cerca del límite en %@" = "You are close to the %@ limit";
+"Llevas %@ de %@ (%lld%%)" = "You have used %1$@ of %2$@ (%3$lld%%)";
+"Alertas de presupuesto" = "Budget alerts";

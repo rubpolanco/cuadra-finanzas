@@ -84,6 +84,7 @@ struct SettingsView: View {
     @AppStorage(RoundUp.onKey) private var roundOn = false
     @AppStorage(RoundUp.goalKey) private var roundGoal = ""
     @AppStorage("cuadra.reminders") private var remindersOn = false
+    @AppStorage(BudgetAlerts.key) private var budgetAlertsOn = false
     @AppStorage("cuadra.private") private var privateMode = false
     private var csvText: String {
         let header = "date,description,category,account,amount,currency,reviewed"
@@ -156,6 +157,7 @@ struct SettingsView: View {
                         }
                     })) { Label("Bloqueo con Face ID", systemImage: "faceid").labelStyle(.tile(0x2F7DE1)) }
                     Toggle(isOn: $remindersOn) { Label("Recordatorios de pagos", systemImage: "bell.fill").labelStyle(.tile(0xE0831F)) }.onChange(of: remindersOn) { _, on in Task { await Reminders.toggle(on, store: store) } }
+                    Toggle(isOn: $budgetAlertsOn) { Label("Alertas de presupuesto", systemImage: "chart.pie.fill").labelStyle(.tile(0xDB2F5F)) }.onChange(of: budgetAlertsOn) { _, on in Task { await BudgetAlerts.toggle(on) } }
                 }.listRowBackground(RowGlass())
                 Section("Privacidad") { Toggle(isOn: $privateMode) { Label("Ocultar montos", systemImage: "eye.slash.fill").labelStyle(.tile(0x64748B)) } }.listRowBackground(RowGlass())
                 Section("Datos") {

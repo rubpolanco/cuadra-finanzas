@@ -584,6 +584,7 @@ final class Store: ObservableObject {
         transactions.insert(Tx(id: id, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits), at: 0)
         await adjustBalance(label: effectiveAccount, signedCents: cents, currency: currency)
         if roundUp, cents < 0, currency == Money.base { await applyRoundUp(expenseCents: -cents) }
+        if cents < 0 { await BudgetAlerts.check(store: self) }
         if isDemo { return true }
         guard let uid = client.userId else { return false }
         let payload: [String: Any] = ["id": id, "user_id": uid, "merchant": merchant, "category": effectiveCategory, "account_name": effectiveAccount, "amount_cents": cents, "currency": currency, "occurred_on": date, "reviewed": false, "fingerprint": "native|\(id)", "tags": effectiveTags, "splits": splits.map { ["category": $0.category, "amount": $0.amount] }]
