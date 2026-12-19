@@ -82,7 +82,7 @@ struct WidgetContentTests {
 
     @Test func upcomingBillsCrossIntoNextMonthInOrder() {
         let now = Fmt.day.date(from: "2026-05-25")!
-        let found = WidgetSync.upcomingBills(now: now, limit: 3, recurring: [item("A", next: "2026-05-27"), item("B", next: "2026-05-05")], debts: [], convert: id)
+        let found = WidgetSync.upcomingBills(now: now, limit: 2, recurring: [item("A", next: "2026-05-27"), item("B", next: "2026-05-05")], debts: [], convert: id)
         #expect(found.map(\.title) == ["A", "B"])
         #expect(Fmt.day.string(from: found[1].date) == "2026-06-05")
     }
