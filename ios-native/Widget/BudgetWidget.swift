@@ -43,7 +43,7 @@ struct BudgetWidgetView: View {
                 }
                 .padding(.horizontal, 6)
                 Text(verbatim: fraction > 1 ? widgetMoney(spent - planned, s.currency) : widgetMoney(s.perDay ?? 0, s.currency) + "/día")
-                    .font(.caption.weight(.semibold)).foregroundStyle(fraction > 1 ? alert : mutedText).lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.caption.weight(.semibold)).foregroundStyle(fraction > 1 ? alertRed : mutedText).lineLimit(1).minimumScaleFactor(0.7)
             }
         case .systemLarge:
             VStack(alignment: .leading, spacing: 14) {
@@ -83,7 +83,7 @@ struct BudgetWidgetView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(fraction > 1 ? "Presupuesto superado" : "Puedes gastar hoy").font(.caption).foregroundStyle(mutedText)
             Text(verbatim: widgetMoney(fraction > 1 ? spent - planned : (s.perDay ?? 0), s.currency))
-                .font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(fraction > 1 ? alert : .white).minimumScaleFactor(0.6).lineLimit(1)
+                .font(.system(.title2, design: .rounded).weight(.bold)).foregroundStyle(fraction > 1 ? alertRed : .white).minimumScaleFactor(0.6).lineLimit(1)
             Text("\(widgetMoney(spent, s.currency)) de \(widgetMoney(planned, s.currency))").font(.caption2).foregroundStyle(mutedText).lineLimit(1).minimumScaleFactor(0.7)
         }
     }

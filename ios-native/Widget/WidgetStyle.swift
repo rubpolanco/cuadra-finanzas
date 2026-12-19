@@ -4,7 +4,7 @@ import SwiftUI
 let navy = Color(red: 0.027, green: 0.094, blue: 0.19)
 let blue = Color(red: 0.12, green: 0.4, blue: 0.82)
 let orange = Color(red: 0.94, green: 0.49, blue: 0.12)
-let alert = Color(red: 0.88, green: 0.32, blue: 0.38)
+let alertRed = Color(red: 0.88, green: 0.32, blue: 0.38)
 let mutedText = Color(red: 0.66, green: 0.73, blue: 0.84)
 
 extension WidgetFamily {
@@ -26,7 +26,7 @@ func widgetMoney(_ value: Double, _ code: String) -> String {
 }
 
 /// Spent share of a budget: blue, then orange near the limit, red past it.
-func budgetColor(_ fraction: Double) -> Color { fraction > 1 ? alert : (fraction >= 0.85 ? orange : blue) }
+func budgetColor(_ fraction: Double) -> Color { fraction > 1 ? alertRed : (fraction >= 0.85 ? orange : blue) }
 
 struct SnapshotEntry: TimelineEntry {
     let date: Date
