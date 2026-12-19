@@ -11,6 +11,10 @@ enum Learner {
             .filter { $0.count >= 3 }
     }
 
+    private static func normalized(_ text: String) -> String {
+        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private static func top<N: Comparable>(_ counts: [String: N]) -> (name: String, value: N)? {
         counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.first.map { ($0.key, $0.value) }
     }
@@ -20,12 +24,12 @@ enum Learner {
     static func suggest(merchant: String, income: Bool, history: [Tx]) -> Suggestion? {
         let wanted = Set(tokens(merchant))
         guard !wanted.isEmpty else { return nil }
-        let key = tokens(merchant).joined(separator: " ")
+        let key = normalized(merchant)
         var exact: [String: Int] = [:]
         var perToken: [String: [String: Int]] = [:]
         for tx in history where (tx.amountCents > 0) == income {
             let t = tokens(tx.merchant)
-            if t.joined(separator: " ") == key { exact[tx.category, default: 0] += 1 }
+            if normalized(tx.merchant) == key { exact[tx.category, default: 0] += 1 }
             for token in Set(t) where wanted.contains(token) { perToken[token, default: [:]][tx.category, default: 0] += 1 }
         }
         if let best = top(exact) { return Suggestion(category: best.name, confidence: 1) }
