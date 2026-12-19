@@ -63,3 +63,48 @@ struct WidgetSyncTests {
         #expect(WidgetSync.isHidden(d))
     }
 }
+
+@Suite(.serialized) @MainActor
+struct WidgetContentTests {
+    private let id: Aggregates.Convert = { amount, _ in amount }
+    private func item(_ name: String, next: String) -> RecurringItem {
+        RecurringItem(id: name, name: name, amountCents: 100_000, currency: "DOP", category: "Servicios", accountId: nil, type: "expense", frequency: "monthly", nextOn: next, active: true)
+    }
+    private func goal(_ name: String, _ current: Int, _ target: Int) -> Goal {
+        Goal(id: name, name: name, targetCents: target, currentCents: current, currency: "DOP", deadline: nil)
+    }
+
+    @Test func upcomingBillsAreSortedAndLimited() {
+        let now = Fmt.day.date(from: "2026-05-10")!
+        let found = WidgetSync.upcomingBills(now: now, limit: 2, recurring: [item("C", next: "2026-05-28"), item("A", next: "2026-05-12"), item("B", next: "2026-05-20")], debts: [], convert: id)
+        #expect(found.map(\.title) == ["A", "B"])
+    }
+
+    @Test func upcomingBillsCrossIntoNextMonthInOrder() {
+        let now = Fmt.day.date(from: "2026-05-25")!
+        let found = WidgetSync.upcomingBills(now: now, limit: 3, recurring: [item("A", next: "2026-05-27"), item("B", next: "2026-05-05")], debts: [], convert: id)
+        #expect(found.map(\.title) == ["A", "B"])
+        #expect(Fmt.day.string(from: found[1].date) == "2026-06-05")
+    }
+
+    @Test func featuredGoalIsTheClosestToDone() {
+        let found = WidgetSync.featuredGoal([goal("Trip", 10_000, 100_000), goal("Laptop", 80_000, 100_000), goal("Done", 100_000, 100_000)])
+        #expect(found?.name == "Laptop")
+    }
+
+    @Test func featuredGoalIgnoresCompletedAndEmptyTargets() {
+        #expect(WidgetSync.featuredGoal([goal("Done", 100_000, 100_000), goal("Zero", 0, 0)]) == nil)
+    }
+
+    @Test func snapshotWithNewFieldsSurvivesEncoding() throws {
+        let sample = WidgetSnapshot.sample
+        let decoded = try JSONDecoder().decode(WidgetSnapshot.self, from: JSONEncoder().encode(sample))
+        #expect(decoded == sample)
+    }
+
+    @Test func snapshotSavedBeforeTheNewFieldsStillDecodes() throws {
+        let old = #"{"updated":0,"hidden":false,"available":1,"spent":2,"income":3,"currency":"DOP"}"#
+        let decoded = try JSONDecoder().decode(WidgetSnapshot.self, from: Data(old.utf8))
+        #expect(decoded.budgetPlanned == nil && decoded.bills == nil)
+    }
+}

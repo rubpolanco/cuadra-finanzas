@@ -12,6 +12,35 @@ struct WidgetSnapshot: Codable, Equatable {
     var nextBillTitle: String?
     var nextBillAmount: Double?
     var nextBillDate: Date?
+    /// Planned and spent in the budgeted categories this month, and what can be spent per remaining day.
+    var budgetPlanned: Double? = nil
+    var budgetSpent: Double? = nil
+    var perDay: Double? = nil
+    var daysLeft: Int? = nil
+    var topCategories: [CategorySpend]? = nil
+    var bills: [BillItem]? = nil
+    var goalName: String? = nil
+    var goalCurrent: Double? = nil
+    var goalTarget: Double? = nil
+    var goalCurrency: String? = nil
+
+    struct CategorySpend: Codable, Equatable { var name: String; var amount: Double }
+    struct BillItem: Codable, Equatable { var title: String; var amount: Double; var date: Date }
+
+    /// Synthetic content for the widget gallery and placeholders.
+    static var sample: WidgetSnapshot {
+        let day: TimeInterval = 86_400
+        let now = Date()
+        return WidgetSnapshot(updated: now, hidden: false, available: 84_500, spent: 38_200, income: 95_000, currency: "DOP",
+                              nextBillTitle: String(localized: "Alquiler"), nextBillAmount: 28_000, nextBillDate: now.addingTimeInterval(3 * day),
+                              budgetPlanned: 60_000, budgetSpent: 38_200, perDay: 1_450, daysLeft: 15,
+                              topCategories: [CategorySpend(name: String(localized: "Comida"), amount: 14_200), CategorySpend(name: String(localized: "Transporte"), amount: 9_800),
+                                              CategorySpend(name: String(localized: "Ocio"), amount: 6_400), CategorySpend(name: String(localized: "Hogar"), amount: 4_900)],
+                              bills: [BillItem(title: String(localized: "Alquiler"), amount: 28_000, date: now.addingTimeInterval(3 * day)),
+                                      BillItem(title: String(localized: "Internet"), amount: 2_400, date: now.addingTimeInterval(6 * day)),
+                                      BillItem(title: String(localized: "Gimnasio"), amount: 1_800, date: now.addingTimeInterval(9 * day))],
+                              goalName: String(localized: "Vacaciones"), goalCurrent: 42_000, goalTarget: 100_000, goalCurrency: "DOP")
+    }
 
     private static let key = "widgetSnapshot"
 

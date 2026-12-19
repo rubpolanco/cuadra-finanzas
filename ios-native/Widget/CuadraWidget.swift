@@ -12,9 +12,6 @@ struct QuickEntryProvider: TimelineProvider {
     }
 }
 
-private let navy = Color(red: 0.027, green: 0.094, blue: 0.19)
-private let blue = Color(red: 0.12, green: 0.4, blue: 0.82)
-private let orange = Color(red: 0.94, green: 0.49, blue: 0.12)
 private let expenseURL = URL(string: "cuadra://add/expense")!
 private let incomeURL = URL(string: "cuadra://add/income")!
 
@@ -64,47 +61,23 @@ struct CuadraQuickEntryWidget: Widget {
             QuickEntryView().containerBackground(navy, for: .widget)
         }
         .configurationDisplayName("Registro rápido")
-        .description("Abre el formulario de gasto o ingreso con un toque.")
+        .description("Un toque abre el formulario para anotar un gasto o un ingreso.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
 
 /// Home screen summary: available money, this month's spending and the next payment. Reads what the app last saved.
-struct SummaryEntry: TimelineEntry {
-    let date: Date
-    let snapshot: WidgetSnapshot?
-}
-
-struct SummaryProvider: TimelineProvider {
-    func placeholder(in context: Context) -> SummaryEntry { SummaryEntry(date: .now, snapshot: nil) }
-    func getSnapshot(in context: Context, completion: @escaping (SummaryEntry) -> Void) { completion(SummaryEntry(date: .now, snapshot: WidgetSnapshot.load())) }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<SummaryEntry>) -> Void) {
-        let now = Date()
-        completion(Timeline(entries: [SummaryEntry(date: now, snapshot: WidgetSnapshot.load())], policy: .after(now.addingTimeInterval(30 * 60))))
-    }
-}
-
-private func widgetMoney(_ value: Double, _ code: String) -> String {
-    let formatter = NumberFormatter()
-    formatter.numberStyle = .currency
-    formatter.currencyCode = code
-    formatter.locale = Locale(identifier: "es_DO")
-    formatter.maximumFractionDigits = 0
-    return formatter.string(from: NSNumber(value: value)) ?? ""
-}
-
 struct SummaryView: View {
-    let entry: SummaryEntry
+    let entry: SnapshotEntry
     @Environment(\.widgetFamily) private var family
-    private let muted = Color(red: 0.66, green: 0.73, blue: 0.84)
+    private let muted = mutedText
 
     var body: some View {
-        if let s = entry.snapshot {
-            if family == .systemMedium { medium(s) } else { small(s) }
-        } else {
-            VStack(spacing: 6) {
-                Image(systemName: "chart.pie.fill").font(.system(size: 26)).foregroundStyle(orange)
-                Text("Abre Cuadra para ver tu resumen").font(.footnote.weight(.semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
+        Themed {
+            if let s = entry.snapshot {
+                if s.hidden { PrivateView() } else if family == .systemMedium { medium(s) } else { small(s) }
+            } else {
+                NoDataView(message: "Abre Cuadra para ver tu resumen", icon: "chart.pie.fill")
             }
         }
     }
@@ -152,8 +125,8 @@ struct SummaryView: View {
 
 struct CuadraSummaryWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "CuadraSummary", provider: SummaryProvider()) { entry in
-            SummaryView(entry: entry).containerBackground(navy, for: .widget)
+        StaticConfiguration(kind: "CuadraSummary", provider: SnapshotProvider()) { entry in
+            SummaryView(entry: entry)
         }
         .configurationDisplayName("Resumen")
         .description("Disponible, gasto del mes y tu próximo pago.")
@@ -164,7 +137,10 @@ struct CuadraSummaryWidget: Widget {
 @main
 struct CuadraWidgetBundle: WidgetBundle {
     var body: some Widget {
+        CuadraBudgetWidget()
         CuadraSummaryWidget()
+        CuadraBillsWidget()
+        CuadraGoalWidget()
         CuadraQuickEntryWidget()
     }
 }
