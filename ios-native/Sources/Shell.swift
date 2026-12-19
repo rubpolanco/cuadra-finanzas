@@ -56,7 +56,9 @@ struct AppShell: View {
         }
         .tint(theme.accent)
         .task {
-            if let saved = UserDefaults.standard.object(forKey: "cuadra.page") as? Int, saved != 0 { go(saved) }
+            // Launch arguments arrive as strings, so read the number with integer(forKey:).
+            let saved = UserDefaults.standard.integer(forKey: "cuadra.page")
+            if saved != 0 { go(saved) }
             guard store.signedIn, !store.isDemo, !namePrompted else { return }
             await store.client.fetchUserEmail()
             if (store.client.fullName ?? "").isEmpty { askName = true } else { namePrompted = true }
