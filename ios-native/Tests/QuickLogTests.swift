@@ -87,3 +87,42 @@ struct QuickLogTests {
         #expect(store.pendingCount == 1)
     }
 }
+
+@Suite struct TransactionDownloadTests {
+    @Test func asksForTheNewestThousand() {
+        #expect(SupabaseClient.transactionLimit == 1000)
+        #expect(SupabaseClient.transactionsPath.contains("limit=1000"))
+        #expect(SupabaseClient.transactionsPath.contains("order=occurred_on.desc"))
+    }
+}
+
+@Suite(.serialized) @MainActor
+struct BackTapRoundUpTests {
+    @Test func expenseRoundsUpIntoTheChosenGoal() async {
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: RoundUp.onKey); defaults.set("g1", forKey: RoundUp.goalKey)
+        defer { defaults.removeObject(forKey: RoundUp.onKey); defaults.removeObject(forKey: RoundUp.goalKey) }
+        let store = Store(); store.isDemo = true
+        store.goals = [Goal(id: "g1", name: "Trip", targetCents: 100_000, currentCents: 0, currency: Money.base, deadline: nil)]
+        _ = await QuickLog.record(amount: 187.40, description: "Cafe", account: nil, income: false, in: store)
+        #expect(store.goals[0].currentCents == 60)
+    }
+
+    @Test func incomeNeverRoundsUp() async {
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: RoundUp.onKey); defaults.set("g1", forKey: RoundUp.goalKey)
+        defer { defaults.removeObject(forKey: RoundUp.onKey); defaults.removeObject(forKey: RoundUp.goalKey) }
+        let store = Store(); store.isDemo = true
+        store.goals = [Goal(id: "g1", name: "Trip", targetCents: 100_000, currentCents: 0, currency: Money.base, deadline: nil)]
+        _ = await QuickLog.record(amount: 187.40, description: "Pago", account: nil, income: true, in: store)
+        #expect(store.goals[0].currentCents == 0)
+    }
+
+    @Test func offByDefaultSavesNothing() async {
+        UserDefaults.standard.removeObject(forKey: RoundUp.onKey)
+        let store = Store(); store.isDemo = true
+        store.goals = [Goal(id: "g1", name: "Trip", targetCents: 100_000, currentCents: 0, currency: Money.base, deadline: nil)]
+        _ = await QuickLog.record(amount: 187.40, description: "Cafe", account: nil, income: false, in: store)
+        #expect(store.goals[0].currentCents == 0)
+    }
+}

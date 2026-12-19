@@ -716,3 +716,7 @@
 "Redondear gastos" = "Round up expenses";
 "Ahorro automático" = "Automatic savings";
 "Cada gasto se redondea al siguiente entero y la diferencia pasa a la meta. No cambia el gasto ni los saldos." = "Each expense is rounded up to the next whole amount and the difference goes to the goal. It does not change the expense or balances.";
+"En Atajos, toca + y agrega la acción Anotar gasto sin abrir de Cuadra" = "In Shortcuts, tap + and add Cuadra's Log expense without opening action";
+"Elige Doble toque y selecciona ese atajo" = "Choose Double Tap and select that shortcut";
+"Para ingresos, crea otro atajo con Anotar ingreso sin abrir y úsalo en Triple toque" = "For income, make another shortcut with Log income without opening and use it for Triple Tap";
+"El teléfono debe estar desbloqueado. Para abrir el formulario en vez de guardar al instante, usa la acción Nuevo gasto o Nuevo ingreso. Toque trasero funciona en iPhone 8 o posterior." = "The phone must be unlocked. To open the form instead of saving instantly, use the New expense or New income action. Back Tap works on iPhone 8 or later.";

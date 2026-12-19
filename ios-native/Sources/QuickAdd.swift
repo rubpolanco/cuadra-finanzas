@@ -147,14 +147,15 @@ struct BackTapHelpView: View {
                 Text("Toca dos veces la parte trasera del teléfono para anotar un gasto sin abrir la app. Cuadra pregunta el monto y la descripción, y lo guarda.")
             }
             Section("Cómo activarlo") {
-                Label("Abre Ajustes y entra en Accesibilidad", systemImage: "1.circle.fill")
-                Label("Toca, y luego Toque trasero", systemImage: "2.circle.fill")
-                Label("Elige Doble toque y selecciona Anotar gasto sin abrir", systemImage: "3.circle.fill")
-                Label("Si quieres, usa Triple toque para Anotar ingreso sin abrir", systemImage: "4.circle.fill")
+                Label("En Atajos, toca + y agrega la acción Anotar gasto sin abrir de Cuadra", systemImage: "1.circle.fill")
+                Label("Abre Ajustes y entra en Accesibilidad", systemImage: "2.circle.fill")
+                Label("Toca, y luego Toque trasero", systemImage: "3.circle.fill")
+                Label("Elige Doble toque y selecciona ese atajo", systemImage: "4.circle.fill")
+                Label("Para ingresos, crea otro atajo con Anotar ingreso sin abrir y úsalo en Triple toque", systemImage: "5.circle.fill")
             }
             Section {
                 Button("Abrir la app Atajos") { if let url = URL(string: "shortcuts://") { openURL(url) } }
-            } footer: { Text("Para abrir el formulario en vez de guardar al instante, elige Nuevo gasto o Nuevo ingreso. Toque trasero funciona en iPhone 8 o posterior.") }
+            } footer: { Text("El teléfono debe estar desbloqueado. Para abrir el formulario en vez de guardar al instante, usa la acción Nuevo gasto o Nuevo ingreso. Toque trasero funciona en iPhone 8 o posterior.") }
         }
         .navigationTitle("Toque trasero y atajos")
     }

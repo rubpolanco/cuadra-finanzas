@@ -160,8 +160,12 @@ final class SupabaseClient: RemoteSource {
         userId = decoded.user.id
         if let email = decoded.user.email { userEmail = email }
     }
+    /// Newest first. 1000 is also PostgREST's default row cap, so a bigger number would be cut by the server anyway.
+    nonisolated static let transactionLimit = 1000
+    nonisolated static var transactionsPath: String { "/rest/v1/transactions?select=*&order=occurred_on.desc&limit=\(transactionLimit)" }
+
     func fetchTransactions() async throws -> [Tx] {
-        let data = try await request("/rest/v1/transactions?select=*&order=occurred_on.desc&limit=200")
+        let data = try await request(Self.transactionsPath)
         return try JSONDecoder().decode([Tx].self, from: data)
     }
     func fetchAccounts() async throws -> [Account] {
