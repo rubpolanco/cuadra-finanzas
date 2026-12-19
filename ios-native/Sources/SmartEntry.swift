@@ -19,7 +19,8 @@ struct SmartEntry: Equatable {
             if amount > 0 { entry.amount = amount }
             rest = text.replacingOccurrences(of: raw, with: " ")
         }
-        for word in ["con", "desde", "en", "ayer", "hoy", "por", "visa", "popular", "bhd", "efectivo"] { rest = rest.replacingOccurrences(of: word, with: " ", options: .caseInsensitive) }
+        // Whole words only: "en" must not cut "Cena" into "C a".
+        for word in ["con", "desde", "en", "ayer", "hoy", "por", "visa", "popular", "bhd", "efectivo"] { rest = rest.replacingOccurrences(of: "\\b\(word)\\b", with: " ", options: [.caseInsensitive, .regularExpression]) }
         let merchantText = rest.split(separator: " ").joined(separator: " ").trimmingCharacters(in: .whitespaces)
         if !merchantText.isEmpty { entry.merchant = merchantText.prefix(1).uppercased() + merchantText.dropFirst() }
         let lower = text.lowercased()
