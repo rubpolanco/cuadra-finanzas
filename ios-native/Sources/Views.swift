@@ -401,18 +401,24 @@ struct BudgetsView: View {
                             let planned = basePlan + carried
                             let used = spent(category)
                             VStack(alignment: .leading, spacing: 8) {
-                                HStack { CategoryTile(category: category, size: 30); Text(tr(category)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(planned - used)).font(.ui(.subheadline, .semibold)).foregroundStyle(planned - used < 0 ? Color(hex: 0xE05260) : theme.ink) }
+                                let name = HStack { CategoryTile(category: category, size: 30); Text(tr(category)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink) }
+                                let left = Text(moneyText(planned - used)).font(.ui(.subheadline, .semibold)).foregroundStyle(planned - used < 0 ? Color(hex: 0xE05260) : theme.ink).lineLimit(1)
+                                ViewThatFits(in: .horizontal) {
+                                    HStack { name; Spacer(); left }
+                                    VStack(alignment: .leading, spacing: 4) { name; left }
+                                }
                                 GeometryReader { geo in
                                     ZStack(alignment: .leading) {
                                         Capsule().fill(categoryColor(category).opacity(0.16))
                                         Capsule().fill(planned > 0 && used > planned ? Color(hex: 0xD64545) : (planned > 0 && used >= planned * 0.85 ? theme.orange : categoryColor(category))).frame(width: geo.size.width * (planned > 0 ? min(used / planned, 1) : 0))
                                     }
                                 }.frame(height: 10)
-                                HStack {
-                                    Text(trf("Gastado %@", moneyText(used))).font(.ui(.caption)).foregroundStyle(theme.muted)
-                                    if planned > 0 && used > planned { Label("Excedido", systemImage: "exclamationmark.triangle.fill").font(.ui(.caption, .semibold)).foregroundStyle(theme.dangerText) }
-                                    Spacer()
-                                    Text(carried > 0 ? trf("Plan %@ + %@ del mes pasado", moneyText(basePlan), moneyText(carried)) : trf("Plan %@", moneyText(planned))).font(.ui(.caption)).foregroundStyle(theme.muted)
+                                let spentText = Text(trf("Gastado %@", moneyText(used))).font(.ui(.caption)).foregroundStyle(theme.muted)
+                                let over = Label("Excedido", systemImage: "exclamationmark.triangle.fill").font(.ui(.caption, .semibold)).foregroundStyle(theme.dangerText)
+                                let planText = Text(carried > 0 ? trf("Plan %@ + %@ del mes pasado", moneyText(basePlan), moneyText(carried)) : trf("Plan %@", moneyText(planned))).font(.ui(.caption)).foregroundStyle(theme.muted)
+                                ViewThatFits(in: .horizontal) {
+                                    HStack { spentText; if planned > 0 && used > planned { over }; Spacer(); planText }
+                                    VStack(alignment: .leading, spacing: 2) { spentText; if planned > 0 && used > planned { over }; planText }
                                 }
                             }.padding(14).accessibilityElement(children: .combine)
                             .overlay(alignment: .bottom) { if category != categories.last { Divider().overlay(theme.line).padding(.horizontal, 14) } }
