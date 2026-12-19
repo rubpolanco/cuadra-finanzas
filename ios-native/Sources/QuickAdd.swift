@@ -83,8 +83,8 @@ struct LogExpenseIntent: AppIntent {
     static let openAppWhenRun = false
     // Saved data is encrypted while the phone is locked, so the phone has to be unlocked to write it.
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
-    @Parameter(title: "Monto", requestValueDialog: "¿Cuánto fue?") var amount: Double
-    @Parameter(title: "Descripción", requestValueDialog: "¿En qué fue?") var note: String
+    @Parameter(title: "Monto", requestValueDialog: "¿Cuánto gastaste?") var amount: Double
+    @Parameter(title: "Descripción", requestValueDialog: "¿Qué fue?") var note: String
     @Parameter(title: "Cuenta") var account: String?
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         try await QuickLogIntentRunner.run(amount: amount, note: note, account: account, income: false)
@@ -96,8 +96,8 @@ struct LogIncomeIntent: AppIntent {
     static let description = IntentDescription("Guarda un ingreso al instante, sin abrir Cuadra.")
     static let openAppWhenRun = false
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
-    @Parameter(title: "Monto", requestValueDialog: "¿Cuánto fue?") var amount: Double
-    @Parameter(title: "Descripción", requestValueDialog: "¿De qué fue?") var note: String
+    @Parameter(title: "Monto", requestValueDialog: "¿Cuánto te entró?") var amount: Double
+    @Parameter(title: "Descripción", requestValueDialog: "¿De dónde vino?") var note: String
     @Parameter(title: "Cuenta") var account: String?
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         try await QuickLogIntentRunner.run(amount: amount, note: note, account: account, income: true)
