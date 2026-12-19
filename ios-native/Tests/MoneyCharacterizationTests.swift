@@ -541,6 +541,25 @@ struct SyncTests {
         #expect(store.transactions.count == 1)
     }
 
+    @Test func repeatingAnEntryCopiesItWithTodaysDate() async throws {
+        let uid = "unit-test-sync-6"
+        let store = makeStore(FakeRemote(), uid: uid)
+        defer { store.signOutAll() }
+        let original = Tx(id: "orig", merchant: "Cafe", category: "Café y snacks", accountName: "Cuenta", amountCents: -12_50, currency: "USD", occurredOn: "2026-01-02", reviewed: true, tags: ["Trabajo"], splits: [Split(category: "Café y snacks", amount: 12.5)])
+        store.transactions = [original]
+        let day = try #require(Fmt.day.date(from: "2026-06-15"))
+        #expect(await store.repeatTransaction(original, on: day))
+        #expect(store.transactions.count == 2)
+        let copy = try #require(store.transactions.first)
+        #expect(copy.id != "orig")
+        #expect(copy.occurredOn == "2026-06-15")
+        #expect(copy.amountCents == -1250 && copy.currency == "USD")
+        #expect(copy.merchant == "Cafe" && copy.accountName == "Cuenta")
+        #expect(copy.tags == ["Trabajo"] && copy.splits?.count == 1)
+        #expect(store.transactions.last?.occurredOn == "2026-01-02")
+        #expect(store.pendingCount == 1)
+    }
+
     @Test func queuedTransactionCarriesAUniqueFingerprint() async {
         let uid = "unit-test-sync-5"
         let store = makeStore(FakeRemote(), uid: uid)

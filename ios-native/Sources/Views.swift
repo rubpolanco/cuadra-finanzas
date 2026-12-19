@@ -132,8 +132,8 @@ struct TransactionsView: View {
                                     TransactionRow(tx: tx)
                                         .listRowInsets(EdgeInsets()).listRowBackground(RowGlass())
                                         .swipeActions(edge: .leading) { Button { Task { await store.toggleReviewed(tx) } } label: { Label(tx.reviewed ? "Marcar pendiente" : "Marcar revisado", systemImage: "eye") }.tint(.green) }
-                                        .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button(role: .destructive) { Task { await store.deleteTransaction(tx) } } label: { Label("Borrar", systemImage: "trash") } }
-                                        .contextMenu { Button("Marcar revisado") { Task { await store.toggleReviewed(tx) } }; Button("Copiar monto") { UIPasteboard.general.string = "\(tx.amount)" }; Button("Editar") { editingTx = tx } }
+                                        .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button { Task { await store.repeatTransaction(tx) } } label: { Label("Repetir hoy", systemImage: "arrow.2.squarepath") }.tint(.blue); Button(role: .destructive) { Task { await store.deleteTransaction(tx) } } label: { Label("Borrar", systemImage: "trash") } }
+                                        .contextMenu { Button("Repetir hoy") { Task { await store.repeatTransaction(tx) } }; Button("Marcar revisado") { Task { await store.toggleReviewed(tx) } }; Button("Copiar monto") { UIPasteboard.general.string = "\(tx.amount)" }; Button("Editar") { editingTx = tx } }
                                         .onTapGesture { editingTx = tx }
                                 }
                             } header: {

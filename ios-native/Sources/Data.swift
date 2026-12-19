@@ -533,6 +533,10 @@ final class Store: ObservableObject {
         client.signOut(); signedIn = false; isDemo = false; syncFailed = false
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
     }
+    /// Adds a copy of an entry dated today: same description, amount, currency, category, account, tags and splits.
+    @discardableResult func repeatTransaction(_ tx: Tx, on date: Date = Date()) async -> Bool {
+        await addTransaction(merchant: tx.merchant, signedAmount: tx.amount, category: tx.category, account: tx.accountName, currency: tx.currency, date: Fmt.day.string(from: date), tags: tx.tags ?? [], splits: tx.splits ?? [])
+    }
     @discardableResult func addTransaction(merchant: String, signedAmount: Double, category: String, account: String, currency: String, date: String, tags: [String], splits: [Split] = []) async -> Bool {
         Diagnostics.shared.record("transaction_added", ["income": signedAmount >= 0 ? "1" : "0"])
         let cents = Int((signedAmount * 100).rounded())
