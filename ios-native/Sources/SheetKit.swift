@@ -48,10 +48,11 @@ struct AmountHero: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(LocalizedStringKey(title)).font(.ui(.caption, .semibold)).foregroundStyle(theme.muted)
+            Text(LocalizedStringKey(title)).font(.ui(.caption, .semibold)).foregroundStyle(theme.muted).accessibilityHidden(true)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(currencySymbol(currency)).font(.sora(size: 26, .semibold)).foregroundStyle(theme.muted)
-                TextField("0", text: $text).keyboardType(.decimalPad).font(.sora(size: 38)).foregroundStyle(theme.ink).minimumScaleFactor(0.6)
+                Text(currencySymbol(currency)).font(.sora(size: 26, .semibold)).foregroundStyle(theme.muted).accessibilityHidden(true)
+                TextField("0", text: $text).keyboardType(.decimalPad).font(.sora(size: 38)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.5)
+                    .accessibilityLabel(LocalizedStringKey(title)).accessibilityValue(text.isEmpty ? "" : "\(text) \(currency)")
             }
             if let note { Text(note).font(.ui(.footnote)).foregroundStyle(noteColor ?? theme.muted).fixedSize(horizontal: false, vertical: true) }
         }

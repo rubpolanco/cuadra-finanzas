@@ -61,6 +61,12 @@ jobs:
             shoot hoja-cuenta $mode -cuadra.demo 1 -cuadra.sheet cuenta
             shoot hoja-meta $mode -cuadra.demo 1 -cuadra.sheet meta
             shoot sobres $mode -cuadra.demo 1 -cuadra.page 2 -cuadra.sheet envelope
+            shoot xxl-inicio $mode -cuadra.demo 1 -cuadra.page 0 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot xxl-presupuesto $mode -cuadra.demo 1 -cuadra.page 2 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot xxl-mas $mode -cuadra.demo 1 -cuadra.page 99 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot xxl-agregar $mode -cuadra.demo 1 -cuadra.sheet add -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot xxl-pagar $mode -cuadra.demo 1 -cuadra.sheet pagar -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot xxl-asistente $mode -cuadra.demo 1 -cuadra.sheet chat -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
           done
       - uses: actions/upload-artifact@v4
         with:

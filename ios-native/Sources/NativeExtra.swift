@@ -178,7 +178,7 @@ struct RecurringView: View {
             }
             .background(AuroraBackground())
             .navigationTitle("Recurrentes")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAdd = true } label: { Image(systemName: "plus") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAdd = true } label: { Image(systemName: "plus") }.accessibilityLabel("Agregar") } }
             .sheet(isPresented: $showAdd) { RecurringSheet(item: nil) }
             .sheet(item: $editing) { item in RecurringSheet(item: item) }
             .refreshable { await store.load() }
@@ -324,7 +324,7 @@ struct TransferSheet: View {
                     Button("Transferir") {
                         Task {
                             guard let from = store.accounts.first(where: { $0.id == fromId }), let to = store.accounts.first(where: { $0.id == toId }), from.id != to.id, amount > 0 else { errorText = "Selecciona dos cuentas distintas y un monto válido."; return }
-                            if await store.recordTransfer(from: from, to: to, amount: amount, received: received, note: noteText.isEmpty ? nil : noteText) { dismiss() } else { errorText = "No pudimos guardar la transferencia." }
+                            if await store.recordTransfer(from: from, to: to, amount: amount, received: received, note: noteText.isEmpty ? nil : noteText) { Haptics.success(); dismiss() } else { Haptics.failure(); errorText = "No pudimos guardar la transferencia." }
                         }
                     }.disabled(store.accounts.count < 2 || amount <= 0)
                 }

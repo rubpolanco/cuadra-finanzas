@@ -29,7 +29,7 @@ final class ChatModel: ObservableObject {
         busy = true
         defer { busy = false }
         #if canImport(FoundationModels)
-        guard Self.isAvailable else { messages.append(Message(fromUser: false, text: tr("Necesita Apple Intelligence."))); return }
+        guard Self.isAvailable else { messages.append(Message(fromUser: false, text: CoachAI.unavailableMessage)); return }
         do {
             let session = session ?? LanguageModelSession(tools: [SpendingTool(data: data), BalancesTool(data: data), UpcomingTool(data: data), BudgetTool(data: data), SearchTool(data: data)], instructions: Self.instructions)
             self.session = session
@@ -38,6 +38,7 @@ final class ChatModel: ObservableObject {
         } catch {
             // A long chat can overflow the model's window; start a fresh session next time.
             session = nil
+            Diagnostics.shared.record("ai_error", ["feature": "chat", "error": String(describing: type(of: error))])
             messages.append(Message(fromUser: false, text: tr("No pude responder. Inténtalo de nuevo.")))
         }
         #else

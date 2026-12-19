@@ -19,7 +19,7 @@ struct ChatView: View {
         NavigationStack {
             Group {
                 if !ChatModel.isAvailable {
-                    ScrollView { EmptyState(icon: "sparkles", title: "Asistente", message: "Necesita Apple Intelligence.").padding(.top, 40) }
+                    ScrollView { EmptyState(icon: "sparkles", title: "Asistente", message: CoachAI.unavailableMessage).padding(.top, 40) }
                 } else {
                     conversation
                 }

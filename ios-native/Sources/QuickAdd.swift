@@ -81,6 +81,8 @@ struct LogExpenseIntent: AppIntent {
     static let title: LocalizedStringResource = "Anotar gasto sin abrir"
     static let description = IntentDescription("Guarda un gasto al instante, sin abrir Cuadra.")
     static let openAppWhenRun = false
+    // Saved data is encrypted while the phone is locked, so the phone has to be unlocked to write it.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
     @Parameter(title: "Monto", requestValueDialog: "¿Cuánto fue?") var amount: Double
     @Parameter(title: "Descripción", requestValueDialog: "¿En qué fue?") var note: String
     @Parameter(title: "Cuenta") var account: String?
@@ -93,6 +95,7 @@ struct LogIncomeIntent: AppIntent {
     static let title: LocalizedStringResource = "Anotar ingreso sin abrir"
     static let description = IntentDescription("Guarda un ingreso al instante, sin abrir Cuadra.")
     static let openAppWhenRun = false
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
     @Parameter(title: "Monto", requestValueDialog: "¿Cuánto fue?") var amount: Double
     @Parameter(title: "Descripción", requestValueDialog: "¿De qué fue?") var note: String
     @Parameter(title: "Cuenta") var account: String?
@@ -116,7 +119,7 @@ enum QuickLogIntentRunner {
         switch await QuickLog.record(amount: amount, description: note, account: account, income: income, in: Store.shared) {
         case .saved(let merchant, let category):
             let text = trf(income ? "Ingreso guardado: %@ en %@" : "Gasto guardado: %@ en %@", merchant, tr(category))
-            return .result(dialog: "(text)")
+            return .result(dialog: IntentDialog(stringLiteral: text))
         case .invalid: throw QuickLogError.invalid
         case .notReady: throw QuickLogError.notReady
         }
@@ -127,6 +130,8 @@ struct CuadraShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: AddExpenseIntent(), phrases: ["Nuevo gasto en \(.applicationName)", "Anotar un gasto en \(.applicationName)", "New expense in \(.applicationName)"], shortTitle: "Nuevo gasto", systemImageName: "minus.circle.fill")
         AppShortcut(intent: AddIncomeIntent(), phrases: ["Nuevo ingreso en \(.applicationName)", "Anotar un ingreso en \(.applicationName)", "New income in \(.applicationName)"], shortTitle: "Nuevo ingreso", systemImageName: "plus.circle.fill")
+        AppShortcut(intent: LogExpenseIntent(), phrases: ["Anotar gasto rápido en \(.applicationName)", "Quick log expense in \(.applicationName)"], shortTitle: "Anotar gasto sin abrir", systemImageName: "bolt.fill")
+        AppShortcut(intent: LogIncomeIntent(), phrases: ["Anotar ingreso rápido en \(.applicationName)", "Quick log income in \(.applicationName)"], shortTitle: "Anotar ingreso sin abrir", systemImageName: "bolt.badge.checkmark.fill")
     }
 }
 

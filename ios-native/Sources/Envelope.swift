@@ -69,6 +69,6 @@ struct EnvelopeMoveSheet: View {
         let base = Dictionary(uniqueKeysWithValues: rows.map { ($0.category, $0.baseCents) })
         guard let source, let next = EnvelopeMath.move(planned: base, from: from, to: to, cents: cents, available: source.availableCents) else { errorText = "Ese monto no está disponible en el sobre."; return }
         let items = rows.map { row in (category: row.category, cents: next[row.category] ?? 0, rollover: store.budgets.first { $0.category == row.category }?.rollover ?? false) }
-        if await store.saveBudgets(month: month, items: items) { dismiss() } else { errorText = "No pudimos mover el dinero." }
+        if await store.saveBudgets(month: month, items: items) { Haptics.success(); dismiss() } else { errorText = "No pudimos mover el dinero." }
     }
 }

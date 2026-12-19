@@ -705,3 +705,7 @@
 "Ese monto no está disponible en el sobre." = "That amount is not available in the envelope.";
 "No pudimos mover el dinero." = "We could not move the money.";
 "Necesita Apple Intelligence." = "Needs Apple Intelligence.";
+"Activa Apple Intelligence en Ajustes." = "Turn on Apple Intelligence in Settings.";
+"El modelo se está descargando. Inténtalo en un rato." = "The model is still downloading. Try again later.";
+"Este iPhone no es compatible con Apple Intelligence." = "This iPhone does not support Apple Intelligence.";
+"Borrar regla" = "Delete rule";

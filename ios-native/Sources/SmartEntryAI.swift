@@ -41,6 +41,7 @@ enum SmartEntryAI {
             let result = try await session.respond(to: text, generating: ParsedEntry.self).content
             return merge(rule: rule, amount: result.amount, merchant: result.merchant, category: result.category, isIncome: result.isIncome, account: result.account, accounts: accounts)
         } catch {
+            Diagnostics.shared.record("ai_error", ["feature": "smart_entry", "error": String(describing: type(of: error))])
             return nil
         }
         #else

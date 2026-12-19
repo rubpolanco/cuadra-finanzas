@@ -138,7 +138,7 @@ struct SettingsView: View {
                 Section("Reglas de movimientos") {
                     if store.rules.isEmpty { Text("Sin reglas todavía").foregroundStyle(theme.muted) }
                     ForEach(Array(store.rules.enumerated()), id: \.offset) { _, rule in
-                        HStack { VStack(alignment: .leading) { Text(rule.merchantContains).fontWeight(.semibold); Text(tr(rule.category)).font(.ui(.caption)).foregroundStyle(.secondary) }; Spacer(); Button(role: .destructive) { Task { await store.deleteRule(rule) } } label: { Image(systemName: "trash") } }
+                        HStack { VStack(alignment: .leading) { Text(rule.merchantContains).fontWeight(.semibold); Text(tr(rule.category)).font(.ui(.caption)).foregroundStyle(.secondary) }; Spacer(); Button(role: .destructive) { Task { await store.deleteRule(rule) } } label: { Image(systemName: "trash") }.accessibilityLabel("Borrar regla") }
                     }
                     Button("Nueva regla") { showRuleSheet = true }
                 }.listRowBackground(RowGlass())

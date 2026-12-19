@@ -345,7 +345,7 @@ struct AddTransactionSheet: View {
         let splitRows: [Split] = useSplits ? [Split(category: splitCategory1, amount: splitAmount1), Split(category: splitCategory2, amount: splitAmount2)].filter { $0.amount > 0 } : []
         if useSplits && (splitRows.count < 2 || abs(splitRows.reduce(0) { $0 + $1.amount } - parsedAmount) > 0.01) { errorText = "Las divisiones deben sumar el total."; return }
         let ok = await store.addTransaction(merchant: merchant.trimmingCharacters(in: .whitespaces), signedAmount: isIncome ? parsedAmount : -parsedAmount, category: category, account: account, currency: currency, date: formatter.string(from: date), tags: tags, splits: splitRows)
-        if ok { dismiss() } else { errorText = "No pudimos guardar el movimiento. Revisa tu conexión e inténtalo otra vez." }
+        if ok { Haptics.success(); dismiss() } else { Haptics.failure(); errorText = "No pudimos guardar el movimiento. Revisa tu conexión e inténtalo otra vez." }
     }
 }
 
@@ -573,7 +573,7 @@ struct PayDebtSheet: View {
                     Button("Confirmar pago") {
                         let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
                         guard amount > 0 else { return }
-                        Task { await store.payDebt(debt, amount: amount); dismiss() }
+                        Task { await store.payDebt(debt, amount: amount); Haptics.success(); dismiss() }
                     }.disabled((Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
                 }
             }
@@ -839,7 +839,7 @@ struct GoalContributeSheet: View {
                     Button("Guardar") {
                         let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
                         guard amount > 0 else { return }
-                        Task { await store.addToGoal(goal, amount: amount); dismiss() }
+                        Task { await store.addToGoal(goal, amount: amount); Haptics.success(); dismiss() }
                     }.disabled((Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
                 }
             }
