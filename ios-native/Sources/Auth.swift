@@ -139,8 +139,8 @@ struct LoginView: View {
                     if busy { ProgressView().tint(.white) }
                 }
                 .frame(maxWidth: .infinity).frame(height: 54)
-                .background(canSubmit || busy ? theme.accent : theme.accent.opacity(0.35))
-                .foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 16))
+                .foregroundStyle(.white)
+                .glass(RoundedRectangle(cornerRadius: 16, style: .continuous), tint: canSubmit || busy ? theme.accent : theme.accent.opacity(0.35), interactive: true)
             }
             .buttonStyle(Pressable(scale: 0.97)).disabled(!canSubmit)
             HStack { Rectangle().fill(theme.line).frame(height: 1); Text("o").font(.ui(.footnote)).foregroundStyle(theme.muted); Rectangle().fill(theme.line).frame(height: 1) }
@@ -152,8 +152,8 @@ struct LoginView: View {
                 Label("Explorar la demostración", systemImage: "play.circle")
                     .font(.ui(.body, .semibold)).foregroundStyle(theme.accent)
                     .frame(maxWidth: .infinity).frame(height: 52)
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.line, lineWidth: 1.5))
-            }.buttonStyle(Pressable(scale: 0.97))
+                    .glass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+            }.buttonStyle(.plain)
             HStack(spacing: 8) {
                 Image("TechConnectMark").resizable().scaledToFit().frame(width: 18, height: 18)
                 Text("Cuadra by Tech Connect").font(.ui(.caption)).foregroundStyle(theme.muted)
