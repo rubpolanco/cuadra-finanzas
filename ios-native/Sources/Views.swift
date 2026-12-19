@@ -217,6 +217,14 @@ struct AddTransactionSheet: View {
     @State private var errorText: String?
     @State private var busy = false
     init(isIncome: Bool) { _isIncome = State(initialValue: isIncome) }
+    private func typeChip(_ title: String, income: Bool) -> some View {
+        Button { isIncome = income } label: {
+            Text(LocalizedStringKey(title)).font(.ui(.subheadline, .semibold)).foregroundStyle(.primary).padding(.horizontal, 20).frame(minHeight: 44)
+                .glass(Capsule(), tint: isIncome == income ? theme.accent.opacity(0.35) : nil, interactive: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isIncome == income ? .isSelected : [])
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -232,11 +240,6 @@ struct AddTransactionSheet: View {
                     }
                     if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.ui(.caption)).foregroundStyle(.secondary) }
                 }.listRowBackground(RowGlass())
-                Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented).listRowBackground(RowGlass())
-                    .onChange(of: isIncome) { _, income in
-                        let list = income ? Catalog.income : Catalog.expense
-                        if !list.contains(where: { $0.name == category }) { category = list[0].name }
-                    }
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     if let learned = Learner.suggest(merchant: merchant, income: isIncome, history: store.transactions), learned.category != category {
@@ -279,6 +282,17 @@ struct AddTransactionSheet: View {
                     }
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
+            }
+            // Outside the list rows: glass chips inside a Form row draw a faint band behind them.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                GlassEffectContainer(spacing: 8) {
+                    HStack(spacing: 8) { typeChip("Gasto", income: false); typeChip("Ingreso", income: true); Spacer(minLength: 0) }
+                }.padding(.horizontal, 16).padding(.vertical, 8)
+            }
+            .sensoryFeedback(.selection, trigger: isIncome)
+            .onChange(of: isIncome) { _, income in
+                let list = income ? Catalog.income : Catalog.expense
+                if !list.contains(where: { $0.name == category }) { category = list[0].name }
             }
             .dismissKeyboardOnScroll()
             .navigationTitle(isIncome ? "Nuevo ingreso" : "Nuevo gasto")
