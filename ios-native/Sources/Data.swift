@@ -544,6 +544,7 @@ final class Store: ObservableObject {
         if let rule = rules.first(where: { merchant.lowercased().contains($0.merchantContains.lowercased()) }) { effectiveCategory = rule.category; if let ruleTags = rule.tags, !ruleTags.isEmpty { effectiveTags = ruleTags }; if let ruleAccount = rule.accountName, !ruleAccount.isEmpty { effectiveAccount = ruleAccount } }
         let id = UUID().uuidString
         transactions.insert(Tx(id: id, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits), at: 0)
+        await adjustBalance(label: effectiveAccount, signedCents: cents, currency: currency)
         if isDemo { return true }
         guard let uid = client.userId else { return false }
         let payload: [String: Any] = ["id": id, "user_id": uid, "merchant": merchant, "category": effectiveCategory, "account_name": effectiveAccount, "amount_cents": cents, "currency": currency, "occurred_on": date, "reviewed": false, "fingerprint": "native|\(id)", "tags": effectiveTags, "splits": splits.map { ["category": $0.category, "amount": $0.amount] }]
@@ -563,6 +564,7 @@ final class Store: ObservableObject {
     func deleteTransaction(_ tx: Tx) async {
         guard let index = transactions.firstIndex(where: { ($0.id ?? "x") == (tx.id ?? "x") && $0.merchant == tx.merchant && $0.occurredOn == tx.occurredOn }) else { return }
         transactions.remove(at: index)
+        await adjustBalance(label: tx.accountName, signedCents: -tx.amountCents, currency: tx.currency)
         if let id = tx.id { await queue("DELETE", "/rest/v1/transactions?id=eq.\(id)") }
     }
     @discardableResult func addGoal(name: String, target: Double, current: Double, photo: String? = nil) async -> Bool {
@@ -572,6 +574,25 @@ final class Store: ObservableObject {
         guard let uid = client.userId else { return false }
         await queue("POST", "/rest/v1/savings_goals", ["id": id, "user_id": uid, "name": name, "target_cents": Cents.from(target), "current_cents": Cents.from(current), "currency": Money.base, "photo_url": photo ?? NSNull()], upsert: true)
         return true
+    }
+    /// The account a transaction label ("Institution · Name", a name or an institution) points at. Nil when unknown or ambiguous.
+    func account(forLabel label: String) -> Account? {
+        let wanted = label.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !wanted.isEmpty else { return nil }
+        let exact = accounts.filter { "\($0.institution) · \($0.name)".lowercased() == wanted }
+        if exact.count == 1 { return exact[0] }
+        let loose = accounts.filter { $0.name.lowercased() == wanted || $0.institution.lowercased() == wanted }
+        return loose.count == 1 ? loose[0] : nil
+    }
+    /// Moves an account balance by a signed amount, converted to the account currency. Writes the absolute balance like transfers do.
+    private func adjustBalance(label: String, signedCents: Int, currency: String) async {
+        guard signedCents != 0, let found = account(forLabel: label), let i = accounts.firstIndex(where: { $0.id == found.id }) else { return }
+        let accountCurrency = accounts[i].currency
+        let delta = currency == accountCurrency ? signedCents : Int((Double(signedCents) * (Self.rates[currency] ?? 1) / (Self.rates[accountCurrency] ?? 1)).rounded())
+        accounts[i].balanceCents += delta
+        if isDemo { return }
+        guard let id = accounts[i].id else { return }
+        await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(id)", ["balance_cents": accounts[i].balanceCents])
     }
     func todayString() -> String { let f = Fmt.day; return f.string(from: Date()) }
     @discardableResult func recordTransfer(from: Account, to: Account, amount: Double, received: Double, note: String?) async -> Bool {
@@ -700,6 +721,8 @@ final class Store: ObservableObject {
     @discardableResult func editTransaction(_ tx: Tx, merchant: String, cents: Int, category: String, account: String, date: String, tags: [String], reviewed: Bool) async -> Bool {
         guard let index = transactions.firstIndex(where: { ($0.id ?? "x") == (tx.id ?? "x") && $0.merchant == tx.merchant && $0.occurredOn == tx.occurredOn }) else { return false }
         transactions[index] = Tx(id: tx.id, merchant: merchant, category: category, accountName: account, amountCents: cents, currency: tx.currency, occurredOn: date, reviewed: reviewed, tags: tags, splits: tx.splits)
+        await adjustBalance(label: tx.accountName, signedCents: -tx.amountCents, currency: tx.currency)
+        await adjustBalance(label: account, signedCents: cents, currency: tx.currency)
         if let id = tx.id { await queue("PATCH", "/rest/v1/transactions?id=eq.\(id)", ["merchant": merchant, "category": category, "account_name": account, "amount_cents": cents, "occurred_on": date, "tags": tags, "reviewed": reviewed]) }
         return true
     }

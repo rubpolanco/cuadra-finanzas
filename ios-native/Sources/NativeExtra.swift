@@ -264,6 +264,7 @@ struct RecurringSheet: View {
                     Toggle("Activo", isOn: $active)
                 }.listRowBackground(RowGlass())
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle(item == nil ? "Nuevo recurrente" : "Editar recurrente")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -314,6 +315,7 @@ struct TransferSheet: View {
                 if store.accounts.count < 2 { Text("Necesitas al menos dos cuentas.").foregroundStyle(.red).listRowBackground(RowGlass()) }
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle("Transferir")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -350,6 +352,7 @@ struct ReconcileSheet: View {
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle("Conciliar")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }

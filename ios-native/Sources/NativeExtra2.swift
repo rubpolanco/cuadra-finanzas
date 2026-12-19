@@ -177,6 +177,7 @@ struct DebtSheet: View {
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle(item == nil ? "Nueva deuda" : "Editar deuda")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -233,6 +234,7 @@ struct EditTransactionSheet: View {
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle("Editar movimiento")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -278,6 +280,7 @@ struct BudgetEditSheet: View {
                     }
                 }.listRowBackground(RowGlass())
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle("Editar presupuesto")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }

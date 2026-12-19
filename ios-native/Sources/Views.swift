@@ -280,6 +280,7 @@ struct AddTransactionSheet: View {
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle(isIncome ? "Nuevo ingreso" : "Nuevo gasto")
             .onChange(of: voice.transcript) { _, text in smartText = text }
             .onDisappear { voice.stop() }
@@ -503,6 +504,7 @@ struct PayDebtSheet: View {
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
                 }.listRowBackground(RowGlass())
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle("Registrar pago")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -737,6 +739,7 @@ struct GoalContributeSheet: View {
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
                 }.listRowBackground(RowGlass())
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle("Aportar")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -785,6 +788,7 @@ struct AddGoalSheet: View {
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle("Nueva meta")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -829,6 +833,7 @@ struct AddAccountSheet: View {
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle(existing == nil ? "Nueva cuenta" : "Editar cuenta")
             .onAppear { if let existing { name = existing.name; institution = existing.institution; type = existing.accountType; currency = existing.currency; balanceText = "\(existing.balance)"; last4 = existing.lastFour ?? ""; origin = existing.origin } }
             .toolbar {

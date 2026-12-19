@@ -1,8 +1,16 @@
 import SwiftUI
 
 /// Native Liquid Glass (iOS 26 minimum).
-private func makeGlass(_ tint: Color?, _ interactive: Bool) -> Glass {
-    var glass = Glass.regular
+/// How much glass the app shows: 0 solid, 1 frosted, 2 standard, 3 clear. Bars follow the system setting.
+enum GlassLevel {
+    static let key = "cuadra.glassLevel"
+    static let standard = 2
+    static func name(_ level: Int) -> String { ["Sólido", "Esmerilado", "Estándar", "Transparente"][min(max(level, 0), 3)] }
+}
+
+private func makeGlass(_ tint: Color?, _ interactive: Bool, level: Int, frost: Color) -> Glass {
+    var glass = level >= 3 ? Glass.clear : Glass.regular
+    let tint = tint ?? (level == 1 ? frost.opacity(0.6) : nil)
     if let tint { glass = glass.tint(tint) }
     if interactive { glass = glass.interactive() }
     return glass
@@ -15,8 +23,9 @@ private struct GlassModifier<S: Shape>: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.cuadraTheme) private var theme
+    @AppStorage(GlassLevel.key) private var level = GlassLevel.standard
     func body(content: Content) -> some View {
-        if reduceTransparency {
+        if reduceTransparency || level <= 0 {
             content
                 .background(shape.fill(tint ?? theme.surface))
                 .overlay(shape.stroke(theme.ink.opacity(contrast == .increased ? 0.45 : 0.15), lineWidth: contrast == .increased ? 1.5 : 1))
@@ -25,7 +34,7 @@ private struct GlassModifier<S: Shape>: ViewModifier {
         }
     }
     @ViewBuilder private func glassy(_ content: Content) -> some View {
-        content.glassEffect(makeGlass(tint, interactive), in: shape)
+        content.glassEffect(makeGlass(tint, interactive, level: level, frost: theme.surface), in: shape)
     }
 }
 

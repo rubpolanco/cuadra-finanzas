@@ -254,6 +254,7 @@ struct CurrencySettingsView: View {
             } header: { Text("Tasas de cambio") } footer: { Text("Escribe cuánto vale 1 unidad de cada moneda. Las tasas son manuales.") }
         }
         .scrollContentBackground(.hidden).background(AuroraBackground())
+        .dismissKeyboardOnScroll()
         .navigationTitle("Moneda y tasas").navigationBarTitleDisplayMode(.inline)
         .onAppear { load() }
         .sheet(isPresented: $showAdd, onDismiss: { load() }) { AddCurrencySheet() }
@@ -276,6 +277,7 @@ struct AddCurrencySheet: View {
                     HStack { Text("1 \(code) ="); TextField("0", text: $rateText).keyboardType(.decimalPad).multilineTextAlignment(.trailing); Text(Money.symbol) }
                 } footer: { Text("Escribe el valor actual de 1 unidad en tu moneda principal.") }.listRowBackground(RowGlass())
             }
+            .dismissKeyboardOnScroll()
             .navigationTitle("Agregar moneda").navigationBarTitleDisplayMode(.inline)
             .onAppear { if code.isEmpty { code = available.first?.code ?? "" } }
             .toolbar {

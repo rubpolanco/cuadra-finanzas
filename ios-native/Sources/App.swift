@@ -63,6 +63,7 @@ struct RootView: View {
 }
 
 struct SettingsView: View {
+    @AppStorage(GlassLevel.key) private var glassLevel = GlassLevel.standard
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @AppStorage("cuadra.lang") private var langRaw = AppLanguage.current.rawValue
@@ -106,6 +107,13 @@ struct SettingsView: View {
                         ForEach(AppTheme.allCases, id: \.self) { option in Text(LocalizedStringKey(option.label)).tag(option.rawValue) }
                     }.pickerStyle(.segmented)
                 }.listRowBackground(RowGlass())
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack { Text("Cristal líquido"); Spacer(); Text(LocalizedStringKey(GlassLevel.name(glassLevel))).foregroundStyle(theme.muted) }
+                        Slider(value: Binding(get: { Double(glassLevel) }, set: { glassLevel = Int($0.rounded()) }), in: 0...3, step: 1)
+                            .accessibilityLabel("Cristal líquido").accessibilityValue(LocalizedStringKey(GlassLevel.name(glassLevel)))
+                    }
+                } header: { Text("Apariencia") } footer: { Text("Cambia botones y chips. Las barras del sistema siguen el ajuste de iOS.") }.listRowBackground(RowGlass())
                 Section("Atajos") { NavigationLink { BackTapHelpView() } label: { Label("Toque trasero y atajos", systemImage: "hand.tap.fill") } }.listRowBackground(RowGlass())
                 Section("Moneda") { NavigationLink { CurrencySettingsView() } label: { LabeledContent("Moneda y tasas", value: Money.base) } }.listRowBackground(RowGlass())
                 Section("Respaldo en la nube") {
