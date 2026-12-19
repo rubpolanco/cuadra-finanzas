@@ -296,6 +296,7 @@ final class Store: ObservableObject {
     @Published var debts: [Debt] = []
     @Published var goals: [Goal] = []
     @Published var budgets: [BudgetRow] = []
+    @Published var lastMonthBudgets: [BudgetRow] = []
     @Published var transfers: [Transfer] = []
     @Published var debtPayments: [DebtPayment] = []
     @Published var recurringItems: [RecurringItem] = []
@@ -321,7 +322,7 @@ final class Store: ObservableObject {
         if UserDefaults.standard.bool(forKey: "cuadra.demo") { isDemo = true }
         if let uid = client.userId, let snap = Persistence.load(uid: uid) {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
-            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []
+            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []
         }
         if let uid = client.userId { outbox = Persistence.loadOutbox(uid: uid); rejected = Persistence.loadRejected(uid: uid); pendingCount = outbox.count }
         monitor = Self.watchNetwork { [weak self] in Task { @MainActor in await self?.flushOutbox() } }
@@ -426,7 +427,7 @@ final class Store: ObservableObject {
     }
     func persist() {
         guard !isDemo, let uid = client.userId else { return }
-        Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments), uid: uid)
+        Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments, lastBudgets: lastMonthBudgets), uid: uid)
     }
     let client = SupabaseClient()
     /// Where data comes from; tests replace it with a fake.
@@ -471,13 +472,14 @@ final class Store: ObservableObject {
         async let dbt = remote.fetchDebts()
         async let gls = remote.fetchGoals()
         async let bdg = remote.fetchBudgets(month: Fmt.month.string(from: Date()))
+        async let lbd = remote.fetchBudgets(month: Fmt.month.string(from: Calendar.current.date(byAdding: .month, value: -1, to: Date()) ?? Date()))
         async let trf = remote.fetchTransfers()
         async let pay = remote.fetchDebtPayments()
         async let rec = remote.fetchRecurring()
         async let rls = remote.fetchRules()
         async let hsh = remote.fetchHouseholds()
         let txResult = try? await tx, accResult = try? await acc, dbtResult = try? await dbt, glsResult = try? await gls
-        let bdgResult = try? await bdg, trfResult = try? await trf, payResult = try? await pay
+        let bdgResult = try? await bdg, lbdResult = try? await lbd, trfResult = try? await trf, payResult = try? await pay
         let recResult = try? await rec, rlsResult = try? await rls, hshResult = try? await hsh
         var members: [HouseholdMember] = [], shared: [SharedExpense] = []
         if let first = hshResult?.first {
@@ -494,6 +496,7 @@ final class Store: ObservableObject {
         debts = keep(dbtResult, debts)
         goals = keep(glsResult, goals)
         budgets = keep(bdgResult, budgets)
+        lastMonthBudgets = keep(lbdResult, lastMonthBudgets)
         transfers = keep(trfResult, transfers)
         debtPayments = keep(payResult, debtPayments)
         recurringItems = keep(recResult, recurringItems)
@@ -519,7 +522,7 @@ final class Store: ObservableObject {
         if previous != client.userId || isDemo { flushTask?.cancel(); flushTask = nil; clearInMemory(); outbox = []; rejected = []; pendingCount = 0 }
         if let uid = client.userId, previous != uid, let snap = Persistence.load(uid: uid) {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
-            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []
+            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []
             outbox = Persistence.loadOutbox(uid: uid); rejected = Persistence.loadRejected(uid: uid); pendingCount = outbox.count
         }
         isDemo = false; signedIn = true; syncFailed = false
@@ -527,7 +530,7 @@ final class Store: ObservableObject {
         await load()
     }
     private func clearInMemory() {
-        transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []
+        transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
         households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
     }
     func enterDemo() { isDemo = true }

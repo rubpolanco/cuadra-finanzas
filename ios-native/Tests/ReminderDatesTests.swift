@@ -1,0 +1,25 @@
+import Foundation
+import Testing
+@testable import Cuadra
+
+@Suite struct ReminderDatesTests {
+    private var calendar: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }
+    private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 0) -> Date { calendar.date(from: DateComponents(year: y, month: m, day: d, hour: h))! }
+
+    @Test func fallsOnTheDayBeforeEachFirstAtNine() {
+        let dates = Reminders.eveOfFirst(after: date(2026, 12, 19, 10), calendar: calendar)
+        #expect(dates.count == 12)
+        #expect(dates[0] == date(2026, 12, 31, 9))
+        #expect(dates[1] == date(2027, 1, 31, 9))
+        #expect(dates[2] == date(2027, 2, 28, 9))
+    }
+    @Test func skipsAReminderThatAlreadyPassed() {
+        let dates = Reminders.eveOfFirst(after: date(2026, 12, 31, 10), calendar: calendar)
+        #expect(dates.count == 12)
+        #expect(dates[0] == date(2027, 1, 31, 9))
+    }
+    @Test func leapYearFebruaryEndsOnThe29th() {
+        let dates = Reminders.eveOfFirst(after: date(2027, 12, 1), calendar: calendar)
+        #expect(dates.contains(date(2028, 2, 29, 9)))
+    }
+}

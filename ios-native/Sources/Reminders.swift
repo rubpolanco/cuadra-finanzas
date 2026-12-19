@@ -22,6 +22,19 @@ enum Reminders {
         center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
+    /// 9:00 on the day before each coming 1st of the month.
+    nonisolated static func eveOfFirst(after now: Date, months: Int = 12, calendar: Calendar = .current) -> [Date] {
+        guard let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) else { return [] }
+        var result: [Date] = []
+        for offset in 1...(months + 1) {
+            guard let first = calendar.date(byAdding: .month, value: offset, to: thisMonth),
+                  let eve = calendar.date(byAdding: .day, value: -1, to: first),
+                  let fire = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: eve), fire > now else { continue }
+            result.append(fire)
+        }
+        return Array(result.prefix(months))
+    }
+
     static func reschedule(recurring: [RecurringItem], debts: [Debt]) async {
         guard enabled else { return }
         await clear()
@@ -56,8 +69,17 @@ enum Reminders {
             // shortcut: day 29-31 skips months without that day, upgrade to last-day-of-month logic if it matters.
             let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(day: due, hour: 9), repeats: true)
             try? await center.add(UNNotificationRequest(identifier: "\(prefix)debt.\(debt.id ?? debt.name)", content: content, trigger: trigger))
-            // shortcut: no heads-up for debts due on day 1, upgrade to last-day-of-month logic if it matters.
-            if due > 1 {
+            // Day 1 has no fixed "day before" (28 to 31), so those get one dated reminder per coming month.
+            if due == 1 {
+                for (index, fire) in eveOfFirst(after: Date()).enumerated() {
+                    let early = UNMutableNotificationContent()
+                    early.title = trf("Mañana vence %@", debt.name)
+                    early.body = content.body
+                    early.sound = .default
+                    let parts = calendar.dateComponents([.year, .month, .day, .hour], from: fire)
+                    try? await center.add(UNNotificationRequest(identifier: "\(prefix)debt.eve.\(debt.id ?? debt.name).\(index)", content: early, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+                }
+            } else {
                 let early = UNMutableNotificationContent()
                 early.title = trf("Mañana vence %@", debt.name)
                 early.body = content.body

@@ -11,6 +11,8 @@ struct Snapshot: Codable {
     var recurring: [RecurringItem]
     var rules: [TxRule]
     var payments: [DebtPayment]?
+    /// Last month's plan, so rollover uses what was really planned then. nil in files written before this existed.
+    var lastBudgets: [BudgetRow]? = nil
     /// nil means a file written before versioning existed (treated as version 1).
     var version: Int? = nil
 }

@@ -362,7 +362,9 @@ struct BudgetsView: View {
     }
     private var lastMonthKey: String { Fmt.month.string(from: Calendar.current.date(byAdding: .month, value: -1, to: Date()) ?? Date()) }
     private func carry(_ category: String, planned: Double) -> Double {
-        BudgetMath.carryIn(rollover: store.budgets.first { $0.category == category }?.rollover ?? false, planned: planned, spentLastMonth: spent(category, monthPrefix: lastMonthKey))
+        // Last month's own plan when it was saved; otherwise this month's stands in for it.
+        let lastPlan = store.lastMonthBudgets.first { $0.category == category }.map { Double($0.plannedCents) / 100 } ?? planned
+        return BudgetMath.carryIn(rollover: store.budgets.first { $0.category == category }?.rollover ?? false, planned: lastPlan, spentLastMonth: spent(category, monthPrefix: lastMonthKey))
     }
     private var income: Double { Aggregates.totals(store.transactions, monthPrefix: monthKey) { store.converted($0, from: $1) }.income }
     /// One row per envelope: base plan and what is left after spending, in cents.
