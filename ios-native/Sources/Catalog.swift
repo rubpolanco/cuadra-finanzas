@@ -89,6 +89,7 @@ struct CategoryPicker: View {
             }
         }
         .pickerStyle(.navigationLink)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     }
 }
 
