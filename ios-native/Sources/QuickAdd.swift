@@ -104,6 +104,20 @@ struct LogIncomeIntent: AppIntent {
     }
 }
 
+/// Runs from a Shortcuts "Transaction" automation: Wallet hands over the merchant, amount and card when an Apple Pay payment goes through.
+struct LogWalletPaymentIntent: AppIntent {
+    static let title: LocalizedStringResource = "Anotar pago de Apple Pay"
+    static let description = IntentDescription("Guarda un pago de Apple Pay como gasto, sin abrir Cuadra.")
+    static let openAppWhenRun = false
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
+    @Parameter(title: "Monto") var amount: Double
+    @Parameter(title: "Comercio") var merchant: String
+    @Parameter(title: "Tarjeta") var card: String?
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await QuickLogIntentRunner.run(amount: amount, note: merchant, account: card, income: false)
+    }
+}
+
 enum QuickLogError: Error, CustomLocalizedStringResourceConvertible {
     case invalid, notReady
     var localizedStringResource: LocalizedStringResource {
@@ -133,6 +147,7 @@ struct CuadraShortcuts: AppShortcutsProvider {
         AppShortcut(intent: AddExpenseIntent(), phrases: ["Nuevo gasto en \(.applicationName)", "Anotar un gasto en \(.applicationName)", "New expense in \(.applicationName)"], shortTitle: "Nuevo gasto", systemImageName: "minus.circle.fill")
         AppShortcut(intent: AddIncomeIntent(), phrases: ["Nuevo ingreso en \(.applicationName)", "Anotar un ingreso en \(.applicationName)", "New income in \(.applicationName)"], shortTitle: "Nuevo ingreso", systemImageName: "plus.circle.fill")
         AppShortcut(intent: LogExpenseIntent(), phrases: ["Anotar gasto rápido en \(.applicationName)", "Quick log expense in \(.applicationName)"], shortTitle: "Anotar gasto sin abrir", systemImageName: "bolt.fill")
+        AppShortcut(intent: LogWalletPaymentIntent(), phrases: ["Anotar pago de Apple Pay en \(.applicationName)", "Log Apple Pay payment in \(.applicationName)"], shortTitle: "Anotar pago de Apple Pay", systemImageName: "creditcard.fill")
         AppShortcut(intent: LogIncomeIntent(), phrases: ["Anotar ingreso rápido en \(.applicationName)", "Quick log income in \(.applicationName)"], shortTitle: "Anotar ingreso sin abrir", systemImageName: "bolt.badge.checkmark.fill")
     }
 }

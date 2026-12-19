@@ -38,16 +38,7 @@ struct BackTapGuideView: View {
     private func open(_ string: String) { if let url = URL(string: string) { openURL(url) } }
 
     private func step<Content: View>(_ number: Int, _ title: LocalizedStringKey, _ detail: LocalizedStringKey, @ViewBuilder button: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("\(number)").font(.sora(size: 15, .semibold)).foregroundStyle(.white).frame(width: 28, height: 28).background(theme.accent, in: Circle()).accessibilityHidden(true)
-                Text(title).font(.ui(.headline)).foregroundStyle(theme.ink)
-            }
-            Text(detail).font(.ui(.subheadline)).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
-            button().buttonStyle(.glass).frame(minHeight: 44)
-        }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(18)
-        .accessibilityElement(children: .contain)
+        GuideStepCard(number: number, title: title, detail: detail, action: button)
     }
 
     private var testStep: some View {

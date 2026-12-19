@@ -62,6 +62,7 @@ jobs:
             shoot hoja-meta $mode -cuadra.demo 1 -cuadra.sheet meta
             shoot sobres $mode -cuadra.demo 1 -cuadra.page 2 -cuadra.sheet envelope
             shoot toque-trasero $mode -cuadra.demo 1 -cuadra.sheet backtap
+            shoot apple-pay $mode -cuadra.demo 1 -cuadra.sheet applepay
             shoot simular $mode -cuadra.demo 1 -cuadra.sheet simular
             shoot comandos $mode -cuadra.demo 1 -cuadra.sheet comandos
             shoot xxl-inicio $mode -cuadra.demo 1 -cuadra.page 0 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
