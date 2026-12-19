@@ -112,6 +112,7 @@ struct DashboardView: View {
                     if !week.isEmpty { weekCard(week).stagger(5) }
                     if store.transactions.contains(where: { $0.amount < 0 }) { topCategoriesCard.stagger(6) }
                     if !store.transactions.isEmpty { recentCard.stagger(6) }
+                    CoachCard().stagger(7)
                     NetWorthCard().stagger(7)
                     ForecastCard()
                 }
