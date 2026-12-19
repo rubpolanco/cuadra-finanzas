@@ -86,6 +86,7 @@ struct LoginView: View {
                 }
                 field("Correo electrónico", icon: "envelope", focused: focus == .email) {
                     TextField("tu@correo.com", text: $email)
+                        .foregroundStyle(theme.ink)
                         .keyboardType(.emailAddress).textContentType(.emailAddress)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .submitLabel(.next).focused($focus, equals: .email)
