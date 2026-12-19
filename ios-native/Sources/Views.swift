@@ -354,7 +354,7 @@ struct BudgetsView: View {
                                         Capsule().fill(categoryColor(category).opacity(0.16))
                                         Capsule().fill(planned > 0 && used > planned ? Color(hex: 0xD64545) : categoryColor(category)).frame(width: geo.size.width * (planned > 0 ? min(used / planned, 1) : 0))
                                     }
-                                }.frame(height: 8)
+                                }.frame(height: 10)
                                 HStack {
                                     Text(trf("Gastado %@", moneyText(used))).font(.ui(.caption)).foregroundStyle(theme.muted)
                                     if planned > 0 && used > planned { Label("Excedido", systemImage: "exclamationmark.triangle.fill").font(.ui(.caption, .semibold)).foregroundStyle(theme.dangerText) }
@@ -409,8 +409,8 @@ struct GoalsView: View {
                                 Spacer(minLength: 0)
                             }
                             Button { contributing = goal } label: {
-                                Text("Aportar").font(.ui(.subheadline, .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 42).background(theme.accent).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                            }.buttonStyle(Pressable(scale: 0.97))
+                                Text("Aportar").font(.ui(.subheadline, .semibold)).frame(maxWidth: .infinity, minHeight: 32)
+                            }.buttonStyle(.glassProminent).tint(theme.accent).controlSize(.large)
                         }.padding(18).glassCard(16).contextMenu { Button("Eliminar meta", role: .destructive) { Task { await store.deleteGoal(goal) } } }
                     }
                     if store.goals.isEmpty { EmptyState(icon: "target", title: "Sin metas todavía", message: "Crea una meta de ahorro con monto y fecha, y sigue tu avance.", action: "Crear meta") { showAddGoal = true } }
@@ -454,7 +454,7 @@ struct DebtsView: View {
                                 if let closing = debt.closingDay { detail(label: "Corte", value: "\(closing)") }
                             }
                             if let info = closingInfo(debt) { Text(info).font(.ui(.caption)).foregroundStyle(theme.muted) }
-                            HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.buttonStyle(.borderedProminent).tint(theme.accent); Button("Simular") { simulating = debt }.buttonStyle(.bordered); Button("Editar") { editingDebt = debt }.buttonStyle(.bordered) }
+                            GlassEffectContainer(spacing: 10) { HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.buttonStyle(.glassProminent).tint(theme.accent); Button("Simular") { simulating = debt }.buttonStyle(.glass); Button("Editar") { editingDebt = debt }.buttonStyle(.glass) } }
                         }.padding(18).glassCard(16).contextMenu { Button("Eliminar deuda", role: .destructive) { Task { await store.deleteDebt(debt) } } }
                     }
                     if !store.debtPayments.isEmpty {

@@ -162,7 +162,12 @@ struct RecurringView: View {
         Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Picker("Filtro", selection: $filter) { Text("Todos").tag("all"); Text("Gastos").tag("expense"); Text("Ingresos").tag("income") }.pickerStyle(.segmented)
+                    GlassEffectContainer(spacing: 8) {
+                        HStack(spacing: 8) {
+                            filterChip("Todos", "all"); filterChip("Gastos", "expense"); filterChip("Ingresos", "income")
+                            Spacer(minLength: 0)
+                        }
+                    }.sensoryFeedback(.selection, trigger: filter)
                     HStack(spacing: 12) {
                         summaryCard(title: "Costo mensual", value: monthlyCost)
                         summaryCard(title: "Costo anual", value: monthlyCost * 12)
@@ -179,6 +184,14 @@ struct RecurringView: View {
             .refreshable { await store.load() }
         }
     }
+    private func filterChip(_ title: String, _ value: String) -> some View {
+        Button { filter = value } label: {
+            Text(LocalizedStringKey(title)).font(.ui(.subheadline, .semibold)).foregroundStyle(.primary).padding(.horizontal, 16).frame(minHeight: 44)
+                .glass(Capsule(), tint: filter == value ? theme.accent.opacity(0.35) : nil, interactive: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(filter == value ? .isSelected : [])
+    }
     private func summaryCard(title: String, value: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink) }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
@@ -193,7 +206,7 @@ struct RecurringView: View {
                         VStack(alignment: .leading, spacing: 2) { Text(suggestion.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text(tr(freqLabel(suggestion.frequency)) + " · " + tr(suggestion.category)).font(.ui(.caption)).foregroundStyle(theme.muted) }
                         Spacer()
                         Text(moneyText(suggestion.amount, currency: suggestion.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
-                        Button("Agregar") { Task { _ = await store.saveRecurring(suggestion) } }.buttonStyle(.bordered).tint(theme.accent)
+                        Button("Agregar") { Task { _ = await store.saveRecurring(suggestion) } }.buttonStyle(.glass).tint(theme.accent)
                     }.padding(14).glassCard(14)
                 }
             }
