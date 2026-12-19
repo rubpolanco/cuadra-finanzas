@@ -20,6 +20,7 @@ final class Diagnostics: NSObject, MXMetricManagerSubscriber {
         if let id = UserDefaults.standard.string(forKey: "cuadra.deviceId") { return id }
         let id = UUID().uuidString; UserDefaults.standard.set(id, forKey: "cuadra.deviceId"); return id
     }()
+    private let sentinel = CrashSentinel()
     var enabled: Bool { UserDefaults.standard.object(forKey: "cuadra.diagnostics") as? Bool ?? true }
 
     func start() {
@@ -27,16 +28,35 @@ final class Diagnostics: NSObject, MXMetricManagerSubscriber {
             if let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode([Event].self, from: data) { events = saved }
         }
         MXMetricManager.shared.add(self)
+        NSSetUncaughtExceptionHandler { exception in
+            Diagnostics.shared.recordNow("exception", ["name": exception.name.rawValue, "reason": String((exception.reason ?? "").prefix(300)), "stack": exception.callStackSymbols.prefix(25).joined(separator: "\n")])
+        }
+        if sentinel.begin() {
+            record("unclean_exit")
+            Task { await flushIfDue(force: true) }
+        }
         record("app_open")
+    }
+
+    func sessionActive(_ active: Bool) { active ? sentinel.resume() : sentinel.end() }
+
+    /// Writes before returning, for use when the process is about to die.
+    func recordNow(_ name: String, _ props: [String: String] = [:]) {
+        guard enabled else { return }
+        queue.sync { append(name, props) }
+    }
+
+    private func append(_ name: String, _ props: [String: String]) {
+        var props = props
+        if ["unclean_exit", "exception", "crash", "hang"].contains(name) { props["trail"] = events.suffix(8).map(\.name).joined(separator: ",") }
+        events.append(Event(name: name, props: props, occurredAt: Date()))
+        if events.count > 400 { events.removeFirst(events.count - 400) }
+        if let data = try? JSONEncoder().encode(events) { try? data.write(to: file, options: .atomic) }
     }
 
     func record(_ name: String, _ props: [String: String] = [:]) {
         guard enabled else { return }
-        queue.async {
-            self.events.append(Event(name: name, props: props, occurredAt: Date()))
-            if self.events.count > 400 { self.events.removeFirst(self.events.count - 400) }
-            if let data = try? JSONEncoder().encode(self.events) { try? data.write(to: self.file, options: .atomic) }
-        }
+        queue.async { self.append(name, props) }
     }
 
     func didReceive(_ payloads: [MXDiagnosticPayload]) {
@@ -61,10 +81,10 @@ final class Diagnostics: NSObject, MXMetricManagerSubscriber {
     }
 
     /// Uploads queued events at most once a day, and drops them if the server refuses them.
-    func flushIfDue() async {
+    func flushIfDue(force: Bool = false) async {
         guard enabled else { return }
         let last = UserDefaults.standard.double(forKey: "cuadra.diagUpload")
-        guard Date().timeIntervalSince1970 - last > 86_400 else { return }
+        guard force || Date().timeIntervalSince1970 - last > 86_400 else { return }
         let batch = queue.sync { events }
         guard !batch.isEmpty, let url = URL(string: SupabaseClient.baseURL + "/rest/v1/app_events") else { return }
         let info = Bundle.main.infoDictionary

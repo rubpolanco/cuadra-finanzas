@@ -53,6 +53,7 @@ struct RootView: View {
         .task { try? await Task.sleep(nanoseconds: 2_000_000_000); withAnimation(.easeOut(duration: 0.45)) { showSplash = false } }
         .overlay { if lock.locked || (lock.enabled && phase != .active) { LockView { Task { await lock.unlock() } }.environment(\.cuadraTheme, resolved).transition(.opacity) } }
         .onChange(of: phase) { _, newPhase in
+            Diagnostics.shared.sessionActive(newPhase != .background)
             if newPhase == .background { lock.lockIfNeeded(); Task { await store.flushOutbox(); await Diagnostics.shared.flushIfDue() } }
             if newPhase == .active, lock.locked { Task { await lock.unlock() } }
             if newPhase == .active, store.signedIn { Task { await store.syncIfDue() } }
