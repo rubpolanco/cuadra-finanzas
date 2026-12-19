@@ -88,7 +88,7 @@ struct RowGlass: View {
     var body: some View {
         if reduceTransparency { Rectangle().fill(theme.surface) }
         else if theme.isDark { Rectangle().fill(theme.surface.opacity(0.85)) }
-        else { Rectangle().fill(.regularMaterial) }
+        else { Rectangle().fill(theme.surface.opacity(0.78)) }
     }
 }
 

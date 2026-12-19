@@ -175,7 +175,7 @@ struct DebtSheet: View {
                     TextField("Día de pago (1-31)", text: $dueDayText).keyboardType(.numberPad)
                     TextField("Día de corte (opcional)", text: $closingDayText).keyboardType(.numberPad)
                 }.listRowBackground(RowGlass())
-                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .navigationTitle(item == nil ? "Nueva deuda" : "Editar deuda")
             .toolbar {
@@ -221,7 +221,7 @@ struct EditTransactionSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented)
+                Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented).listRowBackground(RowGlass())
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
@@ -231,7 +231,7 @@ struct EditTransactionSheet: View {
                     TextField("Etiquetas (separadas por coma)", text: $tagsText)
                     Toggle("Marcar como revisado", isOn: $reviewed)
                 }.listRowBackground(RowGlass())
-                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .navigationTitle("Editar movimiento")
             .toolbar {

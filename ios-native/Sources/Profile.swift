@@ -175,7 +175,7 @@ struct ChangePasswordSheet: View {
         NavigationStack {
             Form {
                 Section { SecureField("Nueva contraseña", text: $password).textContentType(.newPassword); SecureField("Repite la contraseña", text: $confirm).textContentType(.newPassword) } footer: { Text("Mínimo 12 caracteres.") }.listRowBackground(RowGlass())
-                if let errorText { Text(tr(errorText)).foregroundStyle(.red).font(.footnote) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red).font(.footnote).listRowBackground(RowGlass()) }
             }
             .navigationTitle("Cambiar contraseña").navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -241,7 +241,7 @@ struct RecurringSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented)
+                Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented).listRowBackground(RowGlass())
                 Section("Recurrente") {
                     TextField("Nombre", text: $name)
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
@@ -298,8 +298,8 @@ struct TransferSheet: View {
                     LabeledContent("Monto recibido", value: moneyText(received, currency: store.accounts.first(where: { $0.id == toId })?.currency ?? "DOP"))
                     TextField("Nota (opcional)", text: $noteText)
                 }.listRowBackground(RowGlass())
-                if store.accounts.count < 2 { Text("Necesitas al menos dos cuentas.").foregroundStyle(.red) }
-                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
+                if store.accounts.count < 2 { Text("Necesitas al menos dos cuentas.").foregroundStyle(.red).listRowBackground(RowGlass()) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .navigationTitle("Transferir")
             .toolbar {
@@ -335,7 +335,7 @@ struct ReconcileSheet: View {
                     Text("Compara el saldo de Cuadra con el saldo de tu banco y guarda el valor verificado.").font(.ui(.footnote)).foregroundStyle(.secondary)
                     TextField("Saldo verificado", text: $amountText).keyboardType(.decimalPad)
                 }.listRowBackground(RowGlass())
-                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .navigationTitle("Conciliar")
             .toolbar {

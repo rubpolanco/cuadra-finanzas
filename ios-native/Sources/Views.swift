@@ -209,7 +209,7 @@ struct AddTransactionSheet: View {
                     }
                     if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.ui(.caption)).foregroundStyle(.secondary) }
                 }.listRowBackground(RowGlass())
-                Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented)
+                Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented).listRowBackground(RowGlass())
                     .onChange(of: isIncome) { _, income in
                         let list = income ? Catalog.income : Catalog.expense
                         if !list.contains(where: { $0.name == category }) { category = list[0].name }
@@ -251,7 +251,7 @@ struct AddTransactionSheet: View {
                         Text("El total dividido debe coincidir con el movimiento").font(.ui(.caption)).foregroundStyle(.secondary)
                     }
                 }.listRowBackground(RowGlass())
-                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .navigationTitle(isIncome ? "Nuevo ingreso" : "Nuevo gasto")
             .onChange(of: voice.transcript) { _, text in smartText = text }
@@ -745,7 +745,7 @@ struct AddGoalSheet: View {
                         .onChange(of: photoItem) { _, newItem in Task { photoDataUrl = await Self.loadPhoto(newItem) } }
                     if let photoDataUrl, let data = Data(base64Encoded: photoDataUrl.components(separatedBy: ",").last ?? ""), let uiImage = UIImage(data: data) { Image(uiImage: uiImage).resizable().scaledToFill().frame(height: 130).clipped().clipShape(RoundedRectangle(cornerRadius: 12)) }
                 }.listRowBackground(RowGlass())
-                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .navigationTitle("Nueva meta")
             .toolbar {
@@ -789,7 +789,7 @@ struct AddAccountSheet: View {
                     TextField("Últimos 4 dígitos (opcional)", text: $last4).keyboardType(.numberPad)
                     Picker("Origen", selection: $origin) { Text("Manual").tag("manual"); Text("Banco RD").tag("local_bank"); Text("Banco internacional").tag("international_bank"); Text("PayPal").tag("paypal"); Text("Wise").tag("wise"); Text("Revolut").tag("revolut") }
                 }.listRowBackground(RowGlass())
-                if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .navigationTitle(existing == nil ? "Nueva cuenta" : "Editar cuenta")
             .onAppear { if let existing { name = existing.name; institution = existing.institution; type = existing.accountType; currency = existing.currency; balanceText = "\(existing.balance)"; last4 = existing.lastFour ?? ""; origin = existing.origin } }
