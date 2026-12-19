@@ -424,7 +424,7 @@ final class Store: ObservableObject {
         await load()
         return snap.accounts.count + snap.debts.count + snap.goals.count + snap.transactions.count
     }
-    private func persist() {
+    func persist() {
         guard !isDemo, let uid = client.userId else { return }
         Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments), uid: uid)
     }

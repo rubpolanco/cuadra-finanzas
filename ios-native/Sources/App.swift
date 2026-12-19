@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 @main
 struct CuadraApp: App {
     @UIApplicationDelegateAdaptor(CuadraAppDelegate.self) private var appDelegate
-    @StateObject private var store = Store()
+    @StateObject private var store = Store.shared
     init() {
         Diagnostics.shared.start()
         let bar = UINavigationBarAppearance()

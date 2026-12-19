@@ -593,3 +593,19 @@
 "Corte" = "Statement day";
 
 "Sugerido" = "Suggested";
+
+"Anotar gasto sin abrir" = "Log expense without opening";
+"Anotar ingreso sin abrir" = "Log income without opening";
+"Guarda un gasto al instante, sin abrir Cuadra." = "Saves an expense instantly, without opening Cuadra.";
+"Guarda un ingreso al instante, sin abrir Cuadra." = "Saves an income instantly, without opening Cuadra.";
+"¿Cuánto fue?" = "How much was it?";
+"¿En qué fue?" = "What was it for?";
+"¿De qué fue?" = "What was it from?";
+"Revisa el monto y la descripción." = "Check the amount and description.";
+"Abre Cuadra una vez e inicia sesión para anotar desde aquí." = "Open Cuadra once and sign in to log from here.";
+"Gasto guardado: %@ en %@" = "Expense saved: %@ in %@";
+"Ingreso guardado: %@ en %@" = "Income saved: %@ in %@";
+"Toca dos veces la parte trasera del teléfono para anotar un gasto sin abrir la app. Cuadra pregunta el monto y la descripción, y lo guarda." = "Double tap the back of the phone to log an expense without opening the app. Cuadra asks for the amount and description, then saves it.";
+"Elige Doble toque y selecciona Anotar gasto sin abrir" = "Choose Double Tap and select Log expense without opening";
+"Si quieres, usa Triple toque para Anotar ingreso sin abrir" = "If you like, use Triple Tap for Log income without opening";
+"Para abrir el formulario en vez de guardar al instante, elige Nuevo gasto o Nuevo ingreso. Toque trasero funciona en iPhone 8 o posterior." = "To open the form instead of saving instantly, choose New expense or New income. Back Tap works on iPhone 8 or later.";

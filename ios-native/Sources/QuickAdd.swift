@@ -76,6 +76,53 @@ struct AddIncomeIntent: AppIntent {
     }
 }
 
+/// Saves an entry without opening the app. Shortcuts asks for any value left empty, which suits a Back Tap binding.
+struct LogExpenseIntent: AppIntent {
+    static let title: LocalizedStringResource = "Anotar gasto sin abrir"
+    static let description = IntentDescription("Guarda un gasto al instante, sin abrir Cuadra.")
+    static let openAppWhenRun = false
+    @Parameter(title: "Monto", requestValueDialog: "¿Cuánto fue?") var amount: Double
+    @Parameter(title: "Descripción", requestValueDialog: "¿En qué fue?") var note: String
+    @Parameter(title: "Cuenta") var account: String?
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await QuickLogIntentRunner.run(amount: amount, note: note, account: account, income: false)
+    }
+}
+
+struct LogIncomeIntent: AppIntent {
+    static let title: LocalizedStringResource = "Anotar ingreso sin abrir"
+    static let description = IntentDescription("Guarda un ingreso al instante, sin abrir Cuadra.")
+    static let openAppWhenRun = false
+    @Parameter(title: "Monto", requestValueDialog: "¿Cuánto fue?") var amount: Double
+    @Parameter(title: "Descripción", requestValueDialog: "¿De qué fue?") var note: String
+    @Parameter(title: "Cuenta") var account: String?
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await QuickLogIntentRunner.run(amount: amount, note: note, account: account, income: true)
+    }
+}
+
+enum QuickLogError: Error, CustomLocalizedStringResourceConvertible {
+    case invalid, notReady
+    var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .invalid: LocalizedStringResource(stringLiteral: tr("Revisa el monto y la descripción."))
+        case .notReady: LocalizedStringResource(stringLiteral: tr("Abre Cuadra una vez e inicia sesión para anotar desde aquí."))
+        }
+    }
+}
+
+enum QuickLogIntentRunner {
+    @MainActor static func run(amount: Double, note: String, account: String?, income: Bool) async throws -> some IntentResult & ProvidesDialog {
+        switch await QuickLog.record(amount: amount, description: note, account: account, income: income, in: Store.shared) {
+        case .saved(let merchant, let category):
+            let text = trf(income ? "Ingreso guardado: %@ en %@" : "Gasto guardado: %@ en %@", merchant, tr(category))
+            return .result(dialog: "(text)")
+        case .invalid: throw QuickLogError.invalid
+        case .notReady: throw QuickLogError.notReady
+        }
+    }
+}
+
 struct CuadraShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: AddExpenseIntent(), phrases: ["Nuevo gasto en \(.applicationName)", "Anotar un gasto en \(.applicationName)", "New expense in \(.applicationName)"], shortTitle: "Nuevo gasto", systemImageName: "minus.circle.fill")
@@ -90,17 +137,17 @@ struct BackTapHelpView: View {
     var body: some View {
         List {
             Section {
-                Text("Toca dos veces la parte trasera del teléfono para abrir el formulario de gasto, sin buscar la app.")
+                Text("Toca dos veces la parte trasera del teléfono para anotar un gasto sin abrir la app. Cuadra pregunta el monto y la descripción, y lo guarda.")
             }
             Section("Cómo activarlo") {
                 Label("Abre Ajustes y entra en Accesibilidad", systemImage: "1.circle.fill")
                 Label("Toca, y luego Toque trasero", systemImage: "2.circle.fill")
-                Label("Elige Doble toque y selecciona Nuevo gasto", systemImage: "3.circle.fill")
-                Label("Si quieres, usa Triple toque para Nuevo ingreso", systemImage: "4.circle.fill")
+                Label("Elige Doble toque y selecciona Anotar gasto sin abrir", systemImage: "3.circle.fill")
+                Label("Si quieres, usa Triple toque para Anotar ingreso sin abrir", systemImage: "4.circle.fill")
             }
             Section {
                 Button("Abrir la app Atajos") { if let url = URL(string: "shortcuts://") { openURL(url) } }
-            } footer: { Text("Nuevo gasto y Nuevo ingreso aparecen en la lista de atajos de Cuadra. Toque trasero funciona en iPhone 8 o posterior.") }
+            } footer: { Text("Para abrir el formulario en vez de guardar al instante, elige Nuevo gasto o Nuevo ingreso. Toque trasero funciona en iPhone 8 o posterior.") }
         }
         .navigationTitle("Toque trasero y atajos")
     }

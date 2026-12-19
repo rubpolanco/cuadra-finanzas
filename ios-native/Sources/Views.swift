@@ -269,23 +269,13 @@ struct AddTransactionSheet: View {
     }
     private var parsedAmount: Double { Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
     private func parseSmart(_ text: String) {
-        guard let range = text.range(of: "[0-9][0-9,.]*", options: .regularExpression) else { return }
-        let raw = String(text[range])
-        let amount = Double(raw.replacingOccurrences(of: ",", with: "")) ?? 0
-        if amount > 0 { amountText = "\(amount)" }
-        var rest = text.replacingOccurrences(of: raw, with: " ")
-        for word in ["con", "desde", "en", "ayer", "hoy", "por", "visa", "popular", "bhd", "efectivo"] { rest = rest.replacingOccurrences(of: word, with: " ", options: .caseInsensitive) }
-        let merchantText = rest.split(separator: " ").joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        if !merchantText.isEmpty { merchant = merchantText.prefix(1).uppercased() + merchantText.dropFirst() }
-        let lower = text.lowercased()
-        if lower.contains("popular") { account = store.accounts.first { $0.institution.lowercased().contains("popular") }.map { "\($0.institution) · \($0.name)" } ?? account }
-        else if lower.contains("bhd") { account = store.accounts.first { $0.institution.lowercased().contains("bhd") }.map { "\($0.institution) · \($0.name)" } ?? account }
-        else if lower.contains("visa") { account = store.accounts.first { $0.name.lowercased().contains("visa") || $0.institution.lowercased().contains("visa") }.map { "\($0.institution) · \($0.name)" } ?? account }
-        if lower.contains("uber") || lower.contains("taxi") || lower.contains("combustible") || lower.contains("gasolina") { category = "Transporte" }
-        else if lower.contains("super") || lower.contains("comida") || lower.contains("cena") || lower.contains("almuerzo") || lower.contains("desayuno") { category = "Alimentación" }
-        else if lower.contains("farmacia") || lower.contains("salud") || lower.contains("médico") { category = "Salud" }
-        else if lower.contains("cobré") || lower.contains("cobre") || lower.contains("ingreso") || lower.contains("nómina") || lower.contains("nomina") || lower.contains("me pagaron") { category = "Ingresos"; isIncome = true }
-        else if let learned = Learner.suggest(merchant: merchantText, income: isIncome, history: store.transactions) { category = learned.category }
+        let entry = SmartEntry.parse(text, accounts: store.accounts, isIncome: isIncome, history: store.transactions)
+        guard entry.hadNumber else { return }
+        if let amount = entry.amount { amountText = "\(amount)" }
+        if let name = entry.merchant { merchant = name }
+        if let found = entry.account { account = found }
+        if let found = entry.category { category = found }
+        if let income = entry.isIncome { isIncome = income }
     }
     private func save() async {
         busy = true; defer { busy = false }
