@@ -125,13 +125,13 @@ struct AccountsView: View {
     }
     private func accountRow(_ account: Account) -> some View {
         HStack(spacing: 12) {
-            Text(monogram(account.institution)).font(.ui(.caption, .bold)).frame(width: 38, height: 38).background(theme.navy).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 10))
+            Text(monogram(account.institution)).font(.ui(.caption, .bold)).frame(width: 40, height: 40).background(LinearGradient(colors: [theme.navy, theme.accent], startPoint: .topLeading, endPoint: .bottomTrailing)).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(account.institution).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
                 Text("\(account.name)\(account.lastFour.map { " · \($0)" } ?? "") · \(account.currency)").font(.ui(.caption)).foregroundStyle(theme.muted)
             }
             Spacer()
-            Text(moneyText(account.balance, currency: account.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+            Text(moneyText(account.balance, currency: account.currency)).font(.ui(.subheadline, .bold)).monospacedDigit().foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
         .contentShape(Rectangle())
         .onTapGesture { editing = account }

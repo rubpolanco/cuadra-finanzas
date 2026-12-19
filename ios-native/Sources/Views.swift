@@ -105,8 +105,26 @@ struct TransactionsView: View {
                 summaryTile("Salió", "−" + moneyText(spent), theme.ink)
                 summaryTile("Por revisar", "\(pendingCount)", theme.warnText)
             }
-            Picker("Filtro", selection: $onlyPending) { Text("Todos").tag(false); Text("Por revisar").tag(true) }.pickerStyle(.segmented)
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    filterChip("Todos", selected: !onlyPending) { onlyPending = false }
+                    filterChip("Por revisar", count: pendingCount, selected: onlyPending) { onlyPending = true }
+                    Spacer(minLength: 0)
+                }
+            }.sensoryFeedback(.selection, trigger: onlyPending)
         }.padding(.horizontal, 16).padding(.vertical, 10)
+    }
+    private func filterChip(_ title: String, count: Int = 0, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text(LocalizedStringKey(title)).font(.ui(.subheadline, .semibold))
+                if count > 0 { Text("\(count)").font(.ui(.caption, .bold)).monospacedDigit() }
+            }
+            .foregroundStyle(.primary).padding(.horizontal, 16).frame(minHeight: 44)
+            .glass(Capsule(), tint: selected ? theme.accent.opacity(0.35) : nil, interactive: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
     private func summaryTile(_ title: String, _ value: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -140,7 +158,7 @@ struct TransactionsView: View {
                                 dayHeader(group)
                             }
                         }
-                    }.listStyle(.plain).scrollContentBackground(.hidden)
+                    }.listStyle(.insetGrouped).scrollContentBackground(.hidden)
                 }
             }
             .background(AuroraBackground())
