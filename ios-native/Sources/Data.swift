@@ -504,18 +504,31 @@ final class Store: ObservableObject {
         if !failed { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "cuadra.lastSync") }
         await Reminders.reschedule(recurring: recurringItems, debts: debts)
     }
-    /// Local data is the source of truth. Uploads batch up; a full download happens at most once a day (or when the cache is empty).
+    /// Local data is the source of truth. Uploads batch up; a full download happens when the app opens and the last one is over two minutes old (or the cache is empty), so changes made on the web show up.
     func syncIfDue() async {
         guard signedIn, !isDemo else { return }
         await flushOutbox()
         let last = UserDefaults.standard.double(forKey: "cuadra.lastSync")
-        let stale = Date().timeIntervalSince1970 - last > 86_400
+        let stale = Date().timeIntervalSince1970 - last > 120
         if stale || (transactions.isEmpty && accounts.isEmpty && debts.isEmpty) { await load() }
     }
     func signIn(email: String, password: String, signUp: Bool, name: String? = nil) async throws {
+        let previous = client.userId
         try await client.signIn(email: email, password: password, signUp: signUp, name: name)
-        signedIn = true
+        // Whatever is on screen belongs to the last session or to the demo, never to the account that just signed in.
+        if previous != client.userId || isDemo { flushTask?.cancel(); flushTask = nil; clearInMemory(); outbox = []; rejected = []; pendingCount = 0 }
+        if let uid = client.userId, previous != uid, let snap = Persistence.load(uid: uid) {
+            transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
+            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []
+            outbox = Persistence.loadOutbox(uid: uid); rejected = Persistence.loadRejected(uid: uid); pendingCount = outbox.count
+        }
+        isDemo = false; signedIn = true; syncFailed = false
+        UserDefaults.standard.set(0, forKey: "cuadra.lastSync")
         await load()
+    }
+    private func clearInMemory() {
+        transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []
+        households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
     }
     func enterDemo() { isDemo = true }
     /// Deletes the cloud account first; local data is wiped only when that succeeds.
@@ -529,9 +542,9 @@ final class Store: ObservableObject {
         Task { await Reminders.clear() }
         // Pending writes belong to the account that made them; they must not reach the next one.
         flushTask?.cancel(); flushTask = nil
-        outbox = []; rejected = []; pendingCount = 0; storageFailed = false; debtPayments = []
+        outbox = []; rejected = []; pendingCount = 0; storageFailed = false
         client.signOut(); signedIn = false; isDemo = false; syncFailed = false
-        transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
+        clearInMemory()
     }
     /// Adds a copy of an entry dated today: same description, amount, currency, category, account, tags and splits.
     @discardableResult func repeatTransaction(_ tx: Tx, on date: Date = Date()) async -> Bool {
