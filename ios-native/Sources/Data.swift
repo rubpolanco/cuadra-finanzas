@@ -555,7 +555,7 @@ final class Store: ObservableObject {
     @discardableResult func repeatTransaction(_ tx: Tx, on date: Date = Date()) async -> Bool {
         await addTransaction(merchant: tx.merchant, signedAmount: tx.amount, category: tx.category, account: tx.accountName, currency: tx.currency, date: Fmt.day.string(from: date), tags: tx.tags ?? [], splits: tx.splits ?? [])
     }
-    @discardableResult func addTransaction(merchant: String, signedAmount: Double, category: String, account: String, currency: String, date: String, tags: [String], splits: [Split] = []) async -> Bool {
+    @discardableResult func addTransaction(merchant: String, signedAmount: Double, category: String, account: String, currency: String, date: String, tags: [String], splits: [Split] = [], roundUp: Bool = false) async -> Bool {
         Diagnostics.shared.record("transaction_added", ["income": signedAmount >= 0 ? "1" : "0"])
         let cents = Int((signedAmount * 100).rounded())
         var effectiveCategory = category; var effectiveAccount = account; var effectiveTags = tags
@@ -563,11 +563,20 @@ final class Store: ObservableObject {
         let id = UUID().uuidString
         transactions.insert(Tx(id: id, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits), at: 0)
         await adjustBalance(label: effectiveAccount, signedCents: cents, currency: currency)
+        if roundUp, cents < 0, currency == Money.base { await applyRoundUp(expenseCents: -cents) }
         if isDemo { return true }
         guard let uid = client.userId else { return false }
         let payload: [String: Any] = ["id": id, "user_id": uid, "merchant": merchant, "category": effectiveCategory, "account_name": effectiveAccount, "amount_cents": cents, "currency": currency, "occurred_on": date, "reviewed": false, "fingerprint": "native|\(id)", "tags": effectiveTags, "splits": splits.map { ["category": $0.category, "amount": $0.amount] }]
         await queue("POST", "/rest/v1/transactions", payload, upsert: true)
         return true
+    }
+    /// Adds the round-up of one expense to the goal chosen in Settings. The expense itself and account balances are not touched.
+    private func applyRoundUp(expenseCents: Int) async {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: RoundUp.onKey), let goalId = defaults.string(forKey: RoundUp.goalKey), let goal = goals.first(where: { $0.id == goalId }), goal.currency == Money.base else { return }
+        let cents = RoundUp.capped(RoundUp.amount(expenseCents: expenseCents), current: goal.currentCents, target: goal.targetCents)
+        guard cents > 0 else { return }
+        await addToGoal(goal, amount: Double(cents) / 100)
     }
     func addToGoal(_ goal: Goal, amount: Double) async {
         guard amount > 0, let index = goals.firstIndex(where: { $0.id == goal.id }) else { return }

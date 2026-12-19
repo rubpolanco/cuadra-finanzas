@@ -344,7 +344,7 @@ struct AddTransactionSheet: View {
         let splitAmount2 = Double(splitAmount2Text.replacingOccurrences(of: ",", with: ".")) ?? 0
         let splitRows: [Split] = useSplits ? [Split(category: splitCategory1, amount: splitAmount1), Split(category: splitCategory2, amount: splitAmount2)].filter { $0.amount > 0 } : []
         if useSplits && (splitRows.count < 2 || abs(splitRows.reduce(0) { $0 + $1.amount } - parsedAmount) > 0.01) { errorText = "Las divisiones deben sumar el total."; return }
-        let ok = await store.addTransaction(merchant: merchant.trimmingCharacters(in: .whitespaces), signedAmount: isIncome ? parsedAmount : -parsedAmount, category: category, account: account, currency: currency, date: formatter.string(from: date), tags: tags, splits: splitRows)
+        let ok = await store.addTransaction(merchant: merchant.trimmingCharacters(in: .whitespaces), signedAmount: isIncome ? parsedAmount : -parsedAmount, category: category, account: account, currency: currency, date: formatter.string(from: date), tags: tags, splits: splitRows, roundUp: true)
         if ok { Haptics.success(); dismiss() } else { Haptics.failure(); errorText = "No pudimos guardar el movimiento. Revisa tu conexión e inténtalo otra vez." }
     }
 }

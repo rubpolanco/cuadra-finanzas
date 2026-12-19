@@ -710,3 +710,9 @@
 "Este iPhone no es compatible con Apple Intelligence." = "This iPhone does not support Apple Intelligence.";
 "Borrar regla" = "Delete rule";
 "Confirma para cambiar el bloqueo" = "Confirm to change the lock";
+"Crea una meta de ahorro para usar esto." = "Create a savings goal to use this.";
+"Meta que recibe el redondeo" = "Goal that receives round-ups";
+"Elige una meta" = "Choose a goal";
+"Redondear gastos" = "Round up expenses";
+"Ahorro automático" = "Automatic savings";
+"Cada gasto se redondea al siguiente entero y la diferencia pasa a la meta. No cambia el gasto ni los saldos." = "Each expense is rounded up to the next whole amount and the difference goes to the goal. It does not change the expense or balances.";

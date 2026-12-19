@@ -19,7 +19,7 @@ enum QuickLog {
         // A keyword for the other direction ("cobré" on an expense) must not decide the category.
         if let found = parsed.category, parsed.isIncome ?? income == income { category = found }
         let chosen = pick(account, from: store.accounts) ?? parsed.account ?? "Efectivo"
-        let ok = await store.addTransaction(merchant: text, signedAmount: income ? amount : -amount, category: category, account: chosen, currency: Money.base, date: store.todayString(), tags: [])
+        let ok = await store.addTransaction(merchant: text, signedAmount: income ? amount : -amount, category: category, account: chosen, currency: Money.base, date: store.todayString(), tags: [], roundUp: !income)
         if ok { store.persist() }
         return ok ? .saved(merchant: text, category: category) : .invalid
     }

@@ -81,6 +81,8 @@ struct SettingsView: View {
     @State private var deleteError: String?
     @AppStorage("cuadra.lastSync") private var lastSync = 0.0
     @AppStorage("cuadra.lock") private var lockOn = false
+    @AppStorage(RoundUp.onKey) private var roundOn = false
+    @AppStorage(RoundUp.goalKey) private var roundGoal = ""
     @AppStorage("cuadra.reminders") private var remindersOn = false
     @AppStorage("cuadra.private") private var privateMode = false
     private var csvText: String {
@@ -130,6 +132,17 @@ struct SettingsView: View {
                     Toggle(isOn: $diagnostics) { Label("Compartir diagnósticos anónimos", systemImage: "waveform.path.ecg").labelStyle(.tile(0x14998C)) }
                     if let diagFile = Diagnostics.shared.exportFile() { ShareLink("Exportar diagnósticos", item: diagFile) }
                 } header: { Text("Diagnósticos") } footer: { Text("Informes de fallos y uso básico, sin datos financieros ni tu correo.") }.listRowBackground(RowGlass())
+                Section {
+                    if store.goals.isEmpty {
+                        Text("Crea una meta de ahorro para usar esto.").foregroundStyle(theme.muted)
+                    } else {
+                        Picker("Meta que recibe el redondeo", selection: $roundGoal) {
+                            Text("Elige una meta").tag("")
+                            ForEach(store.goals) { goal in Text(goal.name).tag(goal.id ?? "") }
+                        }
+                        Toggle(isOn: $roundOn) { Label("Redondear gastos", systemImage: "arrow.up.forward.circle.fill").labelStyle(.tile(0x2F9E6E)) }.disabled(roundGoal.isEmpty)
+                    }
+                } header: { Text("Ahorro automático") } footer: { Text("Cada gasto se redondea al siguiente entero y la diferencia pasa a la meta. No cambia el gasto ni los saldos.") }.listRowBackground(RowGlass())
                 Section("Seguridad") {
                     // The switch only moves after Face ID succeeds, so a phone with no passcode cannot show a lock that is not on.
                     Toggle(isOn: Binding(get: { lockOn }, set: { want in
