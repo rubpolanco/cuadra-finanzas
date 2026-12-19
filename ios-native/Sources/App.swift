@@ -38,9 +38,7 @@ struct RootView: View {
         let themeChoice = loginShown ? AppTheme.dark : (AppTheme(rawValue: themeRaw) ?? .system)
         let resolved = CuadraTheme.resolve(themeChoice, system: systemScheme)
         Group {
-            if UserDefaults.standard.bool(forKey: "cuadra.loginlab") {
-                LoginLab()
-            } else if store.isDemo || store.signedIn {
+            if store.isDemo || store.signedIn {
                 AppShell()
             } else {
                 LoginView()

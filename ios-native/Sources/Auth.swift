@@ -28,7 +28,7 @@ struct LoginView: View {
         return password.isEmpty ? 0 : max(1, score)
     }
     private var canSubmit: Bool { !busy && email.contains("@") && password.count >= (signUpMode ? 12 : 6) && (!signUpMode || !name.trimmingCharacters(in: .whitespaces).isEmpty) }
-    private var passwordPlaceholder: LocalizedStringKey { signUpMode ? "Mínimo 12 caracteres" : "Tu contraseña" }
+    private var passwordPlaceholder: String { tr(signUpMode ? "Mínimo 12 caracteres" : "Tu contraseña") }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -78,14 +78,14 @@ struct LoginView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if signUpMode {
                     field("Nombre", icon: "person", focused: focus == .name) {
-                        TextField("Tu nombre", text: $name)
+                        TextField(tr("Tu nombre"), text: $name)
                             .textContentType(.name).textInputAutocapitalization(.words)
                             .submitLabel(.next).focused($focus, equals: .name)
                             .onSubmit { focus = .email }
                     }.transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 field("Correo electrónico", icon: "envelope", focused: focus == .email) {
-                    TextField("tu@correo.com", text: $email)
+                    TextField(tr("tu@correo.com"), text: $email)
                         .foregroundStyle(theme.ink)
                         .keyboardType(.emailAddress).textContentType(.emailAddress)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
