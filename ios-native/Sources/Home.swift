@@ -153,10 +153,11 @@ struct DashboardView: View {
         }
     }
     private var monthHeader: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(Spanish.monthYear.string(from: Date()).capitalizedFirst).font(.sora(size: 30)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.7)
-            Spacer()
-            Text(Spanish.weekdayDay.string(from: Date())).font(.ui(.footnote)).foregroundStyle(theme.muted)
+        let month = Text(Spanish.monthYear.string(from: Date()).capitalizedFirst).font(.sora(size: 30)).foregroundStyle(theme.ink)
+        let day = Text(Spanish.weekdayDay.string(from: Date())).font(.ui(.footnote)).foregroundStyle(theme.muted)
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) { month.lineLimit(1); Spacer(); day.lineLimit(1) }
+            VStack(alignment: .leading, spacing: 2) { month; day }
         }
     }
     private var dailyAllowance: Aggregates.Allowance? {
@@ -276,18 +277,22 @@ struct DashboardView: View {
         let peak = max(recent.map { abs($0.amount) }.max() ?? 1, 1)
         let day = max(1, Calendar.current.component(.day, from: Date()))
         return VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Disponible hoy").font(.ui(.subheadline)).foregroundStyle(onNavy)
-                Spacer()
-                Button { selection = 5 } label: { Label("Ver flujo", systemImage: "arrow.right").labelStyle(TrailingIcon()).font(.ui(.subheadline, .semibold)).foregroundStyle(.white).frame(minHeight: 44) }
+            let flow = Button { selection = 5 } label: { Label("Ver flujo", systemImage: "arrow.right").labelStyle(TrailingIcon()).font(.ui(.subheadline, .semibold)).foregroundStyle(.white).frame(minHeight: 44) }
+            ViewThatFits(in: .horizontal) {
+                HStack { Text("Disponible hoy").font(.ui(.subheadline)).foregroundStyle(onNavy).lineLimit(1); Spacer(); flow }
+                VStack(alignment: .leading, spacing: 0) { Text("Disponible hoy").font(.ui(.subheadline)).foregroundStyle(onNavy); flow }
             }
-            Text(moneyText(animatedAvailable)).font(.sora(size: 44)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText(value: animatedAvailable))
+            Text(moneyText(animatedAvailable)).font(.sora(size: 44)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.35).contentTransition(.numericText(value: animatedAvailable))
                 .privacy(privateMode, radius: 8).accessibilityLabel("Disponible hoy \(moneyText(available))")
             GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8) {
+                let cells = Group {
                     statCell("Entró", "+" + moneyText(stats.income))
                     statCell("Salió", "−" + moneyText(stats.spent))
                     statCell("Balance del mes", (stats.income - stats.spent >= 0 ? "+" : "−") + moneyText(abs(stats.income - stats.spent)))
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { cells }
+                    VStack(spacing: 8) { cells }
                 }
             }
             if !recent.isEmpty { VStack(alignment: .leading, spacing: 8) {
@@ -303,17 +308,17 @@ struct DashboardView: View {
                 Text("Últimos 7 movimientos").font(.ui(.caption)).foregroundStyle(onNavy)
             } }
             Rectangle().fill(Color.white.opacity(0.14)).frame(height: 1)
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Ritmo de gasto").font(.ui(.caption)).foregroundStyle(onNavy)
-                    Text("\(moneyText(stats.spent / Double(day))) por día").font(.ui(.subheadline, .semibold)).foregroundStyle(.white).privacy(privateMode)
-                }
-                Spacer()
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Próximo pago").font(.ui(.caption)).foregroundStyle(onNavy)
-                    Text(next.map { moneyText($0.amount, currency: $0.currency) } ?? tr("Ninguno")).font(.ui(.subheadline, .semibold)).foregroundStyle(.white).privacy(privateMode)
-                }
-                Spacer()
+            let pace = VStack(alignment: .leading, spacing: 3) {
+                Text("Ritmo de gasto").font(.ui(.caption)).foregroundStyle(onNavy)
+                Text("\(moneyText(stats.spent / Double(day))) por día").font(.ui(.subheadline, .semibold)).foregroundStyle(.white).privacy(privateMode)
+            }
+            let nextPay = VStack(alignment: .leading, spacing: 3) {
+                Text("Próximo pago").font(.ui(.caption)).foregroundStyle(onNavy)
+                Text(next.map { moneyText($0.amount, currency: $0.currency) } ?? tr("Ninguno")).font(.ui(.subheadline, .semibold)).foregroundStyle(.white).privacy(privateMode)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top) { pace; Spacer(); nextPay; Spacer() }
+                VStack(alignment: .leading, spacing: 12) { pace; nextPay }
             }
         }
         .padding(20).frame(maxWidth: .infinity, alignment: .leading)

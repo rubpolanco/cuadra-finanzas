@@ -381,9 +381,11 @@ struct BudgetsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     let plannedTotal = store.budgets.reduce(0.0) { $0 + Double($1.plannedCents) / 100 }
                     let left = income - plannedTotal
-                    HStack(spacing: 12) {
-                        summaryCard(title: "Ingresos", value: income)
-                        summaryCard(title: "Por asignar", value: left, tint: abs(left) < 0.005 ? Color(hex: 0x2F9E6E) : (left < 0 ? theme.dangerText : theme.orange))
+                    let incomeCard = summaryCard(title: "Ingresos", value: income)
+                    let leftCard = summaryCard(title: "Por asignar", value: left, tint: abs(left) < 0.005 ? Color(hex: 0x2F9E6E) : (left < 0 ? theme.dangerText : theme.orange))
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) { incomeCard; leftCard }
+                        VStack(spacing: 12) { incomeCard; leftCard }
                     }
                     if !store.budgets.isEmpty {
                         Button { showMove = true } label: { Label("Mover dinero entre sobres", systemImage: "arrow.left.arrow.right").font(.ui(.subheadline, .semibold)).frame(maxWidth: .infinity, minHeight: 44) }
