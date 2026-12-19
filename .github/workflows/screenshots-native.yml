@@ -48,6 +48,8 @@ jobs:
             shoot agregar $mode -cuadra.demo 1 -cuadra.sheet add
             shoot agregar-sugerido $mode -cuadra.demo 1 -cuadra.sheet add -cuadra.merchant Altice
             shoot agregar-entendido $mode -cuadra.demo 1 -cuadra.sheet add -cuadra.smart "Altice 2195 con Popular"
+            shoot consejos $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.scroll coach
+            shoot asistente $mode -cuadra.demo 1 -cuadra.sheet chat
           done
       - uses: actions/upload-artifact@v4
         with:

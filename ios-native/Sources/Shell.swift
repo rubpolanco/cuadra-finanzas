@@ -22,6 +22,7 @@ struct AppShell: View {
     @State private var sheet: ShellSheet? = {
         switch UserDefaults.standard.string(forKey: "cuadra.sheet") {
         case "about": return .about
+        case "chat": return .chat
         case "add": return .add
         case "settings": return .settings
         default: return nil

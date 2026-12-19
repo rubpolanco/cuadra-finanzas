@@ -65,6 +65,7 @@ struct Upcoming: Identifiable {
 }
 
 struct DashboardView: View {
+    @State private var scrollID: String?
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @Binding var selection: Int
@@ -112,12 +113,15 @@ struct DashboardView: View {
                     if !week.isEmpty { weekCard(week).stagger(5) }
                     if store.transactions.contains(where: { $0.amount < 0 }) { topCategoriesCard.stagger(6) }
                     if !store.transactions.isEmpty { recentCard.stagger(6) }
-                    CoachCard().stagger(7)
+                    CoachCard().stagger(7).id("coach")
                     NetWorthCard().stagger(7)
                     ForecastCard()
                 }
+                .scrollTargetLayout()
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
             }
+            .scrollPosition(id: $scrollID, anchor: .top)
+            .onAppear { if UserDefaults.standard.string(forKey: "cuadra.scroll") == "coach" { scrollID = "coach" } }
             .background(AuroraBackground())
             .safeAreaInset(edge: .top, spacing: 0) {
                 brandBar.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: .infinity)
