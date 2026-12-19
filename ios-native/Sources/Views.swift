@@ -45,13 +45,13 @@ struct TransactionRow: View {
                     Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
                     if !tx.reviewed { Circle().fill(theme.orange).frame(width: 7, height: 7) }
                 }
-                HStack(spacing: 5) { Circle().fill(categoryColor(tx.category)).frame(width: 7, height: 7); Text("\(tr(tx.category)) · \(tx.accountName) · \(friendlyDay(tx.occurredOn))").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(1) }
+                HStack(spacing: 5) { Circle().fill(categoryColor(tx.category)).frame(width: 7, height: 7); Text("\(tr(tx.category)) · \(tx.accountName) · \(friendlyDay(tx.occurredOn))").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
                 if let tags = tx.tags, !tags.isEmpty {
                     HStack(spacing: 5) { ForEach(tags, id: \.self) { tag in Text(tag).font(.ui(.caption2, .medium)).padding(.horizontal, 7).padding(.vertical, 2).background(theme.raised).foregroundStyle(theme.accent).clipShape(Capsule()) } }
                 }
             }
             Spacer(minLength: 8)
-            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(tx.amount >= 0 ? theme.incomeText : theme.ink).privacy(privateMode, radius: 5)
+            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(tx.amount >= 0 ? theme.incomeText : theme.ink).lineLimit(1).fixedSize(horizontal: true, vertical: false).privacy(privateMode, radius: 5)
         }.padding(.vertical, 10).padding(.horizontal, 14)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenSummary)
@@ -352,7 +352,7 @@ struct BudgetsView: View {
         }
     }
     private func summaryCard(title: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink) }
+        VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6) }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
     }
 }
