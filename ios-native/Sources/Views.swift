@@ -187,6 +187,7 @@ struct AddTransactionSheet: View {
     @State private var date = Date()
     @State private var tagsText = ""
     @State private var smartText = ""
+    @State private var smartResult: SmartEntry?
     @State private var currency = Money.base
     @Environment(\.cuadraTheme) private var theme
     @StateObject private var voice = VoiceCapture()
@@ -207,6 +208,10 @@ struct AddTransactionSheet: View {
                         Button { Task { await voice.toggle() } } label: { Image(systemName: voice.listening ? "mic.fill" : "mic").foregroundStyle(voice.listening ? Color.red : Color.accentColor).frame(width: 44, height: 44) }
                             .buttonStyle(.plain).accessibilityLabel(voice.listening ? "Detener dictado" : "Dictar movimiento")
                     }
+                    if let result = smartResult, let amount = result.amount {
+                        HStack { SuggestionChip(category: result.category ?? category, caption: tr("Entendido"), detail: [result.merchant, moneyText(amount, currency: currency), tr(result.category ?? category)].compactMap { $0 }.joined(separator: " · ")); Spacer(minLength: 0) }
+                            .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    }
                     if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.ui(.caption)).foregroundStyle(.secondary) }
                 }.listRowBackground(RowGlass())
                 Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented).listRowBackground(RowGlass())
@@ -217,7 +222,8 @@ struct AddTransactionSheet: View {
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     if let learned = Learner.suggest(merchant: merchant, income: isIncome, history: store.transactions), learned.category != category {
-                        Button { category = learned.category } label: { Label(tr("Sugerido") + ": " + tr(learned.category), systemImage: "sparkles").font(.ui(.footnote, .medium)) }
+                        HStack { SuggestionChip(category: learned.category, caption: tr(learned.confidence >= 0.95 ? "Sugerido" : "Posible"), detail: tr(learned.category), strong: learned.confidence >= 0.95, hint: tr("Usa esta categoría según tu historial")) { category = learned.category }; Spacer(minLength: 0) }
+                            .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     }
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
                     Picker("Moneda", selection: $currency) { ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) } }
@@ -259,6 +265,11 @@ struct AddTransactionSheet: View {
             .navigationTitle(isIncome ? "Nuevo ingreso" : "Nuevo gasto")
             .onChange(of: voice.transcript) { _, text in smartText = text }
             .onDisappear { voice.stop() }
+            .onAppear {
+                // Launch arguments used by the screenshot workflow.
+                if let text = UserDefaults.standard.string(forKey: "cuadra.smart"), smartText.isEmpty { smartText = text }
+                if let text = UserDefaults.standard.string(forKey: "cuadra.merchant"), merchant.isEmpty { merchant = text }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -270,6 +281,7 @@ struct AddTransactionSheet: View {
     private var parsedAmount: Double { Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
     private func parseSmart(_ text: String) {
         let entry = SmartEntry.parse(text, accounts: store.accounts, isIncome: isIncome, history: store.transactions)
+        smartResult = entry.hadNumber ? entry : nil
         guard entry.hadNumber else { return }
         if let amount = entry.amount { amountText = "\(amount)" }
         if let name = entry.merchant { merchant = name }

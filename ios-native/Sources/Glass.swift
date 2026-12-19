@@ -1,24 +1,11 @@
 import SwiftUI
 
-/// Liquid Glass on iOS 26 (needs the Xcode 26 SDK), frosted material below it.
-#if compiler(>=6.2)
-@available(iOS 26.0, *)
+/// Native Liquid Glass (iOS 26 minimum).
 private func makeGlass(_ tint: Color?, _ interactive: Bool) -> Glass {
     var glass = Glass.regular
     if let tint { glass = glass.tint(tint) }
     if interactive { glass = glass.interactive() }
     return glass
-}
-#endif
-
-private extension View {
-    func materialFallback<S: Shape>(_ shape: S, _ tint: Color?) -> some View {
-        background {
-            shape.fill(.ultraThinMaterial)
-            if let tint { shape.fill(tint.opacity(0.35)) }
-        }
-        .overlay(shape.stroke(Color.white.opacity(0.28), lineWidth: 0.8))
-    }
 }
 
 private struct GlassModifier<S: Shape>: ViewModifier {
@@ -38,15 +25,7 @@ private struct GlassModifier<S: Shape>: ViewModifier {
         }
     }
     @ViewBuilder private func glassy(_ content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            content.glassEffect(makeGlass(tint, interactive), in: shape)
-        } else {
-            content.materialFallback(shape, tint)
-        }
-        #else
-        content.materialFallback(shape, tint)
-        #endif
+        content.glassEffect(makeGlass(tint, interactive), in: shape)
     }
 }
 
