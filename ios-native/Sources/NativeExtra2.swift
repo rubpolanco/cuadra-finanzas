@@ -263,10 +263,26 @@ struct BudgetEditSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var texts: [String: String] = [:]
     @State private var rollovers: [String: Bool] = [:]
+    @Environment(\.cuadraTheme) private var theme
     private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
+    private var income: Double { Aggregates.totals(store.transactions, monthPrefix: Fmt.month.string(from: Date())) { store.converted($0, from: $1) }.income }
+    private var assigned: Double { categories.reduce(0) { $0 + (Double((texts[$1] ?? "").replacingOccurrences(of: ",", with: ".")) ?? 0) } }
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    let left = income - assigned
+                    LabeledContent("Ingresos del mes", value: moneyText(income))
+                    LabeledContent("Asignado", value: moneyText(assigned))
+                    HStack {
+                        Text("Por asignar").fontWeight(.semibold)
+                        Spacer()
+                        Text((left < 0 ? "−" : "") + moneyText(abs(left))).fontWeight(.bold).monospacedDigit()
+                            .foregroundStyle(abs(left) < 0.005 ? Color(hex: 0x2F9E6E) : (left < 0 ? theme.dangerText : theme.orange))
+                    }
+                    .accessibilityElement(children: .combine)
+                    Text(LocalizedStringKey(abs(left) < 0.005 ? "Cada peso tiene un destino." : (left < 0 ? "Asignaste más de lo que ganaste este mes." : "Todavía queda dinero sin destino."))).font(.ui(.caption)).foregroundStyle(.secondary)
+                } header: { Text("Presupuesto base cero") }.listRowBackground(RowGlass())
                 Section("Asigna cada peso") {
                     ForEach(categories, id: \.self) { category in
                         VStack(alignment: .leading, spacing: 6) {

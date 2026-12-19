@@ -426,6 +426,7 @@ struct SharedView: View {
                 }.padding(16)
             }
             .background(AuroraBackground())
+            .dismissKeyboardOnScroll()
             .navigationTitle("Espacio compartido")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }

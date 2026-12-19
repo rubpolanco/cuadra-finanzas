@@ -37,6 +37,15 @@ enum Reminders {
             content.body = "\(item.name): \(moneyText(item.amount, currency: item.currency))"
             content.sound = .default
             try? await center.add(UNNotificationRequest(identifier: "\(prefix)rec.\(item.id ?? item.name)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+            // A heads-up the morning before, when there is still time to move money.
+            if let eve = calendar.date(byAdding: .day, value: -1, to: fire), eve > Date() {
+                let early = UNMutableNotificationContent()
+                early.title = item.type == "income" ? tr("Ingreso previsto mañana") : tr("Pago previsto mañana")
+                early.body = content.body
+                early.sound = .default
+                let eveParts = calendar.dateComponents([.year, .month, .day, .hour], from: eve)
+                try? await center.add(UNNotificationRequest(identifier: "\(prefix)rec.eve.\(item.id ?? item.name)", content: early, trigger: UNCalendarNotificationTrigger(dateMatching: eveParts, repeats: false)))
+            }
         }
         for debt in debts {
             guard let due = debt.dueDay, debt.currentCents > 0 else { continue }
@@ -47,6 +56,15 @@ enum Reminders {
             // shortcut: day 29-31 skips months without that day, upgrade to last-day-of-month logic if it matters.
             let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(day: due, hour: 9), repeats: true)
             try? await center.add(UNNotificationRequest(identifier: "\(prefix)debt.\(debt.id ?? debt.name)", content: content, trigger: trigger))
+            // shortcut: no heads-up for debts due on day 1, upgrade to last-day-of-month logic if it matters.
+            if due > 1 {
+                let early = UNMutableNotificationContent()
+                early.title = trf("Mañana vence %@", debt.name)
+                early.body = content.body
+                early.sound = .default
+                let eveTrigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(day: due - 1, hour: 9), repeats: true)
+                try? await center.add(UNNotificationRequest(identifier: "\(prefix)debt.eve.\(debt.id ?? debt.name)", content: early, trigger: eveTrigger))
+            }
         }
     }
 }

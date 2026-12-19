@@ -663,3 +663,12 @@
 "Sin pagos previstos" = "Nothing scheduled";
 "Mes anterior" = "Previous month";
 "Mes siguiente" = "Next month";
+"Ingresos del mes" = "Income this month";
+"Asignado" = "Assigned";
+"Presupuesto base cero" = "Zero-based budget";
+"Cada peso tiene un destino." = "Every peso has a job.";
+"Asignaste más de lo que ganaste este mes." = "You assigned more than you earned this month.";
+"Todavía queda dinero sin destino." = "Some money still has no job.";
+"Ingreso previsto mañana" = "Income expected tomorrow";
+"Pago previsto mañana" = "Payment due tomorrow";
+"Mañana vence %@" = "%@ is due tomorrow";
