@@ -94,55 +94,55 @@ struct SettingsView: View {
                                 Text(store.client.userEmail ?? "").font(.ui(.caption)).foregroundStyle(theme.muted)
                             }
                         }.padding(.vertical, 4)
-                    }
+                    }.listRowBackground(RowGlass())
                 }
                 Section("Idioma") {
                     Picker("Idioma", selection: $langRaw) { ForEach(AppLanguage.allCases) { Text($0.label).tag($0.rawValue) } }.pickerStyle(.segmented)
-                }
+                }.listRowBackground(RowGlass())
                 Section("Tema") {
                     Picker("Tema", selection: $themeRaw) {
                         ForEach(AppTheme.allCases, id: \.self) { option in Text(LocalizedStringKey(option.label)).tag(option.rawValue) }
                     }.pickerStyle(.segmented)
-                }
-                Section("Atajos") { NavigationLink { BackTapHelpView() } label: { Label("Toque trasero y atajos", systemImage: "hand.tap.fill") } }
-                Section("Moneda") { NavigationLink { CurrencySettingsView() } label: { LabeledContent("Moneda y tasas", value: Money.base) } }
+                }.listRowBackground(RowGlass())
+                Section("Atajos") { NavigationLink { BackTapHelpView() } label: { Label("Toque trasero y atajos", systemImage: "hand.tap.fill") } }.listRowBackground(RowGlass())
+                Section("Moneda") { NavigationLink { CurrencySettingsView() } label: { LabeledContent("Moneda y tasas", value: Money.base) } }.listRowBackground(RowGlass())
                 Section("Respaldo en la nube") {
                     LabeledContent("Última sincronización", value: lastSync == 0 ? tr("Nunca") : Date(timeIntervalSince1970: lastSync).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(AppLanguage.current.locale)))
                     if store.pendingCount > 0 { Text("\(store.pendingCount) cambios esperan conexión para subirse.").font(.footnote).foregroundStyle(theme.muted) }
                     Button("Sincronizar ahora") { Task { await store.load() } }
                     if let backupURL { ShareLink("Exportar copia completa (JSON)", item: backupURL) }
                     if !store.isDemo { Button("Restaurar desde copia") { showRestore = true } }
-                }
+                }.listRowBackground(RowGlass())
                 Section {
                     Toggle("Compartir diagnósticos anónimos", isOn: $diagnostics)
                     if let diagFile = Diagnostics.shared.exportFile() { ShareLink("Exportar diagnósticos", item: diagFile) }
-                } header: { Text("Diagnósticos") } footer: { Text("Informes de fallos y uso básico, sin datos financieros ni tu correo.") }
+                } header: { Text("Diagnósticos") } footer: { Text("Informes de fallos y uso básico, sin datos financieros ni tu correo.") }.listRowBackground(RowGlass())
                 Section("Seguridad") {
                     Toggle("Bloqueo con Face ID", isOn: $lockOn)
                     Toggle("Recordatorios de pagos", isOn: $remindersOn).onChange(of: remindersOn) { _, on in Task { await Reminders.toggle(on, store: store) } }
-                }
-                Section("Privacidad") { Toggle("Ocultar montos", isOn: $privateMode) }
+                }.listRowBackground(RowGlass())
+                Section("Privacidad") { Toggle("Ocultar montos", isOn: $privateMode) }.listRowBackground(RowGlass())
                 Section("Datos") {
                     ShareLink(item: csvText) { Label("Exportar movimientos (CSV)", systemImage: "square.and.export") }
-                }
+                }.listRowBackground(RowGlass())
                 Section("Reglas de movimientos") {
                     if store.rules.isEmpty { Text("Sin reglas todavía").foregroundStyle(theme.muted) }
                     ForEach(Array(store.rules.enumerated()), id: \.offset) { _, rule in
                         HStack { VStack(alignment: .leading) { Text(rule.merchantContains).fontWeight(.semibold); Text(tr(rule.category)).font(.ui(.caption)).foregroundStyle(.secondary) }; Spacer(); Button(role: .destructive) { Task { await store.deleteRule(rule) } } label: { Image(systemName: "trash") } }
                     }
                     Button("Nueva regla") { showRuleSheet = true }
-                }
-                Section { NavigationLink { AboutContent() } label: { Label("Acerca de Cuadra", systemImage: "info.circle") } }
+                }.listRowBackground(RowGlass())
+                Section { NavigationLink { AboutContent() } label: { Label("Acerca de Cuadra", systemImage: "info.circle") } }.listRowBackground(RowGlass())
                 Section("Cuenta") {
                     if store.isDemo {
                         Text("Modo demostración").foregroundStyle(theme.muted)
                     } else {
                         LabeledContent("Correo", value: store.client.userEmail ?? tr("Sin correo"))
                     }
-                }
-                Section { Button("Cerrar sesión", role: .destructive) { store.signOutAll() } }
+                }.listRowBackground(RowGlass())
+                Section { Button("Cerrar sesión", role: .destructive) { store.signOutAll() } }.listRowBackground(RowGlass())
                 if !store.isDemo {
-                    Section { Button("Eliminar cuenta", role: .destructive) { confirmDelete = true } } footer: { Text("Borra tu cuenta y todos tus datos en la nube de forma permanente.") }
+                    Section { Button("Eliminar cuenta", role: .destructive) { confirmDelete = true } } footer: { Text("Borra tu cuenta y todos tus datos en la nube de forma permanente.") }.listRowBackground(RowGlass())
                 }
                 Section { TechConnectFooter().listRowBackground(Color.clear) }
             }

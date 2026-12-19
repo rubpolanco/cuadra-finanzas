@@ -42,7 +42,7 @@ jobs:
             shoot deudas $mode -cuadra.demo 1 -cuadra.page 4
             shoot reportes $mode -cuadra.demo 1 -cuadra.page 5
             shoot recurrentes $mode -cuadra.demo 1 -cuadra.page 6
-            shoot mas $mode -cuadra.demo 1 -cuadra.sheet more
+            shoot mas $mode -cuadra.demo 1 -cuadra.page 99
             shoot acerca $mode -cuadra.demo 1 -cuadra.sheet about
             shoot ajustes $mode -cuadra.demo 1 -cuadra.sheet settings
             shoot agregar $mode -cuadra.demo 1 -cuadra.sheet add
