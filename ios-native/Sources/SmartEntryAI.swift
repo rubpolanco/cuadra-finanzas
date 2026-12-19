@@ -21,6 +21,7 @@ struct ParsedEntry {
 
 /// Understands free text such as "pagué la luz 2,300 con el Popular" with Apple's on-device model.
 /// The rule parser always runs first; the model only refines it, and its answer is checked before it is used.
+@MainActor
 enum SmartEntryAI {
     static var isAvailable: Bool {
         #if canImport(FoundationModels)

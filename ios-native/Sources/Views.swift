@@ -283,6 +283,7 @@ struct AddTransactionSheet: View {
             .dismissKeyboardOnScroll()
             .navigationTitle(isIncome ? "Nuevo ingreso" : "Nuevo gasto")
             .onChange(of: voice.transcript) { _, text in smartText = text }
+            .task(id: smartText) { await refineSmart(smartText) }
             .onDisappear { voice.stop() }
             .onAppear {
                 // Launch arguments used by the screenshot workflow.
@@ -302,6 +303,19 @@ struct AddTransactionSheet: View {
         let entry = SmartEntry.parse(text, accounts: store.accounts, isIncome: isIncome, history: store.transactions)
         smartResult = entry.hadNumber ? entry : nil
         guard entry.hadNumber else { return }
+        apply(entry)
+    }
+    /// Understands longer notes with the on-device model once typing pauses. The rule result stays if the model is absent or unsure.
+    private func refineSmart(_ text: String) async {
+        guard SmartEntryAI.isAvailable, text.split(separator: " ").count >= 2 else { return }
+        try? await Task.sleep(for: .milliseconds(800))
+        guard !Task.isCancelled else { return }
+        let rule = SmartEntry.parse(text, accounts: store.accounts, isIncome: isIncome, history: store.transactions)
+        guard rule.hadNumber, let better = await SmartEntryAI.parse(text, accounts: store.accounts, rule: rule), !Task.isCancelled, smartText == text, better != rule else { return }
+        smartResult = better
+        apply(better)
+    }
+    private func apply(_ entry: SmartEntry) {
         if let amount = entry.amount { amountText = "\(amount)" }
         if let name = entry.merchant { merchant = name }
         if let found = entry.account { account = found }
