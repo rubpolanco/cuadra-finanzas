@@ -216,6 +216,9 @@ struct AddTransactionSheet: View {
                     }
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
+                    if let learned = Learner.suggest(merchant: merchant, income: isIncome, history: store.transactions), learned.category != category {
+                        Button { category = learned.category } label: { Label(tr("Sugerido") + ": " + tr(learned.category), systemImage: "sparkles").font(.ui(.footnote, .medium)) }
+                    }
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
                     Picker("Moneda", selection: $currency) { ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) } }
                     CategoryPicker(title: "Categoría", selection: $category, income: isIncome)
@@ -282,7 +285,7 @@ struct AddTransactionSheet: View {
         else if lower.contains("super") || lower.contains("comida") || lower.contains("cena") || lower.contains("almuerzo") || lower.contains("desayuno") { category = "Alimentación" }
         else if lower.contains("farmacia") || lower.contains("salud") || lower.contains("médico") { category = "Salud" }
         else if lower.contains("cobré") || lower.contains("cobre") || lower.contains("ingreso") || lower.contains("nómina") || lower.contains("nomina") || lower.contains("me pagaron") { category = "Ingresos"; isIncome = true }
-        else if let past = store.transactions.first(where: { $0.merchant.lowercased() == merchantText.lowercased() }) { category = past.category }
+        else if let learned = Learner.suggest(merchant: merchantText, income: isIncome, history: store.transactions) { category = learned.category }
     }
     private func save() async {
         busy = true; defer { busy = false }

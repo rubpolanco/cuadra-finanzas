@@ -591,3 +591,5 @@
 "Te quedan %@ de tu presupuesto para %lld días." = "You have %@ of your budget left for %lld days.";
 "Repetir hoy" = "Repeat today";
 "Corte" = "Statement day";
+
+"Sugerido" = "Suggested";
