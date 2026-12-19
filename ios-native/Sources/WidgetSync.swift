@@ -24,13 +24,18 @@ enum WidgetSync {
         return nil
     }
 
+    /// The widget sits on the home and lock screen, so it shows no amounts while private mode or the Face ID lock is on.
+    nonisolated static func isHidden(_ defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: "cuadra.private") || defaults.bool(forKey: "cuadra.lock")
+    }
+
     @MainActor static func publish(_ store: Store, now: Date = Date()) {
         guard !store.isDemo, store.signedIn else { return }
         let convert: Aggregates.Convert = { store.converted($0, from: $1) }
         let totals = Aggregates.totals(store.transactions, monthPrefix: Fmt.month.string(from: now)) { store.converted($0, from: $1) }
         let available = store.accounts.isEmpty ? store.transactions.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) } : store.accountsTotalDOP
         let bill = nextBill(now: now, recurring: store.recurringItems, debts: store.debts, convert: convert)
-        var next = WidgetSnapshot(updated: now, hidden: UserDefaults.standard.bool(forKey: "cuadra.private"), available: available, spent: totals.spent, income: totals.income,
+        var next = WidgetSnapshot(updated: now, hidden: isHidden(UserDefaults.standard), available: available, spent: totals.spent, income: totals.income,
                                   currency: Money.base, nextBillTitle: bill?.title, nextBillAmount: bill?.amount, nextBillDate: bill?.date)
         if let old = WidgetSnapshot.load() {
             next.updated = old.updated

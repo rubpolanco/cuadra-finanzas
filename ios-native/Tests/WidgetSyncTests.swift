@@ -47,3 +47,19 @@ struct WidgetSyncTests {
         #expect(WidgetSnapshot.groupCandidates.contains("group.com.techconnectdr.cuadra"))
     }
 }
+
+@Suite struct WidgetHiddenTests {
+    private func defaults() -> UserDefaults { UserDefaults(suiteName: "hidden-\(UUID().uuidString)")! }
+
+    @Test func shownByDefault() { #expect(WidgetSync.isHidden(defaults()) == false) }
+
+    @Test func hiddenInPrivateMode() {
+        let d = defaults(); d.set(true, forKey: "cuadra.private")
+        #expect(WidgetSync.isHidden(d))
+    }
+
+    @Test func hiddenWhenFaceIDLockIsOn() {
+        let d = defaults(); d.set(true, forKey: "cuadra.lock")
+        #expect(WidgetSync.isHidden(d))
+    }
+}

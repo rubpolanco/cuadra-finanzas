@@ -9,6 +9,14 @@ final class AppLock: ObservableObject {
     var enabled: Bool { UserDefaults.standard.bool(forKey: Self.key) }
     init() { locked = UserDefaults.standard.bool(forKey: Self.key) }
 
+    /// Asks for Face ID, Touch ID or the passcode once. False when it fails or the phone has no passcode.
+    static func confirm(_ reason: String) async -> Bool {
+        let context = LAContext()
+        var error: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { return false }
+        return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true
+    }
+
     func lockIfNeeded() { if enabled { locked = true } }
 
     func unlock() async {

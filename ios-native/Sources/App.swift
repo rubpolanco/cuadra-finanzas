@@ -129,7 +129,14 @@ struct SettingsView: View {
                     if let diagFile = Diagnostics.shared.exportFile() { ShareLink("Exportar diagnósticos", item: diagFile) }
                 } header: { Text("Diagnósticos") } footer: { Text("Informes de fallos y uso básico, sin datos financieros ni tu correo.") }.listRowBackground(RowGlass())
                 Section("Seguridad") {
-                    Toggle(isOn: $lockOn) { Label("Bloqueo con Face ID", systemImage: "faceid").labelStyle(.tile(0x2F7DE1)) }
+                    // The switch only moves after Face ID succeeds, so a phone with no passcode cannot show a lock that is not on.
+                    Toggle(isOn: Binding(get: { lockOn }, set: { want in
+                        Task {
+                            guard await AppLock.confirm(tr("Confirma para cambiar el bloqueo")) else { return }
+                            lockOn = want
+                            WidgetSync.publish(store)
+                        }
+                    })) { Label("Bloqueo con Face ID", systemImage: "faceid").labelStyle(.tile(0x2F7DE1)) }
                     Toggle(isOn: $remindersOn) { Label("Recordatorios de pagos", systemImage: "bell.fill").labelStyle(.tile(0xE0831F)) }.onChange(of: remindersOn) { _, on in Task { await Reminders.toggle(on, store: store) } }
                 }.listRowBackground(RowGlass())
                 Section("Privacidad") { Toggle(isOn: $privateMode) { Label("Ocultar montos", systemImage: "eye.slash.fill").labelStyle(.tile(0x64748B)) } }.listRowBackground(RowGlass())
