@@ -277,15 +277,13 @@ struct DashboardView: View {
             }
             Text(moneyText(animatedAvailable)).font(.sora(size: 44)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText(value: animatedAvailable))
                 .privacy(privateMode, radius: 8).accessibilityLabel("Disponible hoy \(moneyText(available))")
-            HStack(spacing: 0) {
-                statCell("Entró", "+" + moneyText(stats.income))
-                Rectangle().fill(Color.white.opacity(0.16)).frame(width: 1)
-                statCell("Salió", "−" + moneyText(stats.spent))
-                Rectangle().fill(Color.white.opacity(0.16)).frame(width: 1)
-                statCell("Balance del mes", (stats.income - stats.spent >= 0 ? "+" : "−") + moneyText(abs(stats.income - stats.spent)))
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    statCell("Entró", "+" + moneyText(stats.income))
+                    statCell("Salió", "−" + moneyText(stats.spent))
+                    statCell("Balance del mes", (stats.income - stats.spent >= 0 ? "+" : "−") + moneyText(abs(stats.income - stats.spent)))
+                }
             }
-            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.16)))
             if !recent.isEmpty { VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(recent) { tx in
@@ -329,24 +327,26 @@ struct DashboardView: View {
             Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(onNavy).lineLimit(1).minimumScaleFactor(0.7)
             Text(value).font(.ui(.footnote, .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).privacy(privateMode)
         }.padding(.horizontal, 10).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
+            .glass(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var actionStrip: some View {
-        HStack(spacing: 0) {
-            action("plus", "Gasto", filled: true) { addIncome = false; showAdd = true }
-            action("arrow.up.right", "Ingreso") { addIncome = true; showAdd = true }
-            action("arrow.left.arrow.right", "Transferir") { showTransfer = true }
-            action("building.columns", "Cuenta") { showAddAccount = true }
-            action("creditcard", "Deuda") { showDebt = true }
+        GlassEffectContainer(spacing: 12) {
+            HStack(spacing: 0) {
+                action("plus", "Gasto", filled: true) { addIncome = false; showAdd = true }
+                action("arrow.up.right", "Ingreso") { addIncome = true; showAdd = true }
+                action("arrow.left.arrow.right", "Transferir") { showTransfer = true }
+                action("building.columns", "Cuenta") { showAddAccount = true }
+                action("creditcard", "Deuda") { showDebt = true }
+            }
         }
-        .padding(.vertical, 12).card(theme)
     }
     private func action(_ icon: String, _ title: String, filled: Bool = false, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             VStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44)
-                    .background(filled ? theme.accent : theme.raised).foregroundStyle(filled ? Color.white : theme.accent)
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
+                Image(systemName: icon).font(.system(size: 19, weight: .semibold)).frame(width: 56, height: 56)
+                    .foregroundStyle(filled ? Color.white : theme.accent)
+                    .glass(Circle(), tint: filled ? theme.orange : nil, interactive: true)
                 Text(LocalizedStringKey(title)).font(.ui(.caption, .medium)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.8)
             }.frame(maxWidth: .infinity)
         }.buttonStyle(Pressable())

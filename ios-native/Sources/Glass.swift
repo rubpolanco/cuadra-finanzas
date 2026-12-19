@@ -41,9 +41,12 @@ struct GlassCard: ViewModifier {
     @Environment(\.cuadraTheme) private var theme
     let radius: CGFloat
     func body(content: Content) -> some View {
+        // Content layer: a solid surface. Glass stays on controls floating above it.
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
-            .glass(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .shadow(color: .black.opacity(theme.isDark ? 0.28 : 0.07), radius: 12, y: 5)
+            .background(shape.fill(theme.surface))
+            .overlay(shape.stroke(theme.line.opacity(theme.isDark ? 0.9 : 0.7), lineWidth: 0.75))
+            .shadow(color: .black.opacity(theme.isDark ? 0.30 : 0.06), radius: 14, y: 6)
     }
 }
 
