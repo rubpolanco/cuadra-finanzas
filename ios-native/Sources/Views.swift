@@ -239,6 +239,7 @@ struct AddTransactionSheet: View {
                             .listRowBackground(RowGlass()).listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                     }
                     if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.ui(.caption)).foregroundStyle(.secondary) }
+                    NavigationLink { BackTapGuideView() } label: { Label("Anota con doble toque", systemImage: "hand.tap.fill").font(.ui(.footnote)) }
                 }.listRowBackground(RowGlass())
                 Section { AmountHero(title: isIncome ? "Monto del ingreso" : "Monto del gasto", text: $amountText, currency: currency) }
                 Section("Movimiento") {

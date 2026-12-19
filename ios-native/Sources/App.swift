@@ -119,7 +119,7 @@ struct SettingsView: View {
                             .accessibilityLabel("Cristal líquido").accessibilityValue(LocalizedStringKey(GlassLevel.name(glassLevel)))
                     }
                 } header: { Text("Apariencia") } footer: { Text("Cambia botones y chips. Las barras del sistema siguen el ajuste de iOS.") }.listRowBackground(RowGlass())
-                Section("Atajos") { NavigationLink { BackTapHelpView() } label: { Label("Toque trasero y atajos", systemImage: "hand.tap.fill").labelStyle(.tile(0x8B5CF6)) } }.listRowBackground(RowGlass())
+                Section("Atajos") { NavigationLink { BackTapGuideView() } label: { Label("Toque trasero y atajos", systemImage: "hand.tap.fill").labelStyle(.tile(0x8B5CF6)) } }.listRowBackground(RowGlass())
                 Section("Moneda") { NavigationLink { CurrencySettingsView() } label: { LabeledContent("Moneda y tasas", value: Money.base) } }.listRowBackground(RowGlass())
                 Section("Respaldo en la nube") {
                     LabeledContent("Última sincronización", value: lastSync == 0 ? tr("Nunca") : Date(timeIntervalSince1970: lastSync).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(AppLanguage.current.locale)))

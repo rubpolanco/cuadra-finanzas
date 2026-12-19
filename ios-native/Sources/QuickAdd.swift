@@ -136,27 +136,3 @@ struct CuadraShortcuts: AppShortcutsProvider {
         AppShortcut(intent: LogIncomeIntent(), phrases: ["Anotar ingreso rápido en \(.applicationName)", "Quick log income in \(.applicationName)"], shortTitle: "Anotar ingreso sin abrir", systemImageName: "bolt.badge.checkmark.fill")
     }
 }
-
-/// Settings help for the Back Tap gesture. iOS runs a Shortcut on a double or triple tap on the back of the phone;
-/// an app cannot detect the tap itself, so the gesture is wired in iOS Settings to the shortcuts above.
-struct BackTapHelpView: View {
-    @Environment(\.openURL) private var openURL
-    var body: some View {
-        List {
-            Section {
-                Text("Toca dos veces la parte trasera del teléfono para anotar un gasto sin abrir la app. Cuadra pregunta el monto y la descripción, y lo guarda.")
-            }
-            Section("Cómo activarlo") {
-                Label("En Atajos, toca + y agrega la acción Anotar gasto sin abrir de Cuadra", systemImage: "1.circle.fill")
-                Label("Abre Ajustes y entra en Accesibilidad", systemImage: "2.circle.fill")
-                Label("Toca, y luego Toque trasero", systemImage: "3.circle.fill")
-                Label("Elige Doble toque y selecciona ese atajo", systemImage: "4.circle.fill")
-                Label("Para ingresos, crea otro atajo con Anotar ingreso sin abrir y úsalo en Triple toque", systemImage: "5.circle.fill")
-            }
-            Section {
-                Button("Abrir la app Atajos") { if let url = URL(string: "shortcuts://") { openURL(url) } }
-            } footer: { Text("El teléfono debe estar desbloqueado. Para abrir el formulario en vez de guardar al instante, usa la acción Nuevo gasto o Nuevo ingreso. Toque trasero funciona en iPhone 8 o posterior.") }
-        }
-        .navigationTitle("Toque trasero y atajos")
-    }
-}
