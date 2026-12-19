@@ -3,7 +3,11 @@ import Testing
 
 @Suite struct RoundUpTests {
     @Test func roundsUpToTheNextPeso() {
-        #expect(RoundUp.amount(expenseCents: 18_740) == 260)
+        #expect(RoundUp.amount(expenseCents: 18_740) == 60)
+    }
+
+    @Test func fortyCentsLeftSavesSixty() {
+        #expect(RoundUp.amount(expenseCents: 18_760) == 40)
     }
 
     @Test func aWholePesoSavesNothing() {
@@ -19,7 +23,7 @@ import Testing
     }
 
     @Test func signDoesNotMatter() {
-        #expect(RoundUp.amount(expenseCents: -18_740) == 260)
+        #expect(RoundUp.amount(expenseCents: -18_740) == 60)
     }
 
     @Test func stopsAtTheGoalTarget() {
