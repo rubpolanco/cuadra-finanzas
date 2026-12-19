@@ -20,6 +20,7 @@ private struct GlassModifier<S: Shape>: ViewModifier {
     let shape: S
     let tint: Color?
     let interactive: Bool
+    let solid: Color?
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.cuadraTheme) private var theme
@@ -27,7 +28,7 @@ private struct GlassModifier<S: Shape>: ViewModifier {
     func body(content: Content) -> some View {
         if reduceTransparency || level <= 0 {
             content
-                .background(shape.fill(tint ?? theme.surface))
+                .background(shape.fill(tint ?? solid ?? theme.surface))
                 .overlay(shape.stroke(theme.ink.opacity(contrast == .increased ? 0.45 : 0.15), lineWidth: contrast == .increased ? 1.5 : 1))
         } else {
             glassy(content)
@@ -40,8 +41,9 @@ private struct GlassModifier<S: Shape>: ViewModifier {
 
 extension View {
     /// Liquid Glass where available. With Reduce Transparency on it becomes a solid surface with an outline.
-    func glass<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
-        modifier(GlassModifier(shape: shape, tint: tint, interactive: interactive))
+    /// `solid` is the fill used when glass is off, for surfaces whose text is light and sits on a dark backdrop.
+    func glass<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false, solid: Color? = nil) -> some View {
+        modifier(GlassModifier(shape: shape, tint: tint, interactive: interactive, solid: solid))
     }
     func glassCard(_ radius: CGFloat = 18) -> some View { modifier(GlassCard(radius: radius)) }
 }

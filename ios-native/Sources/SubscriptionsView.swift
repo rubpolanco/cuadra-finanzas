@@ -44,10 +44,16 @@ struct SubscriptionsView: View {
 
     private func row(_ item: SubscriptionDetector.Subscription) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(item.merchant).font(.ui(.headline)).foregroundStyle(theme.ink).lineLimit(2)
-                Spacer(minLength: 8)
-                Text(moneyText(item.amount)).font(.ui(.headline)).foregroundStyle(theme.ink).lineLimit(1)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(item.merchant).font(.ui(.headline)).foregroundStyle(theme.ink).lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(moneyText(item.amount)).font(.ui(.headline)).foregroundStyle(theme.ink).lineLimit(1)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.merchant).font(.ui(.headline)).foregroundStyle(theme.ink)
+                    Text(moneyText(item.amount)).font(.ui(.headline)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+                }
             }
             Text(trf("%@ · próximo cobro %@", tr(label(item.period)), item.nextDate.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(AppLanguage.current.locale))))
                 .font(.ui(.subheadline)).foregroundStyle(theme.muted)

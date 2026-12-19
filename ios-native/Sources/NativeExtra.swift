@@ -531,7 +531,9 @@ struct CommandPaletteSheet: View {
         NavigationStack {
             List {
                 ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
-                    Button { action.run(); dismiss() } label: { Label(action.title, systemImage: action.icon) }.listRowBackground(RowGlass())
+                    Button { action.run(); dismiss() } label: {
+                        Label { Text(LocalizedStringKey(action.title)).foregroundStyle(theme.ink) } icon: { Image(systemName: action.icon).foregroundStyle(theme.accent) }
+                    }.listRowBackground(RowGlass())
                 }
             }
             .sheetBackdrop()
