@@ -174,7 +174,7 @@ struct ChangePasswordSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { SecureField("Nueva contraseña", text: $password).textContentType(.newPassword); SecureField("Repite la contraseña", text: $confirm).textContentType(.newPassword) } footer: { Text("Mínimo 12 caracteres.") }
+                Section { SecureField("Nueva contraseña", text: $password).textContentType(.newPassword); SecureField("Repite la contraseña", text: $confirm).textContentType(.newPassword) } footer: { Text("Mínimo 12 caracteres.") }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).font(.footnote) }
             }
             .navigationTitle("Cambiar contraseña").navigationBarTitleDisplayMode(.inline)
@@ -274,7 +274,7 @@ struct AddCurrencySheet: View {
                 Section {
                     Picker("Moneda", selection: $code) { ForEach(available) { Text("\($0.code) · \(CurrencyInfo.name($0.code))").tag($0.code) } }
                     HStack { Text("1 \(code) ="); TextField("0", text: $rateText).keyboardType(.decimalPad).multilineTextAlignment(.trailing); Text(Money.symbol) }
-                } footer: { Text("Escribe el valor actual de 1 unidad en tu moneda principal.") }
+                } footer: { Text("Escribe el valor actual de 1 unidad en tu moneda principal.") }.listRowBackground(RowGlass())
             }
             .navigationTitle("Agregar moneda").navigationBarTitleDisplayMode(.inline)
             .onAppear { if code.isEmpty { code = available.first?.code ?? "" } }

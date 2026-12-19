@@ -208,7 +208,7 @@ struct AddTransactionSheet: View {
                             .buttonStyle(.plain).accessibilityLabel(voice.listening ? "Detener dictado" : "Dictar movimiento")
                     }
                     if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.ui(.caption)).foregroundStyle(.secondary) }
-                }
+                }.listRowBackground(RowGlass())
                 Picker("Tipo", selection: $isIncome) { Text("Gasto").tag(false); Text("Ingreso").tag(true) }.pickerStyle(.segmented)
                     .onChange(of: isIncome) { _, income in
                         let list = income ? Catalog.income : Catalog.expense
@@ -250,7 +250,7 @@ struct AddTransactionSheet: View {
                         TextField("Monto segunda parte", text: $splitAmount2Text).keyboardType(.decimalPad)
                         Text("El total dividido debe coincidir con el movimiento").font(.ui(.caption)).foregroundStyle(.secondary)
                     }
-                }
+                }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle(isIncome ? "Nuevo ingreso" : "Nuevo gasto")
@@ -478,7 +478,7 @@ struct PayDebtSheet: View {
                 Section("Pago de deuda") {
                     Text(debt.name).font(.ui(.headline))
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
-                }
+                }.listRowBackground(RowGlass())
             }
             .navigationTitle("Registrar pago")
             .toolbar {
@@ -697,7 +697,7 @@ struct GoalContributeSheet: View {
                 Section("Aporte") {
                     Text(goal.name).font(.ui(.headline))
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
-                }
+                }.listRowBackground(RowGlass())
             }
             .navigationTitle("Aportar")
             .toolbar {
@@ -739,12 +739,12 @@ struct AddGoalSheet: View {
                     TextField("Nombre", text: $name)
                     TextField(trf("Meta (%@)", Money.symbol), text: $targetText).keyboardType(.decimalPad)
                     TextField(trf("Ahorrado (%@)", Money.symbol), text: $currentText).keyboardType(.decimalPad)
-                }
+                }.listRowBackground(RowGlass())
                 Section("Foto (opcional)") {
                     PhotosPicker(selection: $photoItem, matching: .images) { Label("Elegir foto", systemImage: "photo") }
                         .onChange(of: photoItem) { _, newItem in Task { photoDataUrl = await Self.loadPhoto(newItem) } }
                     if let photoDataUrl, let data = Data(base64Encoded: photoDataUrl.components(separatedBy: ",").last ?? ""), let uiImage = UIImage(data: data) { Image(uiImage: uiImage).resizable().scaledToFill().frame(height: 130).clipped().clipShape(RoundedRectangle(cornerRadius: 12)) }
-                }
+                }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle("Nueva meta")
@@ -788,7 +788,7 @@ struct AddAccountSheet: View {
                     TextField("Saldo actual", text: $balanceText).keyboardType(.decimalPad)
                     TextField("Últimos 4 dígitos (opcional)", text: $last4).keyboardType(.numberPad)
                     Picker("Origen", selection: $origin) { Text("Manual").tag("manual"); Text("Banco RD").tag("local_bank"); Text("Banco internacional").tag("international_bank"); Text("PayPal").tag("paypal"); Text("Wise").tag("wise"); Text("Revolut").tag("revolut") }
-                }
+                }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle(existing == nil ? "Nueva cuenta" : "Editar cuenta")

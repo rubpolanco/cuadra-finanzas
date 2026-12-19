@@ -249,7 +249,7 @@ struct RecurringSheet: View {
                     Picker("Frecuencia", selection: $frequency) { Text("Semanal").tag("weekly"); Text("Mensual").tag("monthly"); Text("Anual").tag("yearly") }
                     DatePicker("Próxima fecha", selection: $nextOn, displayedComponents: .date)
                     Toggle("Activo", isOn: $active)
-                }
+                }.listRowBackground(RowGlass())
             }
             .navigationTitle(item == nil ? "Nuevo recurrente" : "Editar recurrente")
             .toolbar {
@@ -297,7 +297,7 @@ struct TransferSheet: View {
                     TextField("Monto enviado", text: $amountText).keyboardType(.decimalPad)
                     LabeledContent("Monto recibido", value: moneyText(received, currency: store.accounts.first(where: { $0.id == toId })?.currency ?? "DOP"))
                     TextField("Nota (opcional)", text: $noteText)
-                }
+                }.listRowBackground(RowGlass())
                 if store.accounts.count < 2 { Text("Necesitas al menos dos cuentas.").foregroundStyle(.red) }
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
@@ -334,7 +334,7 @@ struct ReconcileSheet: View {
                     Text(account.institution + " · " + account.name).font(.ui(.headline))
                     Text("Compara el saldo de Cuadra con el saldo de tu banco y guarda el valor verificado.").font(.ui(.footnote)).foregroundStyle(.secondary)
                     TextField("Saldo verificado", text: $amountText).keyboardType(.decimalPad)
-                }
+                }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle("Conciliar")
@@ -367,7 +367,7 @@ struct RuleSheet: View {
                     CategoryPicker(title: "Categoría", selection: $category, income: nil)
                     TextField("Cuenta opcional", text: $account)
                     TextField("Etiquetas opcionales", text: $tagsText)
-                }
+                }.listRowBackground(RowGlass())
             }
             .navigationTitle("Nueva regla")
             .toolbar {

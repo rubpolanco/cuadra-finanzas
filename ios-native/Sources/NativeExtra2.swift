@@ -174,7 +174,7 @@ struct DebtSheet: View {
                     TextField("Pago mínimo", text: $minimumText).keyboardType(.decimalPad)
                     TextField("Día de pago (1-31)", text: $dueDayText).keyboardType(.numberPad)
                     TextField("Día de corte (opcional)", text: $closingDayText).keyboardType(.numberPad)
-                }
+                }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle(item == nil ? "Nueva deuda" : "Editar deuda")
@@ -230,7 +230,7 @@ struct EditTransactionSheet: View {
                     DatePicker("Fecha", selection: $date, displayedComponents: .date)
                     TextField("Etiquetas (separadas por coma)", text: $tagsText)
                     Toggle("Marcar como revisado", isOn: $reviewed)
-                }
+                }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red) }
             }
             .navigationTitle("Editar movimiento")
@@ -276,7 +276,7 @@ struct BudgetEditSheet: View {
                             Text(LocalizedStringKey(rollovers[category] == true ? "El sobrante pasa al mes siguiente" : "Sin rollover")).font(.ui(.caption)).foregroundStyle(.secondary)
                         }
                     }
-                }
+                }.listRowBackground(RowGlass())
             }
             .navigationTitle("Editar presupuesto")
             .toolbar {
