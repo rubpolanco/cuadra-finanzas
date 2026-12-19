@@ -93,16 +93,17 @@ struct PayoffSheet: View {
                 Section("Pago extra mensual") {
                     Text(moneyText(extra, currency: debt.currency)).font(.title2.weight(.bold).monospacedDigit())
                     Slider(value: $extra, in: 0...(step * 20), step: step)
-                }
-                Section("Solo pago mínimo (\(moneyText(debt.minimum, currency: debt.currency)))") { outcome(base) }
+                }.listRowBackground(RowGlass())
+                Section("Solo pago mínimo (\(moneyText(debt.minimum, currency: debt.currency)))") { outcome(base) }.listRowBackground(RowGlass())
                 Section("Con pago extra") {
                     outcome(boosted)
                     if let base, let boosted, extra > 0 {
                         LabeledContent("Ahorras en intereses", value: moneyText(base.interest - boosted.interest, currency: debt.currency))
                         LabeledContent("Terminas antes", value: monthsText(base.months - boosted.months))
                     }
-                }
+                }.listRowBackground(RowGlass())
             }
+            .sheetBackdrop()
             .navigationTitle("Simular pago")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }

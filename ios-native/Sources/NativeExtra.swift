@@ -531,9 +531,10 @@ struct CommandPaletteSheet: View {
         NavigationStack {
             List {
                 ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
-                    Button { action.run(); dismiss() } label: { Label(action.title, systemImage: action.icon) }
+                    Button { action.run(); dismiss() } label: { Label(action.title, systemImage: action.icon) }.listRowBackground(RowGlass())
                 }
             }
+            .sheetBackdrop()
             .navigationTitle("Comando rápido")
             .searchable(text: $query, prompt: "Buscar acción")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }

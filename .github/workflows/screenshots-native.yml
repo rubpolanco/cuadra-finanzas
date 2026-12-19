@@ -61,6 +61,9 @@ jobs:
             shoot hoja-cuenta $mode -cuadra.demo 1 -cuadra.sheet cuenta
             shoot hoja-meta $mode -cuadra.demo 1 -cuadra.sheet meta
             shoot sobres $mode -cuadra.demo 1 -cuadra.page 2 -cuadra.sheet envelope
+            shoot toque-trasero $mode -cuadra.demo 1 -cuadra.sheet backtap
+            shoot simular $mode -cuadra.demo 1 -cuadra.sheet simular
+            shoot comandos $mode -cuadra.demo 1 -cuadra.sheet comandos
             shoot xxl-inicio $mode -cuadra.demo 1 -cuadra.page 0 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-presupuesto $mode -cuadra.demo 1 -cuadra.page 2 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-mas $mode -cuadra.demo 1 -cuadra.page 99 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
