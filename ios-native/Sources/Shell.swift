@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Identifiable {
-    case add, addIncome, settings, shared, about, profile
+    case add, addIncome, settings, shared, about, profile, chat
     var id: Self { self }
 }
 
@@ -83,6 +83,7 @@ struct AppShell: View {
             case .shared: SharedView()
             case .about: AboutView()
             case .profile: ProfileView()
+            case .chat: ChatView()
             }
         }
     }
@@ -102,6 +103,7 @@ struct MoreView: View {
         Entry(id: "rp", title: "Reportes", detail: "Patrones del mes", icon: "chart.bar.fill", color: 0xE0831F, page: .reports, sheet: nil),
     ]
     private let app = [
+        Entry(id: "c", title: "Asistente", detail: "Pregunta sobre tus datos", icon: "sparkles", color: 0x8B5CF6, page: nil, sheet: .chat),
         Entry(id: "s", title: "Espacio compartido", detail: "Gastos del hogar", icon: "person.2.fill", color: 0x14998C, page: nil, sheet: .shared),
         Entry(id: "a", title: "Ajustes", detail: "Tema, seguridad y respaldo", icon: "gearshape.fill", color: 0x64748B, page: nil, sheet: .settings),
         Entry(id: "i", title: "Acerca de", detail: "Versión y Tech Connect", icon: "info.circle.fill", color: 0x1D9BD1, page: nil, sheet: .about),
