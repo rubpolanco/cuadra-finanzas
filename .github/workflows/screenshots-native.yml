@@ -34,6 +34,7 @@ jobs:
           }
           for mode in light dark; do
             shoot login $mode
+            shoot loginlab $mode -cuadra.loginlab 1
             shoot inicio $mode -cuadra.demo 1 -cuadra.page 0
             shoot movimientos $mode -cuadra.demo 1 -cuadra.page 1
             shoot cuentas $mode -cuadra.demo 1 -cuadra.page 7
