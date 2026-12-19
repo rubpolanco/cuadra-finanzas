@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Hashable, Identifiable {
-    case add, addIncome, settings, shared, about, profile, chat, calendar
+    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions
     /// A form sheet opened by a launch argument, for the screenshot workflow.
     case shot(String)
     var id: Self { self }
@@ -49,6 +49,7 @@ struct AppShell: View {
         case "about": return .about
         case "chat": return .chat
         case "calendar": return .calendar
+        case "suscripciones": return .subscriptions
         case "add": return .add
         case "settings": return .settings
         case let name? where ShotSheet.names.contains(name): return .shot(name)
@@ -113,6 +114,7 @@ struct AppShell: View {
             case .profile: ProfileView()
             case .chat: ChatView()
             case .calendar: BillCalendarView()
+            case .subscriptions: SubscriptionsView()
             case .shot(let name): ShotSheet(name: name)
             }
         }
@@ -133,6 +135,7 @@ struct MoreView: View {
         Entry(id: "rp", title: "Reportes", detail: "Patrones del mes", icon: "chart.bar.fill", color: 0xE0831F, page: .reports, sheet: nil),
     ]
     private let app = [
+        Entry(id: "sub", title: "Suscripciones", detail: "Cobros que se repiten", icon: "arrow.triangle.2.circlepath", color: 0x14998C, page: nil, sheet: .subscriptions),
         Entry(id: "cal", title: "Calendario de pagos", detail: "Qué vence cada día", icon: "calendar", color: 0xE0831F, page: nil, sheet: .calendar),
         Entry(id: "c", title: "Asistente", detail: "Pregunta sobre tus datos", icon: "sparkles", color: 0x8B5CF6, page: nil, sheet: .chat),
         Entry(id: "s", title: "Espacio compartido", detail: "Gastos del hogar", icon: "person.2.fill", color: 0x14998C, page: nil, sheet: .shared),

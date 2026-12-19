@@ -741,3 +741,13 @@
 "Toque trasero" = "Back Tap";
 "Prueba de Toque trasero" = "Back Tap test";
 "Anota con doble toque" = "Log with a double tap";
+"Sin suscripciones detectadas" = "No subscriptions found";
+"Cuadra las encuentra cuando un cobro se repite cada semana, mes o año." = "Cuadra finds them when a charge repeats every week, month or year.";
+"Cobros que se repiten" = "Repeating charges";
+"Cuestan al mes" = "They cost per month";
+"%@ al año" = "%@ a year";
+"%@ · próximo cobro %@" = "%1$@ · next charge %2$@";
+"Subió de %@ a %@" = "Went up from %1$@ to %2$@";
+"Cada semana" = "Every week";
+"Cada mes" = "Every month";
+"Cada año" = "Every year";
