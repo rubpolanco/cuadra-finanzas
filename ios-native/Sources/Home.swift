@@ -125,7 +125,7 @@ struct DashboardView: View {
             .background(AuroraBackground())
             .safeAreaInset(edge: .top, spacing: 0) {
                 brandBar.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: .infinity)
-                    .background { Rectangle().fill(.ultraThinMaterial).mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom)).ignoresSafeArea(edges: .top) }
+                    .background { Rectangle().fill(.regularMaterial).mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)).ignoresSafeArea(edges: .top) }
             }
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await store.load() }
