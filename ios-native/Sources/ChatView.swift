@@ -19,7 +19,7 @@ struct ChatView: View {
         NavigationStack {
             Group {
                 if !ChatModel.isAvailable {
-                    ScrollView { EmptyState(icon: "sparkles", title: "Asistente en tu iPhone", message: "Necesita Apple Intelligence. Actívalo en Ajustes de iOS en un iPhone compatible. Mientras tanto, los consejos de Inicio siguen funcionando.").padding(.top, 40) }
+                    ScrollView { EmptyState(icon: "sparkles", title: "Asistente", message: "Necesita Apple Intelligence.").padding(.top, 40) }
                 } else {
                     conversation
                 }
@@ -41,7 +41,6 @@ struct ChatView: View {
                     if model.messages.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Pregunta sobre tus finanzas").font(.sora(size: 20)).foregroundStyle(theme.ink)
-                            Text("Las respuestas se calculan en tu iPhone con tus datos. Nada sale del teléfono.").font(.ui(.subheadline)).foregroundStyle(theme.muted)
                             ForEach(prompts, id: \.self) { prompt in
                                 Button { ask(tr(prompt)) } label: {
                                     Text(LocalizedStringKey(prompt)).font(.ui(.subheadline, .medium)).foregroundStyle(theme.ink)

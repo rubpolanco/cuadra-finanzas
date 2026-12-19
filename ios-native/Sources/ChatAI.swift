@@ -29,7 +29,7 @@ final class ChatModel: ObservableObject {
         busy = true
         defer { busy = false }
         #if canImport(FoundationModels)
-        guard Self.isAvailable else { messages.append(Message(fromUser: false, text: tr("El asistente necesita Apple Intelligence en este iPhone."))); return }
+        guard Self.isAvailable else { messages.append(Message(fromUser: false, text: tr("Necesita Apple Intelligence."))); return }
         do {
             let session = session ?? LanguageModelSession(tools: [SpendingTool(data: data), BalancesTool(data: data), UpcomingTool(data: data), BudgetTool(data: data), SearchTool(data: data)], instructions: Self.instructions)
             self.session = session
@@ -41,7 +41,7 @@ final class ChatModel: ObservableObject {
             messages.append(Message(fromUser: false, text: tr("No pude responder. Inténtalo de nuevo.")))
         }
         #else
-        messages.append(Message(fromUser: false, text: tr("El asistente necesita Apple Intelligence en este iPhone.")))
+        messages.append(Message(fromUser: false, text: tr("Necesita Apple Intelligence.")))
         #endif
     }
 

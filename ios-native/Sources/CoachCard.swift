@@ -17,7 +17,6 @@ struct CoachCard: View {
                 HStack(spacing: 8) {
                     Label("Consejos para ti", systemImage: "sparkles").font(.ui(.headline)).foregroundStyle(theme.ink)
                     Spacer()
-                    Text("En tu iPhone").font(.ui(.caption2, .semibold)).foregroundStyle(theme.muted)
                 }
                 ForEach(list) { tip in
                     HStack(alignment: .top, spacing: 12) {
