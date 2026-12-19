@@ -208,7 +208,7 @@ struct RecurringView: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
-                            Text(tr(item.category) + " · " + tr(freqLabel(item.frequency)) + " · " + item.nextOn).font(.ui(.caption)).foregroundStyle(theme.muted)
+                            Text(tr(item.category) + " · " + tr(freqLabel(item.frequency)) + " · " + friendlyDay(item.nextOn)).font(.ui(.caption)).foregroundStyle(theme.muted)
                         }
                         Spacer()
                         Text((item.type == "income" ? "+" : "−") + moneyText(item.amount, currency: item.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(item.type == "income" ? Color(hex: 0x2F9E6E) : theme.ink)

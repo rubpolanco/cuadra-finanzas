@@ -86,7 +86,9 @@ struct RowGlass: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.cuadraTheme) private var theme
     var body: some View {
-        if reduceTransparency { Rectangle().fill(theme.surface) } else { Rectangle().fill(.regularMaterial) }
+        if reduceTransparency { Rectangle().fill(theme.surface) }
+        else if theme.isDark { Rectangle().fill(.ultraThinMaterial) }
+        else { Rectangle().fill(.regularMaterial) }
     }
 }
 
