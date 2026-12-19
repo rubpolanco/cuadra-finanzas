@@ -50,6 +50,7 @@ jobs:
             shoot agregar-entendido $mode -cuadra.demo 1 -cuadra.sheet add -cuadra.smart "Altice 2195 con Popular"
             shoot consejos $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.scroll coach
             shoot asistente $mode -cuadra.demo 1 -cuadra.sheet chat
+            shoot calendario $mode -cuadra.demo 1 -cuadra.sheet calendar
           done
       - uses: actions/upload-artifact@v4
         with:
