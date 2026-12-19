@@ -31,6 +31,10 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Cuadra.app Payload/
+          # Unsigned builds carry no entitlements. Ad-hoc sign so the App Group request travels with the IPA; the re-signing tool replaces the signature.
+          codesign --force --sign - --entitlements Config/CuadraWidget.entitlements Payload/Cuadra.app/PlugIns/CuadraWidget.appex
+          codesign --force --sign - --entitlements Config/Cuadra.entitlements Payload/Cuadra.app
+          codesign -d --entitlements - Payload/Cuadra.app/PlugIns/CuadraWidget.appex Payload/Cuadra.app
           zip -qry CuadraNative.ipa Payload
       - uses: actions/upload-artifact@v4
         with:

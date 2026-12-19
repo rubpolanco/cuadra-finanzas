@@ -428,6 +428,7 @@ final class Store: ObservableObject {
     func persist() {
         guard !isDemo, let uid = client.userId else { return }
         Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments, lastBudgets: lastMonthBudgets), uid: uid)
+        WidgetSync.publish(self)
     }
     let client = SupabaseClient()
     /// Where data comes from; tests replace it with a fake.
@@ -548,6 +549,7 @@ final class Store: ObservableObject {
         outbox = []; rejected = []; pendingCount = 0; storageFailed = false
         client.signOut(); signedIn = false; isDemo = false; syncFailed = false
         clearInMemory()
+        WidgetSync.clear()
     }
     /// Adds a copy of an entry dated today: same description, amount, currency, category, account, tags and splits.
     @discardableResult func repeatTransaction(_ tx: Tx, on date: Date = Date()) async -> Bool {

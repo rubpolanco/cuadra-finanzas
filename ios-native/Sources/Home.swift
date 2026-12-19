@@ -131,6 +131,7 @@ struct DashboardView: View {
             .refreshable { await store.load() }
             .onAppear { withAnimation(.easeOut(duration: 1.1)) { animatedAvailable = available } }
             .onChange(of: available) { _, newValue in withAnimation(.easeOut(duration: 0.8)) { animatedAvailable = newValue } }
+            .onChange(of: privateMode) { _, _ in WidgetSync.publish(store) }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: addIncome) }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showProfile) { ProfileView() }
