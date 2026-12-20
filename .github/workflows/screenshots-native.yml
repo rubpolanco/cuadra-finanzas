@@ -91,6 +91,16 @@ jobs:
             shoot xxl-nombre $mode -cuadra.demo 1 -cuadra.sheet nombre -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-inicio $mode -cuadra.demo 1 -cuadra.page 0 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-presupuesto $mode -cuadra.demo 1 -cuadra.page 2 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot vacio-inicio $mode -cuadra.demo 1 -cuadra.empty 1 -cuadra.page 0
+            shoot vacio-movimientos $mode -cuadra.demo 1 -cuadra.empty 1 -cuadra.page 1
+            shoot vacio-presupuesto $mode -cuadra.demo 1 -cuadra.empty 1 -cuadra.page 2
+            shoot vacio-metas $mode -cuadra.demo 1 -cuadra.empty 1 -cuadra.page 3
+            shoot vacio-deudas $mode -cuadra.demo 1 -cuadra.empty 1 -cuadra.page 4
+            shoot vacio-cuentas $mode -cuadra.demo 1 -cuadra.empty 1 -cuadra.page 7
+            shoot xxl-movimientos $mode -cuadra.demo 1 -cuadra.page 1 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot xxl-metas $mode -cuadra.demo 1 -cuadra.page 3 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot xxl-cuentas $mode -cuadra.demo 1 -cuadra.page 7 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot xxl-reportes $mode -cuadra.demo 1 -cuadra.page 5 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-mas $mode -cuadra.demo 1 -cuadra.page 99 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-agregar $mode -cuadra.demo 1 -cuadra.sheet add -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-pagar $mode -cuadra.demo 1 -cuadra.sheet pagar -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
