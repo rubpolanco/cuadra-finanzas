@@ -12,6 +12,9 @@ on:
       - 'package-lock.json'
       - '.github/workflows/build-ios.yml'
 
+permissions:
+  contents: read
+
 jobs:
   build-ipa:
     runs-on: macos-latest

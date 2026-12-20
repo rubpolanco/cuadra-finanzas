@@ -3,6 +3,9 @@ name: Native screenshots (simulator)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   shots:
     runs-on: macos-latest

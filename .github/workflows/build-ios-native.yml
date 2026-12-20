@@ -8,6 +8,9 @@ on:
       - 'ios-native/**'
       - '.github/workflows/build-ios-native.yml'
 
+permissions:
+  contents: read
+
 jobs:
   build-ipa:
     runs-on: macos-15
