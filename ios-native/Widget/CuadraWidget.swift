@@ -31,6 +31,8 @@ struct QuickEntryView: View {
                 VStack(alignment: .leading) { Text("Cuadra").font(.headline); Text("Nuevo gasto").font(.caption) }
             }
             .widgetURL(expenseURL)
+        case .accessoryInline:
+            Label("Nuevo gasto", systemImage: "plus.circle.fill").widgetURL(expenseURL)
         case .accessoryCircular:
             Image(systemName: "plus").font(.title2.weight(.semibold)).widgetURL(expenseURL)
         default:
@@ -62,7 +64,7 @@ struct CuadraQuickEntryWidget: Widget {
         }
         .configurationDisplayName("Registro rápido")
         .description("Un toque abre el formulario para anotar un gasto o un ingreso.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 
