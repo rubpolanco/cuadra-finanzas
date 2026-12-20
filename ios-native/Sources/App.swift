@@ -80,6 +80,7 @@ struct RootView: View {
             if newPhase == .active, lock.locked { Task { await lock.unlock() } }
             if newPhase == .active, store.signedIn { Task { await store.syncIfDue() } }
             if newPhase == .active { Task { await MonthSummaryReminder.schedule(); await WeekReviewReminder.schedule() } }
+            if newPhase == .active { Task { await QuickPresets.ingest(into: store, defaults: WidgetSnapshot.groupDefaults) } }
             if newPhase == .active, store.isActive { Task { await store.refreshRatesIfDue() } }
         }
         .task { if store.isDemo { await store.load() } else { await store.syncIfDue() } }

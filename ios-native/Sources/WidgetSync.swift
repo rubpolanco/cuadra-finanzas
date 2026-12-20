@@ -59,7 +59,8 @@ enum WidgetSync {
                                   budgetPlanned: planned > 0 ? planned : nil, budgetSpent: planned > 0 ? budgetSpent : nil, perDay: allowance?.perDay, daysLeft: allowance?.daysLeft,
                                   topCategories: top.isEmpty ? nil : top.map { .init(name: tr($0.name), amount: $0.value) },
                                   bills: bills.isEmpty ? nil : bills.map { .init(title: $0.title, amount: $0.amount, date: $0.date) },
-                                  goalName: goal?.name, goalCurrent: goal.map { Double($0.currentCents) / 100 }, goalTarget: goal.map { Double($0.targetCents) / 100 }, goalCurrency: goal?.currency)
+                                  goalName: goal?.name, goalCurrent: goal.map { Double($0.currentCents) / 100 }, goalTarget: goal.map { Double($0.targetCents) / 100 }, goalCurrency: goal?.currency,
+                                  presets: { let p = QuickPresets.select(store.transactions, now: now); return p.isEmpty ? nil : p }())
         if let old = WidgetSnapshot.load() {
             next.updated = old.updated
             if old == next { return }

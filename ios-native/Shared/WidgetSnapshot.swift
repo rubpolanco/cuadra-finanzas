@@ -23,6 +23,8 @@ struct WidgetSnapshot: Codable, Equatable {
     var goalCurrent: Double? = nil
     var goalTarget: Double? = nil
     var goalCurrency: String? = nil
+    /// Up to three frequent expenses for the one-tap widget buttons. Nil until the app has enough history.
+    var presets: [QuickPreset]? = nil
 
     struct CategorySpend: Codable, Equatable { var name: String; var amount: Double }
     struct BillItem: Codable, Equatable { var title: String; var amount: Double; var date: Date }
@@ -56,12 +58,15 @@ struct WidgetSnapshot: Codable, Equatable {
         return ids
     }
 
-    private static var defaults: UserDefaults? {
+    static var defaults: UserDefaults? {
         for id in groupCandidates where FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) != nil {
             return UserDefaults(suiteName: id)
         }
         return nil
     }
+
+    /// The shared App Group defaults, also used for the widget to app hand-off list.
+    static var groupDefaults: UserDefaults? { defaults }
 
     static func load() -> WidgetSnapshot? {
         guard let data = defaults?.data(forKey: key) else { return nil }

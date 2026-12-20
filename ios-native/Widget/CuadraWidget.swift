@@ -144,5 +144,6 @@ struct CuadraWidgetBundle: WidgetBundle {
         CuadraBillsWidget()
         CuadraGoalWidget()
         CuadraQuickEntryWidget()
+        CuadraPresetsWidget()
     }
 }
