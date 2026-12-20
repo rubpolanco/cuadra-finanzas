@@ -51,7 +51,7 @@ struct AmountHero: View {
             Text(LocalizedStringKey(title)).font(.ui(.caption, .semibold)).foregroundStyle(theme.muted).accessibilityHidden(true)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(currencySymbol(currency)).font(.sora(size: 26, .semibold)).foregroundStyle(theme.muted).accessibilityHidden(true)
-                TextField("0", text: $text).keyboardType(.decimalPad).font(.sora(size: 38)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.5)
+                TextField("0", text: $text, prompt: Text("0").foregroundStyle(theme.muted.opacity(0.65))).keyboardType(.decimalPad).font(.sora(size: 38)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.5)
                     .accessibilityLabel(LocalizedStringKey(title)).accessibilityValue(text.isEmpty ? "" : "\(text) \(currency)")
             }
             if let note { Text(note).font(.ui(.footnote)).foregroundStyle(noteColor ?? theme.muted).fixedSize(horizontal: false, vertical: true) }
@@ -106,6 +106,12 @@ extension View {
 extension View {
     /// Aurora behind a form sheet so the translucent rows and the solid amount card have light to sit on.
     func sheetBackdrop() -> some View {
-        scrollContentBackground(.hidden).background(AuroraBackground())
+        modifier(SheetTint()).scrollContentBackground(.hidden).background(AuroraBackground())
     }
+}
+
+/// Pickers, sliders and links in sheets follow the brand blue instead of the system blue.
+private struct SheetTint: ViewModifier {
+    @Environment(\.cuadraTheme) private var theme
+    func body(content: Content) -> some View { content.tint(theme.accent) }
 }
