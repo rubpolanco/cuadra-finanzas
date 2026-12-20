@@ -124,6 +124,7 @@ struct DashboardView: View {
             }
             .scrollPosition(id: $scrollID, anchor: .top)
             .onAppear { if UserDefaults.standard.string(forKey: "cuadra.scroll") == "coach" { scrollID = "coach" } }
+            .bottomFade()
             .background(AuroraBackground())
             .safeAreaInset(edge: .top, spacing: 0) {
                 brandBar.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: .infinity)

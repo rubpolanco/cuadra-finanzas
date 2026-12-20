@@ -75,6 +75,23 @@ extension View {
     func glassCard(_ radius: CGFloat = 18) -> some View { modifier(GlassCard(radius: radius)) }
 }
 
+/// Fades the last stretch of a scroll view above the tab bar so large numbers do not smear behind it.
+/// Apply before the page background so only the content fades, not the backdrop.
+private struct BottomFade: ViewModifier {
+    func body(content: Content) -> some View {
+        content.mask {
+            GeometryReader { geo in
+                VStack(spacing: 0) {
+                    Rectangle().fill(.black)
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 24)
+                    Rectangle().fill(.clear).frame(height: geo.safeAreaInsets.bottom)
+                }.ignoresSafeArea()
+            }
+        }
+    }
+}
+extension View { func bottomFade() -> some View { modifier(BottomFade()) } }
+
 /// Lets nearby glass shapes blend on iOS 26. A plain pass-through elsewhere.
 struct GlassGroup<Content: View>: View {
     let spacing: CGFloat

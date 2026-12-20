@@ -161,6 +161,7 @@ struct TransactionsView: View {
                     }.listStyle(.insetGrouped).scrollContentBackground(.hidden)
                 }
             }
+            .bottomFade()
             .background(AuroraBackground())
             .navigationTitle("Movimientos")
             .searchable(text: $search, prompt: "Buscar movimientos")
@@ -459,6 +460,7 @@ struct BudgetsView: View {
                     }
                 }.padding(16)
             }
+            .bottomFade()
             .background(AuroraBackground())
             .navigationTitle("Presupuesto")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Editar") { showBudgetEdit = true } } }
@@ -520,6 +522,7 @@ struct GoalsView: View {
                     if store.goals.isEmpty { EmptyState(icon: "target", title: "Sin metas todavía", message: "Crea una meta de ahorro con monto y fecha, y sigue tu avance.", action: "Crear meta") { showAddGoal = true } }
                 }.padding(16)
             }
+            .bottomFade()
             .background(AuroraBackground())
             .navigationTitle("Plan y metas")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAddGoal = true } label: { Image(systemName: "plus") }.accessibilityLabel("Nueva meta") } }
@@ -580,6 +583,7 @@ struct DebtsView: View {
                     if store.debts.isEmpty { EmptyState(icon: "creditcard", title: "Sin deudas", message: "Registra una deuda para ver su plan de pago y cuánto te falta.", action: "Agregar deuda") { showAddDebt = true } }
                 }.padding(16)
             }
+            .bottomFade()
             .background(AuroraBackground())
             .navigationTitle("Deudas")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showAddDebt = true } label: { Image(systemName: "plus") }.accessibilityLabel("Nueva deuda") } }
@@ -695,6 +699,7 @@ struct ReportsView: View {
                     }
                 }.padding(16)
             }
+            .bottomFade()
             .background(AuroraBackground())
             .navigationTitle("Reportes")
             .refreshable { await store.load() }

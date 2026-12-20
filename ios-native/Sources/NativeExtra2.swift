@@ -112,7 +112,7 @@ struct AccountsView: View {
                 }
                 if store.accounts.isEmpty { EmptyState(icon: "building.columns", title: "Sin cuentas todavía", message: "Agrega tus cuentas bancarias, tarjetas y efectivo para ver tu saldo total.", action: "Agregar cuenta") { showAdd = true }.listRowBackground(Color.clear).listRowSeparator(.hidden) }
             }
-            .scrollContentBackground(.hidden).background(AuroraBackground())
+            .scrollContentBackground(.hidden).bottomFade().background(AuroraBackground())
             .navigationTitle("Cuentas")
             .toolbar {
                 if !embedded { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
