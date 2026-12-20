@@ -4,7 +4,7 @@ import SwiftUI
 struct SafeToSpendCard: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) private var theme
-    @State private var showWhy = false
+    @State private var showWhy = UserDefaults.standard.string(forKey: "cuadra.sheet") == "safewhy"
 
     private var breakdown: SafeToSpend.Breakdown {
         let now = Date(), calendar = Calendar.current

@@ -426,11 +426,13 @@ struct SharedView: View {
     @State private var category = "Hogar"
     @State private var expenseDate = Date()
     @State private var message: String?
+    /// Screenshot workflow: -cuadra.sharedDemo 1 fills the demo session with a two-person space.
+    private static let shotSeed = UserDefaults.standard.bool(forKey: "cuadra.sharedDemo")
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    if store.isDemo {
+                    if store.isDemo && !Self.shotSeed {
                         EmptyState(icon: "person.2.fill", title: "Disponible con tu cuenta", message: "Crea una cuenta para compartir los gastos del hogar con otra persona.", action: "Crear cuenta") { dismiss(); store.signOutAll() }
                     } else if store.households.isEmpty {
                         createForm

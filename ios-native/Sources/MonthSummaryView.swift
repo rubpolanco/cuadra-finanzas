@@ -7,6 +7,7 @@ struct MonthSummaryView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("cuadra.private") private var privateMode = false
     @State private var showLast = true
+    @State private var scrollID: String?
 
     private var monthDate: Date { Calendar.current.date(byAdding: .month, value: showLast ? -1 : 0, to: Date()) ?? Date() }
     private func prefix(_ date: Date) -> String { Fmt.month.string(from: date) }
@@ -33,8 +34,12 @@ struct MonthSummaryView: View {
                         SpendingMixSection(monthDate: monthDate)
                         if let biggest = data.biggest { biggestCard(biggest) }
                     }
-                }.padding(16)
+                    Color.clear.frame(height: 1).id("end")
+                }.scrollTargetLayout().padding(16)
             }
+            .scrollPosition(id: $scrollID, anchor: .bottom)
+            // Screenshot workflow: -cuadra.scroll end shows the lower cards.
+            .onAppear { if UserDefaults.standard.string(forKey: "cuadra.scroll") == "end" { scrollID = "end" } }
             .background(AuroraBackground())
             .navigationTitle("Resumen del mes").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }

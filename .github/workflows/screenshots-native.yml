@@ -123,6 +123,73 @@ jobs:
             shoot legado-cuentas $mode -cuadra.demo 1 -cuadra.page 7 -cuadra.legacyUI 1
             shoot legado-reportes $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.legacyUI 1
             shoot legado-deudas $mode -cuadra.demo 1 -cuadra.page 4 -cuadra.legacyUI 1
+            # welcome step 2, debts buttons, donut selection, mix and movers
+            shoot bienvenida-paso2 $mode -cuadra.setupDone NO -cuadra.setupStep 1
+            shoot xxl-bienvenida-paso2 $mode -cuadra.setupDone NO -cuadra.setupStep 1 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot legado-bienvenida-paso2 $mode -cuadra.setupDone NO -cuadra.setupStep 1 -cuadra.legacyUI 1
+            shoot deudas-botones $mode -cuadra.demo 1 -cuadra.page 4 -cuadra.scroll end
+            shoot amoled-deudas-botones $mode -cuadra.demo 1 -cuadra.page 4 -cuadra.scroll end -cuadra.theme amoled
+            shoot xxl-deudas-botones $mode -cuadra.demo 1 -cuadra.page 4 -cuadra.scroll end -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot legado-deudas-botones $mode -cuadra.demo 1 -cuadra.page 4 -cuadra.scroll end -cuadra.legacyUI 1
+            shoot solido-deudas-botones $mode -cuadra.demo 1 -cuadra.page 4 -cuadra.scroll end -cuadra.glassLevel 0
+            shoot reportes-mezcla $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.scroll mix
+            shoot amoled-reportes-mezcla $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.scroll mix -cuadra.theme amoled
+            shoot xxl-reportes-mezcla $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.scroll mix -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot legado-reportes-mezcla $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.scroll mix -cuadra.legacyUI 1
+            shoot reportes-dona $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.scroll donut
+            shoot reportes-dona-seleccion $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.scroll donut -cuadra.selectSlice 0
+            shoot amoled-reportes-dona-seleccion $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.scroll donut -cuadra.selectSlice 1 -cuadra.theme amoled
+            shoot xxl-reportes-dona-seleccion $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.scroll donut -cuadra.selectSlice 0 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot resumen-abajo $mode -cuadra.demo 1 -cuadra.sheet resumen -cuadra.scroll end
+            shoot amoled-resumen-abajo $mode -cuadra.demo 1 -cuadra.sheet resumen -cuadra.scroll end -cuadra.theme amoled
+            shoot xxl-resumen-abajo $mode -cuadra.demo 1 -cuadra.sheet resumen -cuadra.scroll end -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot legado-resumen-abajo $mode -cuadra.demo 1 -cuadra.sheet resumen -cuadra.scroll end -cuadra.legacyUI 1
+            shoot xxl-sobres $mode -cuadra.demo 1 -cuadra.page 2 -cuadra.sheet envelope -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot amoled-presupuesto-sobres $mode -cuadra.demo 1 -cuadra.page 2 -cuadra.sheet envelope -cuadra.theme amoled
+            # remaining sheets with the pinned Save
+            shoot hoja-regla $mode -cuadra.demo 1 -cuadra.sheet regla
+            shoot hoja-presupuesto $mode -cuadra.demo 1 -cuadra.sheet presupuesto-editar
+            shoot amoled-hoja-meta $mode -cuadra.demo 1 -cuadra.sheet meta -cuadra.theme amoled
+            shoot amoled-hoja-cuenta $mode -cuadra.demo 1 -cuadra.sheet cuenta -cuadra.theme amoled
+            shoot amoled-hoja-deuda $mode -cuadra.demo 1 -cuadra.sheet deuda -cuadra.theme amoled
+            shoot amoled-agregar $mode -cuadra.demo 1 -cuadra.sheet add -cuadra.theme amoled
+            shoot xxl-hoja-meta $mode -cuadra.demo 1 -cuadra.sheet meta -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot xxl-hoja-cuenta $mode -cuadra.demo 1 -cuadra.sheet cuenta -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot xxl-hoja-deuda $mode -cuadra.demo 1 -cuadra.sheet deuda -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot xxl-hoja-editar $mode -cuadra.demo 1 -cuadra.sheet editar -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot solido-agregar $mode -cuadra.demo 1 -cuadra.sheet add -cuadra.glassLevel 0
+            shoot solido-hoja-meta $mode -cuadra.demo 1 -cuadra.sheet meta -cuadra.glassLevel 0
+            # newer screens: safe to spend, week review, currency rates, local-only mode, lent and owed, settle-up
+            shoot libre-gastar $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.scroll safe
+            shoot amoled-libre-gastar $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.scroll safe -cuadra.theme amoled
+            shoot xxl-libre-gastar $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.scroll safe -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot libre-gastar-detalle $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.sheet safewhy
+            shoot semana $mode -cuadra.demo 1 -cuadra.sheet review
+            shoot amoled-semana $mode -cuadra.demo 1 -cuadra.sheet review -cuadra.theme amoled
+            shoot xxl-semana $mode -cuadra.demo 1 -cuadra.sheet review -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot monedas $mode -cuadra.demo 1 -cuadra.sheet monedas
+            shoot amoled-monedas $mode -cuadra.demo 1 -cuadra.sheet monedas -cuadra.theme amoled
+            shoot xxl-monedas $mode -cuadra.demo 1 -cuadra.sheet monedas -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot moneda-nueva $mode -cuadra.demo 1 -cuadra.sheet moneda-nueva
+            shoot local-inicio $mode -cuadra.local 1 -cuadra.setupDone 1 -cuadra.page 0
+            shoot amoled-local-inicio $mode -cuadra.local 1 -cuadra.setupDone 1 -cuadra.page 0 -cuadra.theme amoled
+            shoot xxl-local-inicio $mode -cuadra.local 1 -cuadra.setupDone 1 -cuadra.page 0 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot local-perfil $mode -cuadra.local 1 -cuadra.setupDone 1 -cuadra.sheet profile
+            shoot local-ajustes $mode -cuadra.local 1 -cuadra.setupDone 1 -cuadra.sheet settings
+            shoot local-movimientos $mode -cuadra.local 1 -cuadra.setupDone 1 -cuadra.page 1
+            shoot oferta-local $mode -cuadra.demo 1 -cuadra.sheet oferta
+            shoot xxl-oferta-local $mode -cuadra.demo 1 -cuadra.sheet oferta -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot prestado $mode -cuadra.demo 1 -cuadra.forceLoans 1 -cuadra.sheet loans
+            shoot amoled-prestado $mode -cuadra.demo 1 -cuadra.forceLoans 1 -cuadra.sheet loans -cuadra.theme amoled
+            shoot xxl-prestado $mode -cuadra.demo 1 -cuadra.forceLoans 1 -cuadra.sheet loans -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot prestado-vacio $mode -cuadra.demo 1 -cuadra.empty 1 -cuadra.forceLoans 1 -cuadra.sheet loans
+            shoot prestamo-nuevo $mode -cuadra.demo 1 -cuadra.forceLoans 1 -cuadra.sheet prestamo
+            shoot mas-prestado $mode -cuadra.demo 1 -cuadra.forceLoans 1 -cuadra.page 99
+            shoot compartido $mode -cuadra.demo 1 -cuadra.sharedDemo 1 -cuadra.sheet shared
+            shoot amoled-compartido $mode -cuadra.demo 1 -cuadra.sharedDemo 1 -cuadra.sheet shared -cuadra.theme amoled
+            shoot xxl-compartido $mode -cuadra.demo 1 -cuadra.sharedDemo 1 -cuadra.sheet shared -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot compartido-vacio $mode -cuadra.demo 1 -cuadra.sheet shared
+            shoot pago-cuentas $mode -cuadra.demo 1 -cuadra.sheet pago-cuentas
           done
       - uses: actions/upload-artifact@v4
         with:

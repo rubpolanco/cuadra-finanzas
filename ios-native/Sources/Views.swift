@@ -566,6 +566,7 @@ struct DebtsView: View {
     @State private var showAddDebt = false
     @State private var editingDebt: Debt?
     @State private var simulating: Debt?
+    @State private var scrollID: String?
     var body: some View {
         Group {
             ScrollView {
@@ -616,8 +617,12 @@ struct DebtsView: View {
                         }.padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
                     }
                     if store.debts.isEmpty { EmptyState(icon: "creditcard", title: "Sin deudas", message: "Registra una deuda para ver su plan de pago y cuánto te falta.", action: "Agregar deuda") { showAddDebt = true } }
-                }.padding(16)
+                    Color.clear.frame(height: 1).id("end")
+                }.scrollTargetLayout().padding(16)
             }
+            .scrollPosition(id: $scrollID, anchor: .bottom)
+            // Screenshot workflow: -cuadra.scroll end brings the last card, with its buttons, into view.
+            .onAppear { if UserDefaults.standard.string(forKey: "cuadra.scroll") == "end" { scrollID = "end" } }
             .bottomFade()
             .background(AuroraBackground())
             .navigationTitle("Deudas")
@@ -736,6 +741,7 @@ struct ReportsView: View {
     @State private var showAdd = false
     @State private var period = ReportPeriod.month
     @State private var donutAngle: Double?
+    @State private var scrollID: String?
     private var periodTx: [Tx] { let cutoff = period.cutoff; return store.transactions.filter { $0.occurredOn >= cutoff } }
     @Environment(\.cuadraTheme) var theme
     private var categoryTotals: [(name: String, value: Double)] {
@@ -765,13 +771,27 @@ struct ReportsView: View {
                             ScrollView(.horizontal, showsIndicators: false) { chips }.scrollClipDisabled()
                         }.sensoryFeedback(.selection, trigger: period)
                         heroCard
-                        if period == .month { SpendingMixSection(monthDate: Date()); paceSection }
-                        donutSection
+                        if period == .month { SpendingMixSection(monthDate: Date()).id("mix"); paceSection }
+                        donutSection.id("donut")
                         CashFlowCard()
                         heatmapSection
                         merchantsSection
                     }
-                }.padding(16)
+                }.scrollTargetLayout().padding(16)
+            }
+            .scrollPosition(id: $scrollID, anchor: .top)
+            .onAppear {
+                // Screenshot workflow: -cuadra.scroll donut and -cuadra.selectSlice N. Same state a tap on the ring sets.
+                let defaults = UserDefaults.standard
+                if let target = defaults.string(forKey: "cuadra.scroll"), target == "donut" || target == "mix" { scrollID = target }
+                if defaults.object(forKey: "cuadra.selectSlice") != nil {
+                    let index = defaults.integer(forKey: "cuadra.selectSlice")
+                    let slices = categoryTotals
+                    if index >= 0, index < slices.count {
+                        let before: Double = slices.prefix(index).reduce(0.0) { $0 + $1.value }
+                        donutAngle = before + slices[index].value / 2
+                    }
+                }
             }
             .bottomFade()
             .background(AuroraBackground())
@@ -1022,6 +1042,14 @@ struct AddGoalSheet: View {
         return "data:image/jpeg;base64,\(jpeg.base64EncodedString())"
     }
     @State private var errorText: String?
+    private func saveTapped() {
+        Task {
+                                let target = Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                                let current = Double(currentText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                                guard !name.trimmingCharacters(in: .whitespaces).isEmpty, target > 0 else { errorText = "Completa nombre y meta."; return }
+                                if await store.addGoal(name: name.trimmingCharacters(in: .whitespaces), target: target, current: current, photo: photoDataUrl) { dismiss() } else { errorText = "No pudimos guardar la meta." }
+                            }
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -1039,17 +1067,10 @@ struct AddGoalSheet: View {
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Nueva meta")
+            .pinnedAction("Guardar", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-    private func saveTapped() {
-        Task {
-                                let target = Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                                let current = Double(currentText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                                guard !name.trimmingCharacters(in: .whitespaces).isEmpty, target > 0 else { errorText = "Completa nombre y meta."; return }
-                                if await store.addGoal(name: name.trimmingCharacters(in: .whitespaces), target: target, current: current, photo: photoDataUrl) { dismiss() } else { errorText = "No pudimos guardar la meta." }
-                            }
-    }
                     Button("Guardar") { saveTapped() }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
@@ -1060,7 +1081,6 @@ struct AddGoalSheet: View {
 struct AddAccountSheet: View {
     var existing: Account? = nil
     @EnvironmentObject var store: Store
-            .pinnedAction("Guardar", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var institution = ""
@@ -1070,6 +1090,16 @@ struct AddAccountSheet: View {
     @State private var last4 = ""
     @State private var origin = "manual"
     @State private var errorText: String?
+    private func saveTapped() {
+        Task {
+                                let balance = Double(balanceText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                                let trimmedName = name.trimmingCharacters(in: .whitespaces); let trimmedInstitution = institution.trimmingCharacters(in: .whitespaces); let trimmedLast4 = last4.trimmingCharacters(in: .whitespaces)
+                                let savedOk: Bool
+                                if let existing { savedOk = await store.updateAccount(Account(id: existing.id, name: trimmedName, institution: trimmedInstitution, accountType: type, currency: currency, balanceCents: Int((balance * 100).rounded()), lastFour: trimmedLast4.isEmpty ? nil : trimmedLast4, origin: origin)) }
+                                else { savedOk = await store.addAccount(name: trimmedName, institution: trimmedInstitution, type: type, currency: currency, balance: balance, last4: trimmedLast4, origin: origin) }
+                                if savedOk { dismiss() } else { errorText = "No pudimos guardar la cuenta." }
+                            }
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -1087,23 +1117,13 @@ struct AddAccountSheet: View {
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle(existing == nil ? "Nueva cuenta" : "Editar cuenta")
             .onAppear { if let existing { name = existing.name; institution = existing.institution; type = existing.accountType; currency = existing.currency; balanceText = "\(existing.balance)"; last4 = existing.lastFour ?? ""; origin = existing.origin } }
+            .pinnedAction("Guardar cuenta", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty || institution.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-    private func saveTapped() {
-        Task {
-                                let balance = Double(balanceText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                                let trimmedName = name.trimmingCharacters(in: .whitespaces); let trimmedInstitution = institution.trimmingCharacters(in: .whitespaces); let trimmedLast4 = last4.trimmingCharacters(in: .whitespaces)
-                                let savedOk: Bool
-                                if let existing { savedOk = await store.updateAccount(Account(id: existing.id, name: trimmedName, institution: trimmedInstitution, accountType: type, currency: currency, balanceCents: Int((balance * 100).rounded()), lastFour: trimmedLast4.isEmpty ? nil : trimmedLast4, origin: origin)) }
-                                else { savedOk = await store.addAccount(name: trimmedName, institution: trimmedInstitution, type: type, currency: currency, balance: balance, last4: trimmedLast4, origin: origin) }
-                                if savedOk { dismiss() } else { errorText = "No pudimos guardar la cuenta." }
-                            }
-    }
                     Button("Guardar cuenta") { saveTapped() }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || institution.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
         }
     }
 }
-            .pinnedAction("Guardar cuenta", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty || institution.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }

@@ -108,7 +108,7 @@ struct DashboardView: View {
                     hero(stats: stats, next: upcoming.first).stagger(1)
                     actionStrip.stagger(2)
                     if let allowance = dailyAllowance { allowanceCard(allowance).stagger(2) }
-                    SafeToSpendCard().stagger(2)
+                    SafeToSpendCard().stagger(2).id("safe")
                     if !store.accounts.isEmpty { accountsDeck.stagger(3) }
                     if let next = upcoming.first { nextPayment(next).stagger(4) }
                     let week = upcoming.filter { $0.date <= (Calendar.current.date(byAdding: .day, value: 7, to: Calendar.current.startOfDay(for: Date())) ?? Date()) }
@@ -123,7 +123,7 @@ struct DashboardView: View {
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
             }
             .scrollPosition(id: $scrollID, anchor: .top)
-            .onAppear { if UserDefaults.standard.string(forKey: "cuadra.scroll") == "coach" { scrollID = "coach" } }
+            .onAppear { if let target = UserDefaults.standard.string(forKey: "cuadra.scroll"), target == "coach" || target == "safe" { scrollID = target } }
             .bottomFade()
             .background(AuroraBackground())
             .safeAreaInset(edge: .top, spacing: 0) {

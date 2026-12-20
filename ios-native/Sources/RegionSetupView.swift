@@ -9,7 +9,7 @@ struct RegionSetupView: View {
     @State private var currency = RegionCatalog.currency(for: RegionCatalog.suggestedCountry()) ?? "USD"
     @State private var picking = false
     /// 0 country and currency, 1 language. Same values are saved at the end as before.
-    @State private var step = 0
+    @State private var step = UserDefaults.standard.integer(forKey: "cuadra.setupStep") == 1 ? 1 : 0 // launch argument for screenshots
 
     private var language: AppLanguage { AppLanguage(rawValue: langRaw) ?? .english }
 

@@ -26,7 +26,12 @@ struct LoanRepayment: Identifiable, Codable, Hashable {
 /// Money lent and owed between people. Off until the migration in docs/migrations/2026-12-lent-and-owed.sql is applied.
 /// While false nothing is fetched, queued, uploaded or shown.
 enum LentAndOwed {
+    #if DEBUG
+    /// Debug builds only: -cuadra.forceLoans 1 shows the screens for screenshots. Release stays off.
+    static let enabled = UserDefaults.standard.bool(forKey: "cuadra.forceLoans")
+    #else
     static let enabled = false
+    #endif
 
     struct Group: Equatable {
         let person: String

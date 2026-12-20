@@ -9,7 +9,7 @@ enum ShellSheet: Hashable, Identifiable {
 
 /// Opens a form sheet on the first demo record, so the screenshot workflow can reach sheets that need an item.
 struct ShotSheet: View {
-    static let names: Set<String> = ["pagar", "aportar", "transferir", "conciliar", "editar", "recurrente", "deuda", "cuenta", "meta", "backtap", "applepay", "simular", "comandos", "nombre", "clave", "importar"]
+    static let names: Set<String> = ["pagar", "aportar", "transferir", "conciliar", "editar", "recurrente", "deuda", "cuenta", "meta", "backtap", "applepay", "simular", "comandos", "nombre", "clave", "importar", "monedas", "moneda-nueva", "oferta", "prestamo", "regla", "presupuesto-editar", "pago-cuentas"]
     let name: String
     @EnvironmentObject var store: Store
     var body: some View {
@@ -27,6 +27,13 @@ struct ShotSheet: View {
         case "importar": NavigationStack { ImportView() }
         case "nombre": NamePromptSheet()
         case "clave": ChangePasswordSheet()
+        case "monedas": NavigationStack { CurrencySettingsView() }
+        case "moneda-nueva": AddCurrencySheet()
+        case "regla": RuleSheet()
+        case "presupuesto-editar": BudgetEditSheet()
+        case "pago-cuentas": SettleRecordSheet(payment: SettleUp.Payment(from: "", to: "demo-member", cents: 310_000))
+        case "oferta": LocalOfferSheet(offer: LocalOffer(transactions: 42, accounts: 3, total: 61))
+        case "prestamo": AddLoanSheet()
         case "simular": if let debt = store.debts.first { PayoffSheet(debt: debt) }
         case "comandos": CommandPaletteSheet(selection: .constant(0), onNewTransaction: {}, onOpenSettings: {})
         default: AddGoalSheet()
@@ -57,6 +64,10 @@ struct AppShell: View {
         case "resumen": return .summary
         case "add": return .add
         case "settings": return .settings
+        case "review": return .review
+        case "loans": return .loans
+        case "shared": return .shared
+        case "profile": return .profile
         case let name? where ShotSheet.names.contains(name): return .shot(name)
         default: return nil
         }
@@ -92,6 +103,7 @@ struct AppShell: View {
         .minimizeTabBarOnScroll()
         .task {
             // Launch arguments arrive as strings, so read the number with integer(forKey:).
+            if store.isDemo { store.seedForShots() }
             let saved = UserDefaults.standard.integer(forKey: "cuadra.page")
             if saved != 0 { go(saved) }
             guard store.signedIn, !store.isDemo, !namePrompted else { return }
