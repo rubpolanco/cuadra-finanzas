@@ -164,7 +164,7 @@ struct SettingsView: View {
                         // A longer grace weakens the lock, so it asks for Face ID like the switch does.
                         Picker("Volver a pedir", selection: Binding(get: { lockGrace }, set: { want in
                             Task {
-                                guard want <= lockGrace || await AppLock.confirm(tr("Confirma para cambiar el bloqueo")) else { return }
+                                if want > lockGrace { guard await AppLock.confirm(tr("Confirma para cambiar el bloqueo")) else { return } }
                                 lockGrace = want
                             }
                         })) {
