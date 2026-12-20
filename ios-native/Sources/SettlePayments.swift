@@ -14,7 +14,7 @@ struct Settlement: Identifiable, Codable, Hashable {
 /// Recording payments between members. Off until the `household_settlements` migration is approved and applied
 /// (docs/migrations/2026-12-settle-up-payments.sql). Nothing in the app reads this flag yet, so shipping it changes nothing.
 enum SettleUpPayments {
-    static let enabled = false
+    static let enabled = true
 
     /// Balances after the recorded payments: the payer's balance goes up by the amount and the receiver's goes down.
     /// People who only appear in a payment count too, so the result still sums to zero.

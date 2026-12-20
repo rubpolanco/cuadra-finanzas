@@ -4,7 +4,7 @@ import Testing
 struct SettlePaymentsTests {
     private func pay(_ from: String, _ to: String, _ cents: Int) -> Settlement { Settlement(id: nil, householdId: "h", from: from, to: to, amountCents: cents, date: "2026-12-20") }
 
-    @Test func ships_disabled() { #expect(SettleUpPayments.enabled == false) }
+    @Test func settlementsAreEnabled() { #expect(SettleUpPayments.enabled) }
 
     @Test func fullPaymentClosesTheBooks() {
         // a paid 100, b and c owe 33/34 each: a is owed 66/67.
