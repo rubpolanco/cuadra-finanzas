@@ -108,6 +108,7 @@ struct DashboardView: View {
                     hero(stats: stats, next: upcoming.first).stagger(1)
                     actionStrip.stagger(2)
                     if let allowance = dailyAllowance { allowanceCard(allowance).stagger(2) }
+                    SafeToSpendCard().stagger(2)
                     if !store.accounts.isEmpty { accountsDeck.stagger(3) }
                     if let next = upcoming.first { nextPayment(next).stagger(4) }
                     let week = upcoming.filter { $0.date <= (Calendar.current.date(byAdding: .day, value: 7, to: Calendar.current.startOfDay(for: Date())) ?? Date()) }
