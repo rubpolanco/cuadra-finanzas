@@ -6,8 +6,10 @@ struct SafeToSpendCard: View {
     @Environment(\.cuadraTheme) private var theme
     @State private var showWhy = UserDefaults.standard.string(forKey: "cuadra.sheet") == "safewhy"
 
-    private var breakdown: SafeToSpend.Breakdown {
-        let now = Date(), calendar = Calendar.current
+    private var breakdown: SafeToSpend.Breakdown { Self.breakdown(store) }
+
+    static func breakdown(_ store: Store, now: Date = Date()) -> SafeToSpend.Breakdown {
+        let calendar = Calendar.current
         let convert: Aggregates.Convert = { store.converted($0, from: $1) }
         let totals = Aggregates.totals(store.transactions, monthPrefix: Fmt.month.string(from: now), convert: convert)
         let events = BillCalendar.events(month: now, recurring: store.recurringItems, debts: store.debts, convert: convert)

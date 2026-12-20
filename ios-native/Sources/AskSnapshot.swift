@@ -1,0 +1,23 @@
+import Foundation
+
+extension Store {
+    /// A read-only copy of what the assistant may use. Amounts convert through `converted`; currencies without a rate are listed.
+    @MainActor func askData(now: Date = Date()) -> AskData {
+        var data = AskData()
+        data.transactions = transactions
+        data.accounts = accounts
+        data.budgets = budgets
+        data.debts = debts
+        data.goals = goals
+        data.recurring = recurringItems
+        data.now = now
+        data.missingRates = Set(currenciesMissingRate)
+        let convert: Aggregates.Convert = { [self] amount, currency in converted(amount, from: currency) }
+        data.convert = convert
+        let subscriptions = SubscriptionDetector.detect(transactions, now: now, convert: convert)
+        data.subscriptionCount = subscriptions.count
+        data.subscriptionsMonthlyCents = Cents.from(SubscriptionDetector.monthlyTotal(subscriptions))
+        data.safe = transactions.isEmpty ? nil : SafeToSpendCard.breakdown(self, now: now)
+        return data
+    }
+}

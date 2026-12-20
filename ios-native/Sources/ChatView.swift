@@ -11,9 +11,7 @@ struct ChatView: View {
 
     private let prompts = ["¿Cuánto gasté este mes?", "¿Cuánto tengo en mis cuentas?", "¿Qué pagos vienen pronto?", "¿Cómo va mi presupuesto?"]
 
-    private func snapshot() -> ChatData {
-        ChatData(transactions: store.transactions, accounts: store.accounts, budgets: store.budgets, recurring: store.recurringItems, debts: store.debts) { store.converted($0, from: $1) }
-    }
+    private func snapshot() -> AskData { store.askData() }
 
     var body: some View {
         NavigationStack {
