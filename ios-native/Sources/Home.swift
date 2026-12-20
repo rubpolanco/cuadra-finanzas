@@ -82,6 +82,8 @@ struct DashboardView: View {
     @State private var paying: Debt?
     @State private var reconciling: Account?
     @State private var animatedAvailable = 0.0
+    @State private var scopeFilter: Scope?
+    private var scoped: [Tx] { store.scoped(store.transactions, scopeFilter) }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let onNavy = Color(hex: 0xA9BBD6)
 
@@ -90,7 +92,7 @@ struct DashboardView: View {
         return store.transactions.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }
     }
     private func monthStats() -> (income: Double, spent: Double) {
-        let totals = Aggregates.totals(store.transactions, monthPrefix: Fmt.month.string(from: Date())) { store.converted($0, from: $1) }
+        let totals = Aggregates.totals(scoped, monthPrefix: Fmt.month.string(from: Date())) { store.converted($0, from: $1) }
         return (totals.income, totals.spent)
     }
 
@@ -101,6 +103,7 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     monthHeader
+                    if !store.scopes.isEmpty { ScopeFilterBar(selection: $scopeFilter) }
                     if !store.rejected.isEmpty { rejectedCard }
                     if store.syncFailed || store.pendingCount > 0 { syncBanner }
                     if store.storageFailed || !store.currenciesMissingRate.isEmpty { noticeCard }
@@ -250,7 +253,7 @@ struct DashboardView: View {
 
     private var topCategoriesCard: some View {
         let key = Fmt.month.string(from: Date())
-        let rows = Array(Aggregates.spentByCategory(store.transactions.filter { $0.occurredOn.hasPrefix(key) }) { store.converted($0, from: $1) }.prefix(4))
+        let rows = Array(Aggregates.spentByCategory(scoped.filter { $0.occurredOn.hasPrefix(key) }) { store.converted($0, from: $1) }.prefix(4))
         let peak = max(rows.first?.value ?? 1, 1)
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
@@ -468,7 +471,7 @@ struct DashboardView: View {
     private var recentCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             header("Movimientos", action: "Ver todos") { selection = 1 }.padding(16)
-            ForEach(store.transactions.prefix(5)) { tx in
+            ForEach(scoped.prefix(5)) { tx in
                 Divider().overlay(theme.line)
                 TransactionRow(tx: tx)
             }

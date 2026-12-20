@@ -1258,3 +1258,10 @@
 "Dividir movimiento" = "Split transaction";
 "Guardar división" = "Save split";
 "Las partes deben sumar exactamente el total." = "Parts must add up to the total exactly.";
+"Personal" = "Personal";
+"Filtrar por etiqueta" = "Filter by label";
+"Etiqueta" = "Label";
+"Igual que la cuenta" = "Same as the account";
+"Las etiquetas se quedan en este dispositivo. Tu pareja nunca ve tus datos personales." = "Labels stay on this device. Your partner never sees your personal data.";
+"Mi parte" = "My share";
+"Solo tu parte de los gastos compartidos, en partes iguales entre los miembros del hogar." = "Only your share of shared spending, split equally among household members.";

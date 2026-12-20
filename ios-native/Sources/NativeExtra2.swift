@@ -180,6 +180,7 @@ struct EditTransactionSheet: View {
     @State private var date = Date()
     @State private var tagsText = ""
     @State private var reviewed = true
+    @State private var scope: Scope?
     @State private var errorText: String?
     @State private var gate = SaveGate()
     @State private var showSplit = false
@@ -189,7 +190,7 @@ struct EditTransactionSheet: View {
                             guard amount > 0, !merchant.trimmingCharacters(in: .whitespaces).isEmpty else { errorText = "Completa descripción y monto."; return }
                             let formatter = Fmt.day
                             let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-                            gate.run { if await store.editTransaction(tx, merchant: merchant.trimmingCharacters(in: .whitespaces), cents: Cents.from(isIncome ? amount : -amount), category: category, account: account, date: formatter.string(from: date), tags: tags, reviewed: reviewed) { dismiss() } else { errorText = "No pudimos guardar el cambio." } }
+                            gate.run { if await store.editTransaction(tx, merchant: merchant.trimmingCharacters(in: .whitespaces), cents: Cents.from(isIncome ? amount : -amount), category: category, account: account, date: formatter.string(from: date), tags: tags, reviewed: reviewed) { store.setScope(transaction: tx, scope); dismiss() } else { errorText = "No pudimos guardar el cambio." } }
     }
     var body: some View {
         NavigationStack {
@@ -204,6 +205,7 @@ struct EditTransactionSheet: View {
                     Toggle("Marcar como revisado", isOn: $reviewed)
                     Button { showSplit = true } label: { Label("Dividir", systemImage: "rectangle.split.3x1").frame(minHeight: 44) }
                 }.listRowBackground(RowGlass())
+                ScopePickerSection(selection: $scope, inherit: "Igual que la cuenta")
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
@@ -218,7 +220,7 @@ struct EditTransactionSheet: View {
                 }
             }
             .onAppear {
-                merchant = tx.merchant; amountText = "\(abs(tx.amount))"; isIncome = tx.amount >= 0; category = tx.category; account = tx.accountName; reviewed = tx.reviewed
+                merchant = tx.merchant; amountText = "\(abs(tx.amount))"; isIncome = tx.amount >= 0; category = tx.category; account = tx.accountName; reviewed = tx.reviewed; scope = tx.id.flatMap { store.scopes.transactions[$0] }
                 tagsText = (tx.tags ?? []).joined(separator: ", ")
                 let formatter = Fmt.day
                 if let parsed = formatter.date(from: tx.occurredOn) { date = parsed }

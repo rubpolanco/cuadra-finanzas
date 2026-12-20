@@ -71,10 +71,12 @@ struct TransactionsView: View {
     @State private var showImporter = false
     @State private var importSummary: String?
     @State private var editingTx: Tx?
+    @State private var scopeFilter: Scope?
+    private var scoped: [Tx] { store.scoped(store.transactions, scopeFilter) }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var pendingCount: Int { store.transactions.filter { !$0.reviewed }.count }
     private var filtered: [Tx] {
-        let base = onlyPending ? store.transactions.filter { !$0.reviewed } : store.transactions
+        let base = onlyPending ? scoped.filter { !$0.reviewed } : scoped
         guard !search.isEmpty else { return base }
         let query = search.lowercased()
         return base.filter { "\($0.merchant) \($0.category) \($0.accountName) \(($0.tags ?? []).joined(separator: " "))".lowercased().contains(query) }
@@ -99,7 +101,7 @@ struct TransactionsView: View {
     }
     private var reviewBar: some View {
         let key = Fmt.month.string(from: Date())
-        let month = Aggregates.totals(store.transactions, monthPrefix: key) { store.converted($0, from: $1) }
+        let month = Aggregates.totals(scoped, monthPrefix: key) { store.converted($0, from: $1) }
         let income = month.income, spent = month.spent
         let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         return VStack(spacing: 10) {
@@ -114,6 +116,7 @@ struct TransactionsView: View {
                     Spacer(minLength: 0)
                 }
             }.sensoryFeedback(.selection, trigger: onlyPending)
+            ScopeFilterBar(selection: $scopeFilter)
         }.padding(.horizontal, 16).padding(.vertical, 10)
     }
     private func filterChip(_ title: String, count: Int = 0, selected: Bool, action: @escaping () -> Void) -> some View {
@@ -742,9 +745,14 @@ struct ReportsView: View {
     @State private var showAdd = false
     @State private var showBuilder = false
     @State private var period = ReportPeriod.month
+    @State private var scopeFilter: Scope?
+    @State private var mine = false
     @State private var donutAngle: Double?
     @State private var scrollID: String?
-    private var periodTx: [Tx] { let cutoff = period.cutoff; return store.transactions.filter { $0.occurredOn >= cutoff } }
+    /// The movements the report sees: Todo (same array as before), a label, and optionally only the user's share of shared spending.
+    private var scopedTx: [Tx] { let base = store.scoped(store.transactions, scopeFilter); return mine ? store.myShareView(base) : base }
+    private var unfiltered: Bool { scopeFilter == nil && !mine }
+    private var periodTx: [Tx] { let cutoff = period.cutoff; return scopedTx.filter { $0.occurredOn >= cutoff } }
     @Environment(\.cuadraTheme) var theme
     private var categoryTotals: [(name: String, value: Double)] {
         Aggregates.spentByCategory(periodTx) { store.converted($0, from: $1) }
@@ -772,10 +780,11 @@ struct ReportsView: View {
                             chips
                             ScrollView(.horizontal, showsIndicators: false) { chips }.scrollClipDisabled()
                         }.sensoryFeedback(.selection, trigger: period)
+                        scopeSection
                         heroCard
-                        if period == .month { SpendingMixSection(monthDate: Date()).id("mix"); paceSection }
+                        if period == .month { if unfiltered { SpendingMixSection(monthDate: Date()).id("mix") }; paceSection }
                         donutSection.id("donut")
-                        CashFlowCard()
+                        if unfiltered { CashFlowCard() }
                         heatmapSection
                         merchantsSection
                     }
@@ -804,6 +813,15 @@ struct ReportsView: View {
             .sheet(isPresented: $showBuilder) { ReportBuilderView() }
         }
     }
+    private var scopeSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ScopeFilterBar(selection: $scopeFilter)
+            if !store.scopes.isEmpty {
+                Toggle("Mi parte", isOn: $mine).font(.ui(.subheadline, .semibold)).frame(minHeight: 44)
+                Text("Solo tu parte de los gastos compartidos, en partes iguales entre los miembros del hogar.").font(.ui(.caption)).foregroundStyle(theme.muted)
+            }
+        }
+    }
     private var heroCard: some View {
         let current = Aggregates.totals(periodTx) { store.converted($0, from: $1) }
         let spent = current.spent, income = current.income
@@ -811,7 +829,7 @@ struct ReportsView: View {
         var delta: (text: String, good: Bool)?
         if period == .month, let previous = Calendar.current.date(byAdding: .month, value: -1, to: Date()) {
             let key = Fmt.month.string(from: previous)
-            let before = Aggregates.totals(store.transactions, monthPrefix: key) { store.converted($0, from: $1) }.spent
+            let before = Aggregates.totals(scopedTx, monthPrefix: key) { store.converted($0, from: $1) }.spent
             if let change = Aggregates.spendingChange(spent: spent, previous: before) {
                 delta = (trf("%@%lld%% frente al mes anterior", change > 0 ? "↑ " : "↓ ", abs(change)), change <= 0)
             }
@@ -833,8 +851,8 @@ struct ReportsView: View {
         let today = calendar.component(.day, from: Date())
         let previousDate = calendar.date(byAdding: .month, value: -1, to: Date()) ?? Date()
         let convert: Aggregates.Convert = { store.converted($0, from: $1) }
-        let thisMonth = Aggregates.cumulativeSpending(monthPrefix: Fmt.month.string(from: Date()), days: calendar.range(of: .day, in: .month, for: Date())?.count ?? 30, store.transactions, convert: convert)
-        let lastMonth = Aggregates.cumulativeSpending(monthPrefix: Fmt.month.string(from: previousDate), days: calendar.range(of: .day, in: .month, for: previousDate)?.count ?? 30, store.transactions, convert: convert)
+        let thisMonth = Aggregates.cumulativeSpending(monthPrefix: Fmt.month.string(from: Date()), days: calendar.range(of: .day, in: .month, for: Date())?.count ?? 30, scopedTx, convert: convert)
+        let lastMonth = Aggregates.cumulativeSpending(monthPrefix: Fmt.month.string(from: previousDate), days: calendar.range(of: .day, in: .month, for: previousDate)?.count ?? 30, scopedTx, convert: convert)
         let now = thisMonth.isEmpty ? 0 : thisMonth[min(today, thisMonth.count) - 1]
         let before = lastMonth.isEmpty ? 0 : lastMonth[min(today, lastMonth.count) - 1]
         let hasData = (thisMonth.last ?? 0) > 0 || (lastMonth.last ?? 0) > 0
@@ -926,7 +944,7 @@ struct ReportsView: View {
         let formatter = Fmt.day
         var daily: [Int: Double] = [:]
         let monthPrefix = String(formatter.string(from: now).prefix(7))
-        for tx in store.transactions where tx.amount < 0 && tx.occurredOn.hasPrefix(monthPrefix) {
+        for tx in scopedTx where tx.amount < 0 && tx.occurredOn.hasPrefix(monthPrefix) {
             if let day = Int(tx.occurredOn.suffix(2)) { daily[day, default: 0] += store.converted(abs(tx.amount), from: tx.currency) }
         }
         let maxValue = max(daily.values.max() ?? 0, 1)
@@ -1092,6 +1110,7 @@ struct AddAccountSheet: View {
     @State private var balanceText = ""
     @State private var last4 = ""
     @State private var origin = "manual"
+    @State private var scope: Scope? = .personal
     @State private var errorText: String?
     @State private var gate = SaveGate()
     private func saveTapped() {
@@ -1101,6 +1120,7 @@ struct AddAccountSheet: View {
                                 let savedOk: Bool
                                 if let existing { savedOk = await store.updateAccount(Account(id: existing.id, name: trimmedName, institution: trimmedInstitution, accountType: type, currency: currency, balanceCents: Cents.from(balance), lastFour: trimmedLast4.isEmpty ? nil : trimmedLast4, origin: origin)) }
                                 else { savedOk = await store.addAccount(name: trimmedName, institution: trimmedInstitution, type: type, currency: currency, balance: balance, last4: trimmedLast4, origin: origin) }
+                                if savedOk, let existing { store.setScope(account: existing, scope ?? .personal) }
                                 if savedOk { dismiss() } else { errorText = "No pudimos guardar la cuenta." }
                             }
     }
@@ -1116,11 +1136,12 @@ struct AddAccountSheet: View {
                     TextField("Últimos 4 dígitos (opcional)", text: $last4).keyboardType(.numberPad)
                     Picker("Origen", selection: $origin) { Text("Manual").tag("manual"); Text("Banco RD").tag("local_bank"); Text("Banco internacional").tag("international_bank"); Text("PayPal").tag("paypal"); Text("Wise").tag("wise"); Text("Revolut").tag("revolut") }
                 }.listRowBackground(RowGlass())
+                if existing != nil { ScopePickerSection(selection: $scope) }
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle(existing == nil ? "Nueva cuenta" : "Editar cuenta")
-            .onAppear { if let existing { name = existing.name; institution = existing.institution; type = existing.accountType; currency = existing.currency; balanceText = "\(existing.balance)"; last4 = existing.lastFour ?? ""; origin = existing.origin } }
+            .onAppear { if let existing { name = existing.name; institution = existing.institution; type = existing.accountType; currency = existing.currency; balanceText = "\(existing.balance)"; last4 = existing.lastFour ?? ""; origin = existing.origin; scope = store.accountScope(existing) } }
             .pinnedAction("Guardar cuenta", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty || institution.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
