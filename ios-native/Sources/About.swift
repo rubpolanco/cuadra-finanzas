@@ -26,9 +26,11 @@ struct AboutContent: View {
                 VStack(spacing: 0) {
                     linkRow("Sitio web", "globe", "https://www.techconnectdr.com")
                     Divider().padding(.leading, 52)
+                    linkRow("Ayuda en línea", "questionmark.circle", "https://cuadra.techconnectdr.com/soporte/")
+                    Divider().padding(.leading, 52)
                     linkRow("Soporte", "envelope", "mailto:info@techconnectdr.com")
                     Divider().padding(.leading, 52)
-                    linkRow("Política de privacidad", "lock.shield", "https://www.techconnectdr.com/privacidad/")
+                    linkRow("Política de privacidad", "lock.shield", "https://cuadra.techconnectdr.com/privacidad/")
                 }
                 .glassCard(16)
                 Text("© \(String(AppInfo.year)) Tech Connect DR. Todos los derechos reservados.").font(.ui(.caption)).foregroundStyle(theme.muted).multilineTextAlignment(.center)
