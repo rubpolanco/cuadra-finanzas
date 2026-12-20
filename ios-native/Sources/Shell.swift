@@ -108,6 +108,11 @@ struct AppShell: View {
             sheet = income ? .addIncome : .add
             QuickAddRouter.shared.pendingIncome = nil
         }
+        .onReceive(NotificationRouter.shared.$pending) { target in
+            guard let target, store.isActive || store.isDemo else { return }
+            sheet = target
+            NotificationRouter.shared.pending = nil
+        }
         .sheet(isPresented: $askName) { NamePromptSheet() }
         .sheet(item: $sheet) { item in
             switch item {

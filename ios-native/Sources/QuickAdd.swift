@@ -1,6 +1,7 @@
 import AppIntents
 import SwiftUI
 import UIKit
+import UserNotifications
 
 /// Hands a "new entry" request from Shortcuts, Siri or Back Tap to the screen that shows the add sheet.
 @MainActor
@@ -40,6 +41,8 @@ enum QuickActions {
 final class CuadraAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         MainActor.assumeIsolated { QuickActions.install() }
+        // Set before launch finishes so a tap that cold starts the app is delivered.
+        UNUserNotificationCenter.current().delegate = ForegroundPresenter.shared
         return true
     }
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
