@@ -28,6 +28,8 @@ struct Backup: Codable, Equatable {
     /// Absent in older files and while lent and owed is switched off.
     var loans: [Loan]? = nil
     var loanRepayments: [LoanRepayment]? = nil
+    /// Saved reports from this device; absent in older files.
+    var reportPresets: [SavedReport]? = nil
     /// Assets, valuations and net worth points kept on the device. Absent in older files.
     var netWorth: NetWorthBook? = nil
 

@@ -90,7 +90,7 @@ struct ReportDocument: Sendable {
         var sections: [Section] = [
             Section(heading: tr("Resumen"), header: [tr("Concepto"), trf("Monto (%@)", Money.base)], rows: [
                 money(tr("Ingresos"), year.incomeCents), money(tr("Gastos"), year.expenseCents), money(tr("Ahorrado"), year.savedCents),
-                [.text(tr("Tasa de ahorro")), year.savingsRate.map { .percent($0) } ?? .text("-")]]),
+                [.text(tr("Tasa de ahorro")), year.savingsRate.map { .percent($0) } ?? .text(tr("Sin dato"))]]),
             Section(heading: tr("Mes a mes"), header: [tr("Mes"), tr("Ingresos"), tr("Gastos")],
                     rows: year.months.map { [.text(String(format: "%04d-%02d", year.year, $0.month)), .money($0.incomeCents), .money($0.expenseCents)] }),
         ]

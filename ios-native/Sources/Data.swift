@@ -479,7 +479,8 @@ final class Store: ObservableObject {
     }
     private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments, lastBudgets: lastMonthBudgets, loans: LentAndOwed.enabled ? loans : nil, loanRepayments: LentAndOwed.enabled ? loanRepayments : nil) }
     func backupFile(to directory: URL = FileManager.default.temporaryDirectory, name: String? = nil) -> URL? {
-        let backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, settlements: settlements, loans: LentAndOwed.enabled ? loans : [], loanRepayments: LentAndOwed.enabled ? loanRepayments : [], netWorth: wealth.isEmpty ? nil : wealth, base: Money.base, country: AppLocale.country, rates: Self.rates)
+        var backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, settlements: settlements, loans: LentAndOwed.enabled ? loans : [], loanRepayments: LentAndOwed.enabled ? loanRepayments : [], netWorth: wealth.isEmpty ? nil : wealth, base: Money.base, country: AppLocale.country, rates: Self.rates)
+        backup.reportPresets = ReportPresets.forBackup()
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
         let url = directory.appendingPathComponent(name ?? "Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
         do { try data.write(to: url, options: [.atomic, .completeFileProtection]); return url } catch { return nil }
@@ -493,6 +494,7 @@ final class Store: ObservableObject {
     }
     @discardableResult func apply(_ backup: Backup, uid: String) async -> Int {
         if let incoming = backup.netWorth { mergeWealth(incoming) }
+        ReportPresets.merge(backup.reportPresets)
         if client.userId == nil {
             transactions = Backup.union(transactions, backup.transactions) { $0.id }
             accounts = Backup.union(accounts, backup.accounts) { $0.id }
@@ -691,6 +693,7 @@ final class Store: ObservableObject {
         return count
     }
     private func clearInMemory() {
+        ReportPresets.clear()
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
         households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook()
     }

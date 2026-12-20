@@ -740,6 +740,7 @@ enum ReportPeriod: String, CaseIterable, Identifiable {
 struct ReportsView: View {
     @EnvironmentObject var store: Store
     @State private var showAdd = false
+    @State private var showBuilder = false
     @State private var period = ReportPeriod.month
     @State private var donutAngle: Double?
     @State private var scrollID: String?
@@ -799,6 +800,8 @@ struct ReportsView: View {
             .navigationTitle("Reportes")
             .refreshable { await store.load() }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { showBuilder = true } label: { Image(systemName: "slider.horizontal.3") }.accessibilityLabel("Constructor de informes") } }
+            .sheet(isPresented: $showBuilder) { ReportBuilderView() }
         }
     }
     private var heroCard: some View {
