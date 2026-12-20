@@ -32,8 +32,8 @@ jobs:
       - name: Test
         working-directory: ios-native
         run: |
-          set -o pipefail
-          xcodebuild test -project Cuadra.xcodeproj -scheme Cuadra -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | tail -80
+          set +e; set -o pipefail
+          xcodebuild test -project Cuadra.xcodeproj -scheme Cuadra -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | tail -80; rc=$?; echo "--- failures ---"; grep -E "✘|error:" test.log | grep -v "^✘ Suite" | head -40; exit $rc
       - uses: actions/upload-artifact@v4
         if: always()
         with:
