@@ -67,7 +67,7 @@ struct RuleEngineTests {
 
     @Test func conflictsListSameTextWithDifferentCategoryThatCanOverlap() {
         let rules = [rule("a", "uber", "Transporte"), rule("b", "UBER", "Alimentación", priority: 1), rule("c", "uber", "Transporte"),
-                     rule("d", "uber", "Salud", applies: "income"), rule("e", "uber", "Hogar", applies: "expense", min: 1000), rule("f", "uber", "Vida y ocio", applies: "expense", max: 999)]
+                     rule("d", "uber", "Salud", applies: "income"), rule("e", "uber", "Hogar", min: 1000, applies: "expense"), rule("f", "uber", "Vida y ocio", max: 999, applies: "expense")]
         let pairs = RuleEngine.conflicts(rules).map { "\($0.0.id ?? "")-\($0.1.id ?? "")" }
         #expect(pairs.contains("b-a"))
         #expect(pairs.contains("b-c"))
