@@ -18,7 +18,9 @@ struct SmartEntry: Equatable {
             // A sentence-ending dot or comma is not part of the number, and when both appear the last one is the decimal mark ("1.250,50").
             let digits = raw.trimmingCharacters(in: CharacterSet(charactersIn: ",."))
             let europeanStyle: Bool = { guard let comma = digits.lastIndex(of: ","), let dot = digits.lastIndex(of: ".") else { return false }; return comma > dot }()
-            let amount = Double(europeanStyle ? digits.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".") : digits.replacingOccurrences(of: ",", with: "")) ?? 0
+            // A lone comma with one or two digits after it is a decimal mark ("12,50"); three digits after it is thousands ("1,250").
+            let loneCommaDecimal = !digits.contains(".") && digits.filter { $0 == "," }.count == 1 && (1...2).contains(digits.split(separator: ",", omittingEmptySubsequences: false).last?.count ?? 0)
+            let amount = Double((europeanStyle || loneCommaDecimal) ? digits.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".") : digits.replacingOccurrences(of: ",", with: "")) ?? 0
             if amount > 0 { entry.amount = amount }
             rest = text.replacingOccurrences(of: raw, with: " ")
         }
