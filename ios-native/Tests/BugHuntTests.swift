@@ -107,3 +107,47 @@ struct SessionRaceTests {
         #expect(amount("Cena 1.250,50") == 1_250.5)
     }
 }
+
+@Suite(.serialized) @MainActor
+struct OutboxRaceTests {
+    private func op(_ id: String) -> PendingOp {
+        PendingOp(id: id, method: "POST", path: "/rest/v1/goals?\(id)", body: try? JSONSerialization.data(withJSONObject: ["id": id]), upsert: true)
+    }
+    private func signedIn(_ uid: String, _ remote: FakeRemote) -> Store {
+        let store = Store()
+        store.client.userId = uid; store.client.accessToken = "unit-test-token"; store.signedIn = true; store.remote = remote
+        return store
+    }
+
+    @Test func aRetryDuringAFlushKeepsEveryWriteExactlyOnce() async {
+        let remote = FakeRemote()
+        let store = signedIn("unit-test-race-retry", remote)
+        defer { store.signOutAll() }
+        store.outbox = [op("r")]
+        remote.sendOutcome = .rejected("400: no")
+        await store.flushOutbox()
+        #expect(store.rejected.count == 1)
+        remote.sendOutcome = .done; remote.sent = []
+        store.outbox = [op("a")]
+        remote.duringSend = { await store.retryRejected() }
+        await store.flushOutbox()
+        #expect(remote.sent == ["a", "r"])
+        #expect(store.outbox.isEmpty && store.rejected.isEmpty)
+    }
+
+    @Test func anAccountSwitchDuringAFlushLeavesTheOtherAccountsQueueAlone() async {
+        let remote = FakeRemote()
+        let store = signedIn("unit-test-race-a", remote)
+        defer { Persistence.clear(uid: "unit-test-race-a"); Persistence.clear(uid: "unit-test-race-b"); store.signOutAll() }
+        store.outbox = [op("a1"), op("a2")]
+        Persistence.saveOutbox(store.outbox, uid: "unit-test-race-a")
+        remote.duringSend = {
+            store.client.userId = "unit-test-race-b"
+            store.outbox = [op("b1")]
+        }
+        await store.flushOutbox()
+        #expect(store.outbox.map(\.id) == ["b1"])
+        #expect(remote.sent.count == 1)
+        #expect(Persistence.loadOutbox(uid: "unit-test-race-a").map(\.id) == ["a2"])
+    }
+}

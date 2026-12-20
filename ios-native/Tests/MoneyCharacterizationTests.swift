@@ -469,7 +469,15 @@ final class FakeRemote: RemoteSource {
     struct Failure: Error {}
     func fetchUserEmail() async {}
     var sendOutcome: SupabaseClient.SendOutcome = .done
-    func send(_ op: PendingOp) async -> SupabaseClient.SendOutcome { sendOutcome }
+    /// Ids of every write sent, in order.
+    var sent: [String] = []
+    /// Runs once, while the first write is still in flight.
+    var duringSend: (() async -> Void)?
+    func send(_ op: PendingOp) async -> SupabaseClient.SendOutcome {
+        sent.append(op.id)
+        if let hook = duringSend { duringSend = nil; await hook() }
+        return sendOutcome
+    }
     func fetchTransactions() async throws -> [Tx] { await duringDownload?(); return transactionsResult }
     func fetchAccounts() async throws -> [Account] { if accountsFail { throw Failure() }; return [] }
     func fetchDebts() async throws -> [Debt] { [] }

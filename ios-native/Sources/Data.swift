@@ -424,13 +424,21 @@ final class Store: ObservableObject {
         flushTask?.cancel()
         queueLoop: while !outbox.isEmpty {
             let batch = nextBatch()
-            switch await remote.send(batch.op) {
-            case .done: outbox.removeFirst(min(batch.count, outbox.count))
+            // Removal is by id: the queue can change while the request is in flight (a retry inserts at the front, an account switch replaces it).
+            let sentIds = Set(outbox.prefix(batch.count).map(\.id))
+            let outcome = await remote.send(batch.op)
+            guard client.userId == uid else {
+                // The account changed mid-flight. The new account's queue is not ours to touch; only forget the write on the old account's disk copy.
+                if case .done = outcome { Persistence.saveOutbox(Persistence.loadOutbox(uid: uid).filter { !sentIds.contains($0.id) }, uid: uid) }
+                return
+            }
+            switch outcome {
+            case .done: outbox.removeAll { sentIds.contains($0.id) }
             case .rejected(let reason):
                 // Never delete a write the server refused: keep it, with the reason, so the user can retry or discard it.
-                let moved = outbox.prefix(batch.count)
+                let moved = outbox.filter { sentIds.contains($0.id) }
                 rejected += moved.map { RejectedOp(op: $0, reason: reason) }
-                outbox.removeFirst(min(batch.count, outbox.count))
+                outbox.removeAll { sentIds.contains($0.id) }
                 Diagnostics.shared.record("write_rejected", ["status": String(reason.prefix(3)), "path": String(batch.op.path.split(separator: "?").first ?? "")])
             case .retry: break queueLoop
             }
