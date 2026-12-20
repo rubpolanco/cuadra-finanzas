@@ -748,7 +748,7 @@ struct ReportsView: View {
                             ScrollView(.horizontal, showsIndicators: false) { chips }.scrollClipDisabled()
                         }.sensoryFeedback(.selection, trigger: period)
                         heroCard
-                        if period == .month { paceSection }
+                        if period == .month { SpendingMixSection(monthDate: Date()); paceSection }
                         donutSection
                         CashFlowCard()
                         heatmapSection

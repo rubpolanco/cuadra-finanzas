@@ -965,3 +965,7 @@
 "Pendiente: %@" = "Remaining: %@";
 "Te deben un pago hoy" = "A payment owed to you is due today";
 "Tienes un pago pendiente hoy" = "You have a payment due today";
+"El mes por categoría" = "The month by category";
+"Lo que más cambió" = "What changed most";
+"Antes %@" = "Before %@";
+"Nuevo" = "New";

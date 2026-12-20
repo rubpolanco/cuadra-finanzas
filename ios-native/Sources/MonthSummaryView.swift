@@ -30,6 +30,7 @@ struct MonthSummaryView: View {
                     } else {
                         headline(data)
                         if !data.topCategories.isEmpty { categories(data) }
+                        SpendingMixSection(monthDate: monthDate)
                         if let biggest = data.biggest { biggestCard(biggest) }
                     }
                 }.padding(16)
