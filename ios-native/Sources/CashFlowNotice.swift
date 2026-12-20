@@ -37,7 +37,7 @@ enum CashFlowNotice {
         let center = UNUserNotificationCenter.current()
         let defaults = UserDefaults.standard
         let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
-        guard CashFlowSettings.notifyEnabled(defaults), PlusAccess.isUnlocked(.cashFlow), !store.isDemo else {
+        guard CashFlowSettings.notifyEnabled(defaults), !store.isDemo else {
             center.removePendingNotificationRequests(withIdentifiers: pending)
             return
         }
