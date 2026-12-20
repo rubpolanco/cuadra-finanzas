@@ -344,7 +344,8 @@ final class Store: ObservableObject {
     @Published var syncFailed = false
     @Published var storageFailed = false
     @Published var pendingCount = 0
-    private var outbox: [PendingOp] = []
+    /// Internal, not private, so tests can load the queue directly.
+    var outbox: [PendingOp] = []
     var activeUid: String? { client.userId ?? (isLocal ? "local" : nil) }
     /// True once the app has somewhere to keep data: an account or local mode.
     var isActive: Bool { signedIn || isLocal }
@@ -389,7 +390,7 @@ final class Store: ObservableObject {
         }
     }
     /// Merges neighbouring writes to the same endpoint: bulk upserts become one array, repeated patches of one row become one patch.
-    private func nextBatch() -> (op: PendingOp, count: Int) {
+    func nextBatch() -> (op: PendingOp, count: Int) {
         let first = outbox[0]
         func rows(_ body: Data?) -> [[String: Any]]? {
             guard let body, let json = try? JSONSerialization.jsonObject(with: body) else { return nil }
