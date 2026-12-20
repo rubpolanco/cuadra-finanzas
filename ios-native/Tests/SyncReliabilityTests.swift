@@ -225,7 +225,9 @@ struct RestoreStateTests {
         let uid = "unit-test-restore-1"
         let store = Store()
         store.client.userId = uid; store.client.accessToken = "unit-test-token"; store.signedIn = true
-        store.remote = FakeRemote()
+        let remote = FakeRemote()
+        remote.sendOutcome = .retry // load() flushes first; keep the queue so it can be inspected
+        store.remote = remote
         defer { store.signOutAll() }
         _ = await store.apply(backup(), uid: uid)
         #expect(store.pendingCount == backup().uploadBatches(uid: uid).count)
