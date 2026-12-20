@@ -128,14 +128,15 @@ final class SupabaseClient: RemoteSource {
     /// so that key has to be named or a second save of the same month fails with a 409.
     /// Also fixes writes queued before this existed, so Retry works on them.
     nonisolated static func upsertPath(_ path: String) -> String {
+        if path == HouseholdBudgets.path { return path + "?on_conflict=household_id,category,month" }
         path == "/rest/v1/budgets" ? path + "?on_conflict=user_id,month,category" : path
     }
 
     /// One upsert may not touch the same row twice, so repeated saves of a budget line collapse to the latest.
     nonisolated static func dedupedBudgetRows(_ rows: [[String: Any]]) -> [[String: Any]] {
         var latest: [String: Int] = [:]
-        for (index, row) in rows.enumerated() { latest["\(row["month"] ?? "")|\(row["category"] ?? "")"] = index }
-        return rows.enumerated().filter { index, row in latest["\(row["month"] ?? "")|\(row["category"] ?? "")"] == index }.map(\.element)
+        for (index, row) in rows.enumerated() { latest["\(row["household_id"] ?? "")|\(row["month"] ?? "")|\(row["category"] ?? "")"] = index }
+        return rows.enumerated().filter { index, row in latest["\(row["household_id"] ?? "")|\(row["month"] ?? "")|\(row["category"] ?? "")"] == index }.map(\.element)
     }
     /// Replays one queued write. Network trouble and server errors keep it queued, other 4xx drop it so it cannot block the queue.
     func send(_ op: PendingOp) async -> SendOutcome {
@@ -311,6 +312,9 @@ final class SupabaseClient: RemoteSource {
         let data = try await request("/rest/v1/household_settlements?select=*&household_id=eq.\(householdId)&order=paid_on.desc&limit=200")
         return try JSONDecoder().decode([Settlement].self, from: data)
     }
+    func fetchHouseholdBudgets(householdId: String) async throws -> [HouseholdBudgets.Row] {
+        try JSONDecoder().decode([HouseholdBudgets.Row].self, from: try await request("\(HouseholdBudgets.path)?select=*&household_id=eq.\(householdId)&order=month.desc&limit=500"))
+    }
     func addSharedExpense(householdId: String, merchant: String, amount: Double, category: String, date: String) async throws {
         guard let uid = userId else { return }
         _ = try await postJSON("/rest/v1/shared_expenses", ["household_id": householdId, "user_id": uid, "merchant": merchant, "category": category, "amount_cents": Cents.from(amount), "occurred_on": date])
@@ -362,6 +366,8 @@ final class Store: ObservableObject {
     /// Category changes the user made by hand. Kept only on this device.
     @Published var corrections = CorrectionLog()
     @Published var ruleOffer: RuleOffer?
+    /// Household budget lines. Stays empty while HouseholdBudgets.enabled is false.
+    @Published var householdBudgets: [HouseholdBudgets.Row] = []
     @Published var activeHouseholdId: String?
     @Published var isDemo = false
     /// Local-only mode: real data kept on this iPhone under the fixed id "local", no account, nothing uploaded.
@@ -433,7 +439,7 @@ final class Store: ObservableObject {
             if first.method == "PATCH" { merged[0].merge(more[0]) { _, new in new } } else { merged += more }
             count += 1
         }
-        if first.path.hasPrefix("/rest/v1/budgets") { merged = SupabaseClient.dedupedBudgetRows(merged) }
+        if first.path.hasPrefix("/rest/v1/budgets") || first.path.hasPrefix(HouseholdBudgets.path) { merged = SupabaseClient.dedupedBudgetRows(merged) }
         guard count > 1, let body = try? JSONSerialization.data(withJSONObject: first.method == "PATCH" ? merged[0] : merged) else { return (first, 1) }
         return (PendingOp(id: first.id, method: first.method, path: first.path, body: body, upsert: first.upsert), count)
     }
@@ -488,6 +494,7 @@ final class Store: ObservableObject {
         backup.reportPresets = ReportPresets.forBackup()
         backup.scopes = scopes.isEmpty ? nil : scopes
         backup.corrections = corrections.isEmpty ? nil : corrections
+        if HouseholdBudgets.enabled && !householdBudgets.isEmpty { backup.householdBudgets = householdBudgets }
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
         let url = directory.appendingPathComponent(name ?? "Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
         do { try data.write(to: url, options: [.atomic, .completeFileProtection]); return url } catch { return nil }
@@ -706,7 +713,7 @@ final class Store: ObservableObject {
     private func clearInMemory() {
         ReportPresets.clear()
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
-        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog(); ruleOffer = nil
+        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog(); ruleOffer = nil; householdBudgets = []
     }
     func enterDemo() { isDemo = true }
     /// Deletes the cloud account first; local data is wiped only when that succeeds.

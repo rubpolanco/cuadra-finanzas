@@ -36,13 +36,15 @@ struct Backup: Codable, Equatable {
     var scopes: ScopeMap? = nil
     /// Category corrections made by hand on this device. Absent in older files.
     var corrections: CorrectionLog? = nil
+    /// Household budget lines. Absent in older files and while household budgets are switched off.
+    var householdBudgets: [HouseholdBudgets.Row]? = nil
 
     /// Rows in the file, all tables together.
     var count: Int {
         let main: Int = transactions.count + accounts.count + debts.count + goals.count + budgets.count + lastBudgets.count + transfers.count
         let more: Int = recurring.count + rules.count + payments.count + households.count + sharedExpenses.count
         let optional: Int = (settlements?.count ?? 0) + (loans?.count ?? 0) + (loanRepayments?.count ?? 0)
-        let device: Int = (netWorth?.count ?? 0) + (scopes?.count ?? 0)
+        let device: Int = (netWorth?.count ?? 0) + (scopes?.count ?? 0) + (householdBudgets?.count ?? 0)
         return main + more + optional + device
     }
 
@@ -79,7 +81,7 @@ struct Backup: Codable, Equatable {
     /// Upload batches in dependency order (accounts and debts before the rows that point at them).
     /// Groups you do not own and expenses paid by others are skipped: the server would refuse them.
     /// Settlements go up only when the payer is `uid` and the feature is on, because the table may not exist yet.
-    func uploadBatches(uid: String, settlementsEnabled: Bool = SettleUpPayments.enabled, loansEnabled: Bool = LentAndOwed.enabled, ruleConditionsEnabled: Bool = RuleConditions.enabled) -> [(path: String, rows: [[String: Any]])] {
+    func uploadBatches(uid: String, settlementsEnabled: Bool = SettleUpPayments.enabled, loansEnabled: Bool = LentAndOwed.enabled, ruleConditionsEnabled: Bool = RuleConditions.enabled, householdBudgetsEnabled: Bool = HouseholdBudgets.enabled) -> [(path: String, rows: [[String: Any]])] {
         func rows<T: Encodable>(_ items: [T], _ extra: (inout [String: Any]) -> Void = { _ in }) -> [[String: Any]] {
             items.compactMap { item in
                 guard let data = try? JSONEncoder().encode(item), var dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
@@ -109,6 +111,8 @@ struct Backup: Codable, Equatable {
             ("/rest/v1/household_members", members),
             ("/rest/v1/shared_expenses", rows(myShared)),
             ("/rest/v1/household_settlements", settlementsEnabled ? rows((settlements ?? []).filter { $0.from == uid }) { $0.removeValue(forKey: "user_id") } : []),
+            // Only lines of groups you own go up, and only while the feature is on, because the table may not exist yet.
+            (HouseholdBudgets.path, householdBudgetsEnabled ? rows((householdBudgets ?? []).filter { ownedIds.contains($0.householdId) }) { $0.removeValue(forKey: "user_id") } : []),
         ]
         // Loans go first, then the repayments that point at them.
         let lent: [(path: String, rows: [[String: Any]])] = loansEnabled ? [("/rest/v1/loans", rows(loans ?? [])), ("/rest/v1/loan_repayments", rows(loanRepayments ?? []))] : []

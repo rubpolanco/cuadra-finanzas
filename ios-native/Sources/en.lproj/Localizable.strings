@@ -1313,3 +1313,10 @@
 "Usa esta categoría" = "Use this category";
 "¿Crear regla para %@?" = "Create a rule for %@?";
 "Las próximas veces usará la categoría" = "Next time it will use the category";
+"Presupuesto del hogar" = "Household budget";
+"Aún no hay un presupuesto del hogar para este mes." = "There is no household budget for this month yet.";
+"%@ de %@" = "%@ of %@";
+"Superado" = "Over";
+"Tu pareja ve este presupuesto y los gastos compartidos, nunca tus datos personales." = "Your partner sees this budget and the shared expenses, never your personal data.";
+"Plan del mes para el hogar" = "This month plan for the household";
+"%@ (%@)" = "%@ (%@)";

@@ -511,6 +511,7 @@ struct SharedView: View {
                 statBox(title: "Por persona", value: share)
             }
             settleCard
+            if HouseholdBudgets.enabled { HouseholdBudgetSection(householdId: space.id ?? "") }
             VStack(alignment: .leading, spacing: 10) {
                 Text("Registrar gasto").font(.ui(.headline)).foregroundStyle(theme.ink)
                 TextField("Descripción", text: $merchant).textFieldStyle(.roundedBorder)
