@@ -51,6 +51,11 @@ struct SettleRecordSheet: View {
 
     private var cents: Int { Cents.from(Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) }
 
+    private func saveTapped() {
+        Task {
+                                if await store.recordSettlement(to: payment.to, cents: cents, date: Fmt.day.string(from: date)) { dismiss() } else { failed = true }
+                            }
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -66,14 +71,11 @@ struct SettleRecordSheet: View {
             .background(AuroraBackground())
             .navigationTitle("Registrar pago")
             .navigationBarTitleDisplayMode(.inline)
+            .pinnedAction("Guardar", enabled: true) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Guardar") {
-                        Task {
-                            if await store.recordSettlement(to: payment.to, cents: cents, date: Fmt.day.string(from: date)) { dismiss() } else { failed = true }
-                        }
-                    }
+                    Button("Guardar") { saveTapped() }
                 }
             }
             .onAppear { if amountText.isEmpty { amountText = String(format: "%.2f", Double(payment.cents) / 100) } }

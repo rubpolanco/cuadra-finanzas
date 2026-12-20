@@ -170,6 +170,17 @@ struct DebtSheet: View {
     @State private var dueDayText = ""
     @State private var closingDayText = ""
     @State private var errorText: String?
+    private func saveTapped() {
+        Task {
+                                let original = Double(originalText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                                let balance = Double(balanceText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                                let apr = Double(aprText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                                let minimum = Double(minimumText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                                guard !name.trimmingCharacters(in: .whitespaces).isEmpty, original > 0 else { errorText = "Completa nombre y saldo original."; return }
+                                let debt = Debt(id: item?.id, name: name.trimmingCharacters(in: .whitespaces), debtType: type, currency: currency, originalCents: Int((original * 100).rounded()), currentCents: Int((balance * 100).rounded()), apr: apr, minimumCents: Int((minimum * 100).rounded()), dueDay: Int(dueDayText), closingDay: Int(closingDayText))
+                                if await store.saveDebt(debt) { dismiss() } else { errorText = "No pudimos guardar la deuda." }
+                            }
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -190,20 +201,11 @@ struct DebtSheet: View {
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle(item == nil ? "Nueva deuda" : "Editar deuda")
+            .pinnedAction("Guardar deuda", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar deuda") {
-                        Task {
-                            let original = Double(originalText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                            let balance = Double(balanceText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                            let apr = Double(aprText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                            let minimum = Double(minimumText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                            guard !name.trimmingCharacters(in: .whitespaces).isEmpty, original > 0 else { errorText = "Completa nombre y saldo original."; return }
-                            let debt = Debt(id: item?.id, name: name.trimmingCharacters(in: .whitespaces), debtType: type, currency: currency, originalCents: Int((original * 100).rounded()), currentCents: Int((balance * 100).rounded()), apr: apr, minimumCents: Int((minimum * 100).rounded()), dueDay: Int(dueDayText), closingDay: Int(closingDayText))
-                            if await store.saveDebt(debt) { dismiss() } else { errorText = "No pudimos guardar la deuda." }
-                        }
-                    }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("Guardar deuda") { saveTapped() }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
             .onAppear {
@@ -230,6 +232,13 @@ struct EditTransactionSheet: View {
     @State private var tagsText = ""
     @State private var reviewed = true
     @State private var errorText: String?
+    private func saveTapped() {
+        let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                            guard amount > 0, !merchant.trimmingCharacters(in: .whitespaces).isEmpty else { errorText = "Completa descripción y monto."; return }
+                            let formatter = Fmt.day
+                            let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                            Task { if await store.editTransaction(tx, merchant: merchant.trimmingCharacters(in: .whitespaces), cents: Int(((isIncome ? amount : -amount) * 100).rounded()), category: category, account: account, date: formatter.string(from: date), tags: tags, reviewed: reviewed) { dismiss() } else { errorText = "No pudimos guardar el cambio." } }
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -247,16 +256,11 @@ struct EditTransactionSheet: View {
             .sheetBackdrop().dismissKeyboardOnScroll()
             .safeAreaInset(edge: .top, spacing: 0) { TypeChipBar(isIncome: $isIncome) }
             .navigationTitle("Editar movimiento")
+            .pinnedAction("Guardar", enabled: true) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") {
-                        let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                        guard amount > 0, !merchant.trimmingCharacters(in: .whitespaces).isEmpty else { errorText = "Completa descripción y monto."; return }
-                        let formatter = Fmt.day
-                        let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-                        Task { if await store.editTransaction(tx, merchant: merchant.trimmingCharacters(in: .whitespaces), cents: Int(((isIncome ? amount : -amount) * 100).rounded()), category: category, account: account, date: formatter.string(from: date), tags: tags, reviewed: reviewed) { dismiss() } else { errorText = "No pudimos guardar el cambio." } }
-                    }
+                    Button("Guardar") { saveTapped() }
                 }
             }
             .onAppear {
@@ -278,6 +282,11 @@ struct BudgetEditSheet: View {
     private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
     private var income: Double { Aggregates.totals(store.transactions, monthPrefix: Fmt.month.string(from: Date())) { store.converted($0, from: $1) }.income }
     private var assigned: Double { categories.reduce(0) { $0 + (Double((texts[$1] ?? "").replacingOccurrences(of: ",", with: ".")) ?? 0) } }
+    private func saveTapped() {
+        let formatter = Fmt.month
+                            let items = categories.map { category in (category: category, cents: Int(((Double(texts[category] ?? "") ?? 0) * 100).rounded()), rollover: rollovers[category] ?? false) }
+                            Task { if await store.saveBudgets(month: formatter.string(from: Date()), items: items) { dismiss() } }
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -309,14 +318,11 @@ struct BudgetEditSheet: View {
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Editar presupuesto")
+            .pinnedAction("Guardar plan", enabled: true) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar plan") {
-                        let formatter = Fmt.month
-                        let items = categories.map { category in (category: category, cents: Int(((Double(texts[category] ?? "") ?? 0) * 100).rounded()), rollover: rollovers[category] ?? false) }
-                        Task { if await store.saveBudgets(month: formatter.string(from: Date()), items: items) { dismiss() } }
-                    }
+                    Button("Guardar plan") { saveTapped() }
                 }
             }
             .onAppear {

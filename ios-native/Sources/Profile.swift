@@ -180,6 +180,14 @@ struct ChangePasswordSheet: View {
     @State private var errorText: String?
     @State private var busy = false
     private var valid: Bool { password.count >= 12 && password == confirm }
+    private func saveTapped() {
+        busy = true
+                            Task {
+                                errorText = await store.changePassword(password)
+                                busy = false
+                                if errorText == nil { dismiss() }
+                            }
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -188,17 +196,11 @@ struct ChangePasswordSheet: View {
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Cambiar contraseña").navigationBarTitleDisplayMode(.inline)
+            .pinnedAction("Guardar", enabled: !(!valid || busy)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") {
-                        busy = true
-                        Task {
-                            errorText = await store.changePassword(password)
-                            busy = false
-                            if errorText == nil { dismiss() }
-                        }
-                    }.disabled(!valid || busy)
+                    Button("Guardar") { saveTapped() }.disabled(!valid || busy)
                 }
             }
         }
@@ -310,6 +312,9 @@ struct AddCurrencySheet: View {
     @State private var rateText = ""
     private var available: [CurrencyInfo] { CurrencyInfo.all(including: "").filter { Store.rates[$0.code] == nil } }
     private var rate: Double { Double(rateText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
+    private func saveTapped() {
+        Store.rates[code] = rate; Store.markManual(code); Store.persistRates(); store.objectWillChange.send(); dismiss()
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -321,10 +326,11 @@ struct AddCurrencySheet: View {
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Agregar moneda").navigationBarTitleDisplayMode(.inline)
             .onAppear { if code.isEmpty { code = available.first?.code ?? "" } }
+            .pinnedAction("Guardar", enabled: !(code.isEmpty || rate <= 0)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { Store.rates[code] = rate; Store.markManual(code); Store.persistRates(); store.objectWillChange.send(); dismiss() }.disabled(code.isEmpty || rate <= 0)
+                    Button("Guardar") { saveTapped() }.disabled(code.isEmpty || rate <= 0)
                 }
             }
         }

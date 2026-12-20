@@ -315,6 +315,7 @@ struct AddTransactionSheet: View {
                 if let text = UserDefaults.standard.string(forKey: "cuadra.smart"), smartText.isEmpty { smartText = text; parseSmart(text) }
                 if let text = UserDefaults.standard.string(forKey: "cuadra.merchant"), merchant.isEmpty { merchant = text }
             }
+            .pinnedAction("Guardar", enabled: !(busy || merchant.trimmingCharacters(in: .whitespaces).isEmpty || parsedAmount <= 0)) { Task { await save() } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -1041,14 +1042,15 @@ struct AddGoalSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") {
-                        Task {
-                            let target = Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                            let current = Double(currentText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                            guard !name.trimmingCharacters(in: .whitespaces).isEmpty, target > 0 else { errorText = "Completa nombre y meta."; return }
-                            if await store.addGoal(name: name.trimmingCharacters(in: .whitespaces), target: target, current: current, photo: photoDataUrl) { dismiss() } else { errorText = "No pudimos guardar la meta." }
-                        }
-                    }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+    private func saveTapped() {
+        Task {
+                                let target = Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                                let current = Double(currentText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                                guard !name.trimmingCharacters(in: .whitespaces).isEmpty, target > 0 else { errorText = "Completa nombre y meta."; return }
+                                if await store.addGoal(name: name.trimmingCharacters(in: .whitespaces), target: target, current: current, photo: photoDataUrl) { dismiss() } else { errorText = "No pudimos guardar la meta." }
+                            }
+    }
+                    Button("Guardar") { saveTapped() }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
         }
@@ -1058,6 +1060,7 @@ struct AddGoalSheet: View {
 struct AddAccountSheet: View {
     var existing: Account? = nil
     @EnvironmentObject var store: Store
+            .pinnedAction("Guardar", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var institution = ""
@@ -1087,18 +1090,20 @@ struct AddAccountSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar cuenta") {
-                        Task {
-                            let balance = Double(balanceText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                            let trimmedName = name.trimmingCharacters(in: .whitespaces); let trimmedInstitution = institution.trimmingCharacters(in: .whitespaces); let trimmedLast4 = last4.trimmingCharacters(in: .whitespaces)
-                            let savedOk: Bool
-                            if let existing { savedOk = await store.updateAccount(Account(id: existing.id, name: trimmedName, institution: trimmedInstitution, accountType: type, currency: currency, balanceCents: Int((balance * 100).rounded()), lastFour: trimmedLast4.isEmpty ? nil : trimmedLast4, origin: origin)) }
-                            else { savedOk = await store.addAccount(name: trimmedName, institution: trimmedInstitution, type: type, currency: currency, balance: balance, last4: trimmedLast4, origin: origin) }
-                            if savedOk { dismiss() } else { errorText = "No pudimos guardar la cuenta." }
-                        }
-                    }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || institution.trimmingCharacters(in: .whitespaces).isEmpty)
+    private func saveTapped() {
+        Task {
+                                let balance = Double(balanceText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                                let trimmedName = name.trimmingCharacters(in: .whitespaces); let trimmedInstitution = institution.trimmingCharacters(in: .whitespaces); let trimmedLast4 = last4.trimmingCharacters(in: .whitespaces)
+                                let savedOk: Bool
+                                if let existing { savedOk = await store.updateAccount(Account(id: existing.id, name: trimmedName, institution: trimmedInstitution, accountType: type, currency: currency, balanceCents: Int((balance * 100).rounded()), lastFour: trimmedLast4.isEmpty ? nil : trimmedLast4, origin: origin)) }
+                                else { savedOk = await store.addAccount(name: trimmedName, institution: trimmedInstitution, type: type, currency: currency, balance: balance, last4: trimmedLast4, origin: origin) }
+                                if savedOk { dismiss() } else { errorText = "No pudimos guardar la cuenta." }
+                            }
+    }
+                    Button("Guardar cuenta") { saveTapped() }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || institution.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
         }
     }
 }
+            .pinnedAction("Guardar cuenta", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty || institution.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }

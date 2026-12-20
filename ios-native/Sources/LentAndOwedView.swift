@@ -98,6 +98,13 @@ struct AddLoanSheet: View {
 
     private var currencies: [String] { Array(Set(store.accounts.map(\.currency) + [Money.base])).sorted() }
 
+    private func saveTapped() {
+        let cents = Cents.from(Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0)
+                            Task {
+                                let ok = await store.addLoan(counterparty: person, direction: lent ? "lent" : "owed", amountCents: cents, currency: currency, date: Fmt.day.string(from: date), dueOn: hasDue ? Fmt.day.string(from: due) : nil, note: note.trimmingCharacters(in: .whitespaces))
+                                if ok { dismiss() } else { failed = true }
+                            }
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -117,16 +124,11 @@ struct AddLoanSheet: View {
             .background(AuroraBackground())
             .navigationTitle("Nuevo préstamo")
             .navigationBarTitleDisplayMode(.inline)
+            .pinnedAction("Guardar", enabled: true) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Guardar") {
-                        let cents = Cents.from(Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0)
-                        Task {
-                            let ok = await store.addLoan(counterparty: person, direction: lent ? "lent" : "owed", amountCents: cents, currency: currency, date: Fmt.day.string(from: date), dueOn: hasDue ? Fmt.day.string(from: due) : nil, note: note.trimmingCharacters(in: .whitespaces))
-                            if ok { dismiss() } else { failed = true }
-                        }
-                    }
+                    Button("Guardar") { saveTapped() }
                 }
             }
         }
@@ -142,6 +144,10 @@ struct LoanRepaymentSheet: View {
     @State private var date = Date()
     @State private var failed = false
 
+    private func saveTapped() {
+        let cents = Cents.from(Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0)
+                            Task { if await store.recordLoanRepayment(loan, cents: cents, date: Fmt.day.string(from: date)) { dismiss() } else { failed = true } }
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -157,13 +163,11 @@ struct LoanRepaymentSheet: View {
             .background(AuroraBackground())
             .navigationTitle("Registrar pago")
             .navigationBarTitleDisplayMode(.inline)
+            .pinnedAction("Guardar", enabled: true) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Guardar") {
-                        let cents = Cents.from(Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0)
-                        Task { if await store.recordLoanRepayment(loan, cents: cents, date: Fmt.day.string(from: date)) { dismiss() } else { failed = true } }
-                    }
+                    Button("Guardar") { saveTapped() }
                 }
             }
             .onAppear { if amountText.isEmpty { amountText = String(format: "%.2f", Double(LentAndOwed.remainingCents(loan, store.loanRepayments)) / 100) } }
