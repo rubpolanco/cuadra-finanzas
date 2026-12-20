@@ -129,7 +129,7 @@ final class SupabaseClient: RemoteSource {
     /// Also fixes writes queued before this existed, so Retry works on them.
     nonisolated static func upsertPath(_ path: String) -> String {
         if path == HouseholdBudgets.path { return path + "?on_conflict=household_id,category,month" }
-        path == "/rest/v1/budgets" ? path + "?on_conflict=user_id,month,category" : path
+        return path == "/rest/v1/budgets" ? path + "?on_conflict=user_id,month,category" : path
     }
 
     /// One upsert may not touch the same row twice, so repeated saves of a budget line collapse to the latest.
