@@ -7,7 +7,9 @@ final class AppLock: ObservableObject {
     @Published var locked: Bool
     private var prompting = false
     var enabled: Bool { UserDefaults.standard.bool(forKey: Self.key) }
-    init() { locked = UserDefaults.standard.bool(forKey: Self.key) }
+    /// The running lock, so an export can refuse while the app is locked.
+    static weak var live: AppLock?
+    init() { locked = UserDefaults.standard.bool(forKey: Self.key); Self.live = self }
 
     /// Asks for Face ID, Touch ID or the passcode once. False when it fails or the phone has no passcode.
     static func confirm(_ reason: String) async -> Bool {

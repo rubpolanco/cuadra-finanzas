@@ -62,6 +62,7 @@ struct RootView: View {
         }
         .onAppear { if hasHistory && !setupDone { setupDone = true } }
         .task(id: styleCode) { Self.applyWindowStyle(styleCode) }
+        .task { ReportExport.cleanup() }
         .sheet(item: $store.localOffer) { offer in LocalOfferSheet(offer: offer).environment(\.cuadraTheme, resolved) }
         .onOpenURL { url in if let income = QuickActions.isIncome(url: url) { QuickAddRouter.shared.request(income: income) } }
         .environment(\.cuadraTheme, resolved)
