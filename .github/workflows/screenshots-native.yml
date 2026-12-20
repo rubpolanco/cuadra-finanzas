@@ -34,6 +34,8 @@ jobs:
           }
           for mode in light dark; do
             shoot login $mode -cuadra.setupDone 1
+            shoot tema-claro-ajustes $mode -cuadra.demo 1 -cuadra.sheet settings -cuadra.theme light
+            shoot tema-claro-inicio $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.theme light
             shoot bienvenida $mode
             shoot xxl-bienvenida $mode -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot legado-bienvenida $mode -cuadra.legacyUI 1
