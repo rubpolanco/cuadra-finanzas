@@ -561,8 +561,9 @@ struct DebtsView: View {
                     ForEach(store.debts) { debt in
                         VStack(alignment: .leading, spacing: 10) {
                             HStack { Text(LocalizedStringKey(debt.debtType == "credit_card" ? "Tarjeta de crédito" : "Préstamo")).font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text(debt.name).font(.ui(.caption, .semibold)).foregroundStyle(theme.accent) }
+                            if let due = debt.dueDay, let chip = dueChip(due) { chip }
                             Text(moneyText(debt.balance, currency: debt.currency)).font(.sora(size: 28, .bold)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(theme.ink)
-                            ProgressView(value: debt.paidRatio).tint(theme.accent)
+                            paidBar(debt.paidRatio)
                             HStack { Text("\(Int(debt.paidRatio * 100))% pagado").font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text("APR \(String(format: "%.2f", debt.apr))%").font(.ui(.caption)).foregroundStyle(theme.muted) }
                             HStack(spacing: 16) {
                                 detail(label: "Pago mínimo", value: moneyText(debt.minimum, currency: debt.currency))
@@ -571,7 +572,15 @@ struct DebtsView: View {
                             }
                             if let info = closingInfo(debt) { Text(info).font(.ui(.caption)).foregroundStyle(theme.muted) }
                             CardCycleCard(debt: debt)
-                            GlassGroup(spacing: 10) { HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.glassButton(prominent: true).tint(theme.accent); Button("Simular") { simulating = debt }.glassButton(); Button("Editar") { editingDebt = debt }.glassButton() } }
+                            GlassGroup(spacing: 10) {
+                                VStack(spacing: 6) {
+                                    Button("Registrar pago") { paying = debt }.glassButton(prominent: true).tint(theme.accent).frame(maxWidth: .infinity)
+                                    HStack(spacing: 24) {
+                                        Button("Simular") { simulating = debt }
+                                        Button("Editar") { editingDebt = debt }
+                                    }.font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent).buttonStyle(.plain).frame(minHeight: 44)
+                                }
+                            }
                         }.padding(18).glassCard(16).contextMenu { Button("Eliminar deuda", role: .destructive) { Task { await store.deleteDebt(debt) } } }
                     }
                     if !store.debtPayments.isEmpty {
@@ -602,6 +611,39 @@ struct DebtsView: View {
             .sheet(item: $simulating) { debt in PayoffSheet(debt: debt) }
             .refreshable { await store.load() }
         }
+    }
+    private func daysUntil(day: Int) -> Int {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        var comps = cal.dateComponents([.year, .month], from: today)
+        let range = cal.range(of: .day, in: .month, for: today) ?? 1..<29
+        comps.day = min(day, range.upperBound - 1)
+        var target = cal.date(from: comps) ?? today
+        if target < today {
+            let next = cal.date(byAdding: .month, value: 1, to: cal.date(from: cal.dateComponents([.year, .month], from: today)) ?? today) ?? today
+            let nr = cal.range(of: .day, in: .month, for: next) ?? 1..<29
+            var nc = cal.dateComponents([.year, .month], from: next); nc.day = min(day, nr.upperBound - 1)
+            target = cal.date(from: nc) ?? today
+        }
+        return cal.dateComponents([.day], from: today, to: target).day ?? 0
+    }
+    private func dueChip(_ day: Int) -> AnyView? {
+        let n = daysUntil(day: day)
+        let text = n == 0 ? tr("Vence hoy") : (n == 1 ? tr("Vence mañana") : trf("Vence en %lld días", n))
+        let urgent = n <= 3
+        let tone = urgent ? theme.warnText : theme.muted
+        return AnyView(Text(text).font(.ui(.caption, .semibold)).foregroundStyle(tone)
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(Capsule().fill(urgent ? theme.orange.opacity(theme.isDark ? 0.2 : 0.14) : theme.muted.opacity(0.12))))
+    }
+    private func paidBar(_ ratio: Double) -> some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(theme.muted.opacity(0.18))
+                Capsule().fill(theme.accent).frame(width: max(0, min(1, ratio)) * geo.size.width)
+            }
+        }.frame(height: 10)
+        .accessibilityElement().accessibilityLabel("\(Int(ratio * 100))% pagado")
     }
     private func detail(label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) { Text(LocalizedStringKey(label)).font(.ui(.caption2)).foregroundStyle(theme.muted); Text(value).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink) }

@@ -937,3 +937,6 @@
 "Restaurar" = "Restore";
 "Antes de restaurar se guarda una copia de tus datos actuales en este iPhone." = "Before restoring, a copy of your current data is saved on this iPhone.";
 "No se pudo restaurar. Tus datos no cambiaron." = "Could not restore. Your data did not change.";
+"Vence hoy" = "Due today";
+"Vence mañana" = "Due tomorrow";
+"Vence en %lld días" = "Due in %lld days";
