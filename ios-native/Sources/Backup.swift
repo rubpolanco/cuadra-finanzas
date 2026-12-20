@@ -48,7 +48,19 @@ struct Backup: Codable, Equatable {
     }
 
     /// Reads a current backup or an older Snapshot file. Nil when the data is neither.
+    /// A backup file comes from outside the app. Past this size, or with a number that would overflow the sums, it is refused.
+    static let maxBytes = 25_000_000
+    static let maxNumber = 1e15
+
+    static func isSane(_ node: Any) -> Bool {
+        if let number = node as? NSNumber { return abs(number.doubleValue) <= maxNumber }
+        if let list = node as? [Any] { return list.allSatisfy(isSane) }
+        if let dict = node as? [String: Any] { return dict.values.allSatisfy(isSane) }
+        return true
+    }
+
     static func decode(_ data: Data, now: Date = Date()) -> Backup? {
+        guard data.count <= maxBytes, let tree = try? JSONSerialization.jsonObject(with: data), isSane(tree) else { return nil }
         let decoder = JSONDecoder()
         if let backup = try? decoder.decode(Backup.self, from: data), backup.format == formatName { return backup }
         guard let snapshot = try? decoder.decode(Snapshot.self, from: data) else { return nil }

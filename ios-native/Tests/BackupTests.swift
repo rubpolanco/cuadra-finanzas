@@ -41,6 +41,14 @@ import Foundation
         #expect(Backup.decode(Data("{\"hello\":1}".utf8)) == nil)
     }
 
+    @Test func hugeNumbersAndOversizedFilesAreRefused() throws {
+        var big = sample()
+        big.accounts[0].balanceCents = Int.max
+        #expect(Backup.decode(try JSONEncoder().encode(big)) == nil)
+        #expect(Backup.decode(Data(count: Backup.maxBytes + 1)) == nil)
+        #expect(Backup.decode(try JSONEncoder().encode(sample())) != nil)
+    }
+
     @Test func uploadBatchesFollowDependencyOrderAndStampRows() {
         let batches = sample().uploadBatches(uid: "me")
         let paths = batches.map(\.path)
