@@ -84,7 +84,7 @@ struct AccountsView: View {
                     }
                     .padding(20).frame(maxWidth: .infinity, alignment: .leading)
                     .heroSurface()
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 26, trailing: 0)).listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 32, trailing: 0)).listRowBackground(Color.clear)
                 }
                 if store.accounts.contains(where: { !digitalOrigins.contains($0.origin) }) {
                     Section("Bancos y efectivo") {

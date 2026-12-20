@@ -111,8 +111,26 @@ struct GlassCard: ViewModifier {
         content
             .background(shape.fill(theme.surface))
             .overlay(shape.stroke(theme.line.opacity(theme.isDark ? 0.9 : 1), lineWidth: theme.isDark ? 0.75 : 1))
-            .shadow(color: .black.opacity(theme.isDark ? 0.30 : 0.06), radius: 14, y: 6)
+            .elevation(.card)
     }
+}
+
+/// Shared shadow tokens so cards and hero surfaces lift the same way on every page.
+enum Elevation { case card, hero }
+
+private struct ElevationShadow: ViewModifier {
+    @Environment(\.cuadraTheme) private var theme
+    let level: Elevation
+    func body(content: Content) -> some View {
+        switch level {
+        case .card: content.shadow(color: .black.opacity(theme.isDark ? 0.30 : 0.08), radius: 6, y: 2)
+        case .hero: content.shadow(color: Color(hex: 0x0B2B5A).opacity(0.22), radius: 18, y: 10)
+        }
+    }
+}
+
+extension View {
+    func elevation(_ level: Elevation) -> some View { modifier(ElevationShadow(level: level)) }
 }
 
 /// Soft blue and orange light behind the page so the glass has something to bend.
@@ -173,7 +191,7 @@ extension View {
         background { HeroBackground() }
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
-            .shadow(color: Color(hex: 0x0B2B5A).opacity(0.30), radius: 16, y: 8)
+            .elevation(.hero)
     }
 }
 

@@ -343,7 +343,7 @@ struct DashboardView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
-        .shadow(color: Color(hex: 0x0B2B5A).opacity(0.35), radius: 18, y: 10)
+        .elevation(.hero)
     }
     private func statCell(_ title: String, _ value: String, flat: Bool = false, first: Bool = false) -> some View {
         let text = VStack(alignment: .leading, spacing: 4) {
