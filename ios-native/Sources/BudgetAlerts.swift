@@ -7,6 +7,16 @@ import UserNotifications
 enum BudgetAlerts {
     static let key = "cuadra.budgetAlerts"
     private static let sentKey = "cuadra.budgetAlerts.sent"
+    nonisolated private static func scopedKey(_ uid: String) -> String { "\(sentKey).\(uid)" }
+
+    /// What was already sent for this account. The state used to be one list for the whole phone: the first account to
+    /// read it takes it over, so nobody gets the same alerts again after the update.
+    nonisolated static func loadSent(_ defaults: UserDefaults, uid: String) -> [String: Int] {
+        if let own = defaults.dictionary(forKey: scopedKey(uid)) as? [String: Int] { return own }
+        let legacy = defaults.dictionary(forKey: sentKey) as? [String: Int] ?? [:]
+        if defaults.object(forKey: sentKey) != nil { defaults.set(legacy, forKey: scopedKey(uid)); defaults.removeObject(forKey: sentKey) }
+        return legacy
+    }
     static var enabled: Bool { UserDefaults.standard.bool(forKey: key) }
 
     enum Level: Int { case warning = 80, over = 100 }
@@ -48,7 +58,8 @@ enum BudgetAlerts {
         guard enabled, !store.isDemo else { return }
         let month = Fmt.month.string(from: Date())
         let defaults = UserDefaults.standard
-        var sent = defaults.dictionary(forKey: sentKey) as? [String: Int] ?? [:]
+        let uid = store.activeUid ?? ""
+        var sent = loadSent(defaults, uid: uid)
         sent = sent.filter { $0.key.hasPrefix(month + "|") }
         let due = pending(lines(store, month: month), month: month, sent: sent)
         guard !due.isEmpty else { return }
@@ -64,7 +75,7 @@ enum BudgetAlerts {
                 sent["\(month)|\(alert.category)"] = alert.level.rawValue
             } catch { Diagnostics.shared.record("budget_alert_failed", ["category": alert.category]) }
         }
-        defaults.set(sent, forKey: sentKey)
+        defaults.set(sent, forKey: scopedKey(uid))
     }
 
     /// Same availability the Budget screen shows: this month's plan plus any rolled-over amount.
