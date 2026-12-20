@@ -104,7 +104,6 @@ struct TransactionsView: View {
             layout {
                 summaryTile("Entró", "+" + moneyText(income), theme.incomeText)
                 summaryTile("Salió", "−" + moneyText(spent), theme.ink)
-                summaryTile("Por revisar", "\(pendingCount)", theme.warnText)
             }
             GlassGroup(spacing: 8) {
                 HStack(spacing: 8) {
@@ -121,8 +120,9 @@ struct TransactionsView: View {
                 Text(LocalizedStringKey(title)).font(.ui(.subheadline, .semibold))
                 if count > 0 { Text("\(count)").font(.ui(.caption, .bold)).monospacedDigit() }
             }
-            .foregroundStyle(.primary).padding(.horizontal, 16).frame(minHeight: 44)
-            .glass(Capsule(), tint: selected ? theme.accent.opacity(0.35) : nil, interactive: true)
+            .foregroundStyle(selected && !theme.isDark ? Color.white : Color.primary).padding(.horizontal, 16).frame(minHeight: 44)
+            // Selected is a solid brand fill: the old 35% tint was a pale blob on the light page.
+            .glass(Capsule(), tint: selected ? (theme.isDark ? theme.accent.opacity(0.45) : theme.accent) : nil, interactive: true)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
