@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Hashable, Identifiable {
-    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review, loans, cashFlow, netWorth
+    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review, loans, cashFlow, netWorth, debtPlan
     /// A form sheet opened by a launch argument, for the screenshot workflow.
     case shot(String)
     var id: Self { self }
@@ -148,6 +148,7 @@ struct AppShell: View {
             case .review: WeekReviewView()
             case .loans: LoansView()
             case .cashFlow: CashFlowView()
+            case .debtPlan: PayoffPlanView()
             case .netWorth: NetWorthView()
             case .shot(let name): ShotSheet(name: name)
             }
@@ -178,6 +179,7 @@ struct MoreView: View {
         Entry(id: "sub", title: "Suscripciones", detail: "Cobros que se repiten", icon: "arrow.triangle.2.circlepath", color: 0x14998C, page: nil, sheet: .subscriptions),
         Entry(id: "cal", title: "Calendario de pagos", detail: "Qué vence cada día", icon: "calendar", color: 0xE0831F, page: nil, sheet: .calendar),
         Entry(id: "cash", title: "Flujo de caja", detail: "Tu saldo previsto", icon: "chart.line.uptrend.xyaxis", color: 0x2F9E6E, page: nil, sheet: .cashFlow),
+        Entry(id: "dp", title: "Plan de pago", detail: "Cuándo terminas de pagar tus deudas", icon: "calendar.badge.checkmark", color: 0xDB2F5F, page: nil, sheet: .debtPlan),
         Entry(id: "c", title: "Pregunta a Cuadra", detail: "Respuestas sobre tus datos", icon: "sparkles", color: 0x8B5CF6, page: nil, sheet: .chat),
         Entry(id: "s", title: "Espacio compartido", detail: "Gastos del hogar", icon: "person.2.fill", color: 0x14998C, page: nil, sheet: .shared),
         Entry(id: "a", title: "Ajustes", detail: "Tema, seguridad y respaldo", icon: "gearshape.fill", color: 0x64748B, page: nil, sheet: .settings),

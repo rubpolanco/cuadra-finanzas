@@ -576,6 +576,7 @@ struct DebtsView: View {
                         Text(moneyText(store.debtsTotalBase)).font(.sora(size: 36, .bold)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.white)
                         Text("\(store.debts.count) deudas · \(moneyText(store.debts.reduce(0) { $0 + store.converted($1.minimum, from: $1.currency) })) / mes").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xAABBD2))
                     }.padding(22).frame(maxWidth: .infinity, alignment: .leading).heroSurface()
+                    if !store.debts.isEmpty { DebtPlanCard() }
                     ForEach(store.debts) { debt in
                         VStack(alignment: .leading, spacing: 10) {
                             HStack { Text(LocalizedStringKey(debt.debtType == "credit_card" ? "Tarjeta de crédito" : "Préstamo")).font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text(debt.name).font(.ui(.caption, .semibold)).foregroundStyle(theme.accent) }
