@@ -93,7 +93,7 @@ struct SessionRaceTests {
 }
 
 @Suite struct SmartEntryAmountTests {
-    private func amount(_ text: String) -> Double? { SmartEntry.parse(text, accounts: [], isIncome: false, history: []).amount }
+    private func amount(_ text: String) -> Double? { SmartEntry.parse(text, accounts: [], isIncome: false, history: [], decimalSeparator: ".").amount }
     @Test func commaThousandsAndDotDecimalsStayAsBefore() {
         #expect(amount("Cena 1,250 con Visa") == 1_250)
         #expect(amount("Uber 350.50") == 350.5)

@@ -9,18 +9,16 @@ struct SmartEntry: Equatable {
     var category: String?
     var isIncome: Bool?
 
-    static func parse(_ text: String, accounts: [Account], isIncome: Bool, history: [Tx]) -> SmartEntry {
+    /// The decimal mark of the app language and country, which decides how an ambiguous "12.500" or "1,250" is read.
+    static var appDecimalSeparator: Character { AppLocale.current.decimalSeparator?.first ?? "." }
+
+    static func parse(_ text: String, accounts: [Account], isIncome: Bool, history: [Tx], decimalSeparator: Character = SmartEntry.appDecimalSeparator) -> SmartEntry {
         var entry = SmartEntry()
         var rest = text
         if let range = text.range(of: "[0-9][0-9,.]*", options: .regularExpression) {
             let raw = String(text[range])
             entry.hadNumber = true
-            // A sentence-ending dot or comma is not part of the number, and when both appear the last one is the decimal mark ("1.250,50").
-            let digits = raw.trimmingCharacters(in: CharacterSet(charactersIn: ",."))
-            let europeanStyle: Bool = { guard let comma = digits.lastIndex(of: ","), let dot = digits.lastIndex(of: ".") else { return false }; return comma > dot }()
-            // A lone comma with one or two digits after it is a decimal mark ("12,50"); three digits after it is thousands ("1,250").
-            let loneCommaDecimal = !digits.contains(".") && digits.filter { $0 == "," }.count == 1 && (1...2).contains(digits.split(separator: ",", omittingEmptySubsequences: false).last?.count ?? 0)
-            let amount = Double((europeanStyle || loneCommaDecimal) ? digits.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".") : digits.replacingOccurrences(of: ",", with: "")) ?? 0
+            let amount = Self.amount(from: raw, decimalSeparator: decimalSeparator)
             if amount > 0 { entry.amount = amount }
             rest = text.replacingOccurrences(of: raw, with: " ")
         }
@@ -39,5 +37,30 @@ struct SmartEntry: Equatable {
         else if lower.contains("cobré") || lower.contains("cobre") || lower.contains("ingreso") || lower.contains("nómina") || lower.contains("nomina") || lower.contains("me pagaron") { entry.category = "Ingresos"; entry.isIncome = true }
         else if let learned = Learner.suggest(merchant: merchantText, income: isIncome, history: history) { entry.category = learned.category }
         return entry
+    }
+    /// The number in a typed amount such as "1,250", "12.50" or "1.250,50". Pure: `decimalSeparator` is the locale's mark.
+    /// A trailing dot or comma is punctuation. When both marks appear the last one is the decimal. A mark that repeats is thousands.
+    /// A lone mark with one or two digits after it is decimal. With exactly three digits after it, it is decimal only if it is the
+    /// locale's own mark ("12.500" is 12.5 where the dot is decimal and 12500 where the comma is); otherwise thousands.
+    static func amount(from raw: String, decimalSeparator: Character) -> Double {
+        let text = raw.trimmingCharacters(in: CharacterSet(charactersIn: ",."))
+        func lone(_ mark: Character, at index: String.Index) -> Bool {
+            guard text.filter({ $0 == mark }).count == 1 else { return false }
+            switch text[text.index(after: index)...].count {
+            case ...2: return true
+            case 3: return mark == decimalSeparator
+            default: return mark == "."
+            }
+        }
+        let decimalMark: Character?
+        switch (text.lastIndex(of: ","), text.lastIndex(of: ".")) {
+        case let (comma?, dot?): decimalMark = comma > dot ? "," : "."
+        case let (comma?, nil): decimalMark = lone(",", at: comma) ? "," : nil
+        case let (nil, dot?): decimalMark = lone(".", at: dot) ? "." : nil
+        default: decimalMark = nil
+        }
+        var normalized = ""; var marked = false
+        for ch in text { if ch.isNumber { normalized.append(ch) } else if ch == decimalMark, !marked { normalized.append("."); marked = true } }
+        return Double(normalized) ?? 0
     }
 }
