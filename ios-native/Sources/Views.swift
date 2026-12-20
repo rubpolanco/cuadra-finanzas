@@ -422,7 +422,7 @@ struct BudgetsView: View {
                         VStack(spacing: 12) { incomeCard; leftCard }
                     }
                     if !store.budgets.isEmpty {
-                        Button { showMove = true } label: { Label("Mover dinero entre sobres", systemImage: "arrow.left.arrow.right").font(.ui(.subheadline, .semibold)).frame(maxWidth: .infinity, minHeight: 44) }
+                        Button { showMove = true } label: { Label("Mover entre sobres", systemImage: "arrow.left.arrow.right").font(.ui(.subheadline, .semibold)).lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44) }
                             .glassButton()
                     }
                     if store.budgets.isEmpty {
