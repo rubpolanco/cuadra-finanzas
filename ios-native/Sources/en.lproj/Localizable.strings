@@ -915,3 +915,10 @@
 "Día %lld: %@" = "Day %lld: %@";
 "Día %lld: sin gasto" = "Day %lld: no spending";
 "Rollover" = "Rollover";
+"Pagos registrados" = "Recorded payments";
+"Pagaste a otro miembro" = "You paid another member";
+"Otro miembro te pagó" = "Another member paid you";
+"Pago entre miembros" = "Payment between members";
+"Eliminar pago" = "Delete payment";
+"Sugerido: %@" = "Suggested: %@";
+"Revisa el monto." = "Check the amount.";

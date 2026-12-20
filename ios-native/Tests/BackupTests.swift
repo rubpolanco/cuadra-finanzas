@@ -69,6 +69,30 @@ import Foundation
         #expect(batches.first { $0.path == "/rest/v1/household_members" }?.rows.count == 1)
     }
 
+    @Test func settlementsRoundTripAndOldFilesStillDecode() throws {
+        var b = sample()
+        b.settlements = [Settlement(id: "m1", householdId: "h1", from: "me", to: "friend", amountCents: 3_000, date: "2026-12-10")]
+        let back = try #require(Backup.decode(try JSONEncoder().encode(b)))
+        #expect(back == b)
+        #expect(back.count == sample().count + 1)
+        // A file written before settlements existed has no key and decodes to nil.
+        let old = try JSONEncoder().encode(sample())
+        #expect(!String(decoding: old, as: UTF8.self).contains("settlements"))
+        #expect(try #require(Backup.decode(old)).settlements == nil)
+    }
+
+    @Test func settlementsUploadOnlyWhenEnabledAndOnlyOwnPayments() {
+        var b = sample()
+        b.settlements = [Settlement(id: "m1", householdId: "h1", from: "me", to: "friend", amountCents: 3_000, date: "2026-12-10"),
+                         Settlement(id: "m2", householdId: "h1", from: "friend", to: "me", amountCents: 500, date: "2026-12-11")]
+        #expect(b.uploadBatches(uid: "me", settlementsEnabled: false).first { $0.path == "/rest/v1/household_settlements" } == nil)
+        let batch = b.uploadBatches(uid: "me", settlementsEnabled: true).first { $0.path == "/rest/v1/household_settlements" }
+        #expect(batch?.rows.count == 1)
+        #expect(batch?.rows[0]["from_user"] as? String == "me")
+        #expect(batch?.rows[0]["amount_cents"] as? Int == 3_000)
+        #expect(batch?.rows[0]["user_id"] == nil)
+    }
+
     @Test func unionReplacesSameKeyAndKeepsTheRest() {
         let merged = Backup.union([("a", 1), ("b", 2)], [("b", 9), ("c", 3)]) { $0.0 }
         #expect(merged.map(\.1) == [1, 9, 3])

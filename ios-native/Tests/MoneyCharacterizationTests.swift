@@ -482,6 +482,7 @@ final class FakeRemote: RemoteSource {
     func fetchHouseholds() async throws -> [Household] { [] }
     func fetchMembers(householdId: String) async throws -> [HouseholdMember] { [] }
     func fetchSharedExpenses(householdId: String) async throws -> [SharedExpense] { [] }
+    func fetchSettlements(householdId: String) async throws -> [Settlement] { [] }
 }
 
 @Suite(.serialized) @MainActor

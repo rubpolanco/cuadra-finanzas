@@ -49,6 +49,7 @@ protocol RemoteSource {
     func fetchHouseholds() async throws -> [Household]
     func fetchMembers(householdId: String) async throws -> [HouseholdMember]
     func fetchSharedExpenses(householdId: String) async throws -> [SharedExpense]
+    func fetchSettlements(householdId: String) async throws -> [Settlement]
 }
 
 @MainActor
@@ -293,6 +294,10 @@ final class SupabaseClient: RemoteSource {
         let data = try await request("/rest/v1/shared_expenses?select=*&household_id=eq.\(householdId)&order=occurred_on.desc&limit=100")
         return try JSONDecoder().decode([SharedExpense].self, from: data)
     }
+    func fetchSettlements(householdId: String) async throws -> [Settlement] {
+        let data = try await request("/rest/v1/household_settlements?select=*&household_id=eq.\(householdId)&order=paid_on.desc&limit=200")
+        return try JSONDecoder().decode([Settlement].self, from: data)
+    }
     func addSharedExpense(householdId: String, merchant: String, amount: Double, category: String, date: String) async throws {
         guard let uid = userId else { return }
         _ = try await postJSON("/rest/v1/shared_expenses", ["household_id": householdId, "user_id": uid, "merchant": merchant, "category": category, "amount_cents": Int((amount * 100).rounded()), "occurred_on": date])
@@ -332,6 +337,8 @@ final class Store: ObservableObject {
     @Published var households: [Household] = []
     @Published var householdMembers: [HouseholdMember] = []
     @Published var sharedExpenses: [SharedExpense] = []
+    /// Recorded payments between members. Stays empty while SettleUpPayments.enabled is false.
+    @Published var settlements: [Settlement] = []
     @Published var activeHouseholdId: String?
     @Published var isDemo = false
     /// Local-only mode: real data kept on this iPhone under the fixed id "local", no account, nothing uploaded.
@@ -441,7 +448,7 @@ final class Store: ObservableObject {
     }
     private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules) }
     func backupFile() -> URL? {
-        let backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, base: Money.base, country: AppLocale.country, rates: Self.rates)
+        let backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, settlements: settlements, base: Money.base, country: AppLocale.country, rates: Self.rates)
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
         do { try data.write(to: url, options: [.atomic, .completeFileProtection]); return url } catch { return nil }
@@ -531,10 +538,11 @@ final class Store: ObservableObject {
         let txResult = try? await tx, accResult = try? await acc, dbtResult = try? await dbt, glsResult = try? await gls
         let bdgResult = try? await bdg, lbdResult = try? await lbd, trfResult = try? await trf, payResult = try? await pay
         let recResult = try? await rec, rlsResult = try? await rls, hshResult = try? await hsh
-        var members: [HouseholdMember] = [], shared: [SharedExpense] = []
+        var members: [HouseholdMember] = [], shared: [SharedExpense] = [], settled: [Settlement]? = nil
         if let first = hshResult?.first {
             members = (try? await remote.fetchMembers(householdId: first.id ?? "")) ?? []
             shared = (try? await remote.fetchSharedExpenses(householdId: first.id ?? "")) ?? []
+            if SettleUpPayments.enabled { settled = try? await remote.fetchSettlements(householdId: first.id ?? "") }
         }
         // A change made while the download was in flight is newer than what the server sent. Keep it
         // (it is still queued for upload) and let the next sync reconcile, instead of overwriting it.
@@ -552,7 +560,7 @@ final class Store: ObservableObject {
         recurringItems = keep(recResult, recurringItems)
         rules = keep(rlsResult, rules)
         households = keep(hshResult, households)
-        if let first = households.first { activeHouseholdId = first.id; householdMembers = members; sharedExpenses = shared }
+        if let first = households.first { activeHouseholdId = first.id; householdMembers = members; sharedExpenses = shared; if SettleUpPayments.enabled, let settled { settlements = settled } }
         syncFailed = failed
         if !failed { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "cuadra.lastSync") }
         await Reminders.reschedule(recurring: recurringItems, debts: debts)
@@ -618,7 +626,7 @@ final class Store: ObservableObject {
     }
     private func clearInMemory() {
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
-        households = []; householdMembers = []; sharedExpenses = []; activeHouseholdId = nil
+        households = []; householdMembers = []; sharedExpenses = []; settlements = []; activeHouseholdId = nil
     }
     func enterDemo() { isDemo = true }
     /// Deletes the cloud account first; local data is wiped only when that succeeds.
@@ -809,6 +817,22 @@ final class Store: ObservableObject {
         if isDemo { return }
         householdMembers = (try? await client.fetchMembers(householdId: id)) ?? []
         sharedExpenses = (try? await client.fetchSharedExpenses(householdId: id)) ?? []
+        if SettleUpPayments.enabled { settlements = (try? await client.fetchSettlements(householdId: id)) ?? settlements }
+    }
+    /// Records that the signed in member paid `to`. Does nothing while SettleUpPayments.enabled is false.
+    @discardableResult func recordSettlement(to: String, cents: Int, date: String) async -> Bool {
+        guard SettleUpPayments.enabled, let householdId = activeHouseholdId, !isDemo, let uid = client.userId,
+              SettleUpPayments.problem(from: uid, to: to, cents: cents, members: householdMembers.map(\.userId)) == nil else { return false }
+        let id = UUID().uuidString
+        settlements.insert(Settlement(id: id, householdId: householdId, from: uid, to: to, amountCents: cents, date: date), at: 0)
+        await queue("POST", "/rest/v1/household_settlements", ["id": id, "household_id": householdId, "from_user": uid, "to_user": to, "amount_cents": cents, "paid_on": date], upsert: true)
+        return true
+    }
+    @discardableResult func deleteSettlement(_ settlement: Settlement) async -> Bool {
+        guard SettleUpPayments.enabled, let id = settlement.id, settlement.from == client.userId else { return false }
+        settlements.removeAll { $0.id == id }
+        await queue("DELETE", "/rest/v1/household_settlements?id=eq.\(id)")
+        return true
     }
     @discardableResult func addSharedExpense(merchant: String, amount: Double, category: String, date: String) async -> Bool {
         guard let householdId = activeHouseholdId, !isDemo, let uid = client.userId else { return false }
