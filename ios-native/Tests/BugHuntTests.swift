@@ -91,3 +91,19 @@ struct SessionRaceTests {
         #expect(ReceiptParser.parse(["Ferreteria Lopez", "Factura No 45871", "Clavos 90.00"]).cents == 9_000)
     }
 }
+
+@Suite struct SmartEntryAmountTests {
+    private func amount(_ text: String) -> Double? { SmartEntry.parse(text, accounts: [], isIncome: false, history: []).amount }
+    @Test func commaThousandsAndDotDecimalsStayAsBefore() {
+        #expect(amount("Cena 1,250 con Visa") == 1_250)
+        #expect(amount("Uber 350.50") == 350.5)
+        #expect(amount("Super 1,250.75") == 1_250.75)
+    }
+    @Test func aSentenceEndingDotDoesNotLoseTheAmount() {
+        #expect(amount("Almuerzo 350.50.") == 350.5)
+        #expect(amount("Almuerzo 350,") == 350)
+    }
+    @Test func dotThousandsWithCommaDecimalsAreRead() {
+        #expect(amount("Cena 1.250,50") == 1_250.5)
+    }
+}

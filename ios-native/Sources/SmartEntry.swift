@@ -15,7 +15,10 @@ struct SmartEntry: Equatable {
         if let range = text.range(of: "[0-9][0-9,.]*", options: .regularExpression) {
             let raw = String(text[range])
             entry.hadNumber = true
-            let amount = Double(raw.replacingOccurrences(of: ",", with: "")) ?? 0
+            // A sentence-ending dot or comma is not part of the number, and when both appear the last one is the decimal mark ("1.250,50").
+            let digits = raw.trimmingCharacters(in: CharacterSet(charactersIn: ",."))
+            let europeanStyle: Bool = { guard let comma = digits.lastIndex(of: ","), let dot = digits.lastIndex(of: ".") else { return false }; return comma > dot }()
+            let amount = Double(europeanStyle ? digits.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".") : digits.replacingOccurrences(of: ",", with: "")) ?? 0
             if amount > 0 { entry.amount = amount }
             rest = text.replacingOccurrences(of: raw, with: " ")
         }
