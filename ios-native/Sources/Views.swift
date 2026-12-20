@@ -755,19 +755,27 @@ struct ReportsView: View {
                     Chart {
                         ForEach(Array(lastMonth.enumerated()), id: \.offset) { index, value in
                             LineMark(x: .value("Día", index + 1), y: .value("Gasto", value), series: .value("Mes", "prev"))
-                                .foregroundStyle(theme.muted.opacity(0.6)).lineStyle(StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                                .foregroundStyle(theme.muted.opacity(0.8)).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                         }
                         ForEach(Array(thisMonth.prefix(today).enumerated()), id: \.offset) { index, value in
                             LineMark(x: .value("Día", index + 1), y: .value("Gasto", value), series: .value("Mes", "now"))
-                                .foregroundStyle(theme.orange).lineStyle(StrokeStyle(lineWidth: 3))
+                                .foregroundStyle(theme.orange).lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
                         }
+                        // Direct label on the last point so the number is read off the line, not the axis.
+                        PointMark(x: .value("Día", today), y: .value("Gasto", now)).foregroundStyle(theme.orange).symbolSize(70)
+                            .annotation(position: .topLeading, spacing: 4) { Text(moneyText(now)).font(.ui(.caption2, .semibold)).foregroundStyle(theme.warnText) }
                     }
+                    .chartXAxis { AxisMarks(values: [1, 8, 15, 22, 29]) { _ in AxisValueLabel() } }
+                    .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                        AxisGridLine().foregroundStyle(theme.line)
+                        AxisValueLabel { if let amount = value.as(Double.self) { Text(amount.formatted(.number.notation(.compactName))) } }
+                    } }
                     .chartLegend(.hidden).frame(height: 160)
                     .accessibilityLabel(trf("Gasto acumulado del mes. Llevas %@ y el mes pasado a esta fecha %@.", moneyText(now), moneyText(before)))
                     HStack(spacing: 16) {
-                        Label("Este mes", systemImage: "circle.fill").foregroundStyle(theme.orange)
-                        Label("Mes pasado", systemImage: "circle").foregroundStyle(theme.muted)
-                    }.font(.ui(.caption)).labelStyle(.titleAndIcon)
+                        Label { Text("Este mes") } icon: { Image(systemName: "circle.fill").foregroundStyle(theme.orange) }
+                        Label { Text("Mes pasado") } icon: { Image(systemName: "minus").foregroundStyle(theme.muted) }
+                    }.font(.ui(.caption)).foregroundStyle(theme.muted).labelStyle(.titleAndIcon)
                 }
                 .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
             }
