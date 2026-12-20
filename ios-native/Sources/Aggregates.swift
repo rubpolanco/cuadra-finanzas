@@ -3,7 +3,10 @@ import Foundation
 /// Whole-cent conversion for amounts typed by the user. Rounds instead of truncating,
 /// because Double(19.99) * 100 is 1998.9999999999998.
 enum Cents {
-    static func from(_ amount: Double) -> Int { Int((amount * 100).rounded()) }
+    static func from(_ amount: Double) -> Int { clamped(amount * 100) }
+    /// Rounds to a whole number of cents. Int(Double) traps on NaN or values past Int.max, so typing a very long number must not crash:
+    /// the result is held to about 10^13 units, small enough that thousands of rows still add up without overflow.
+    static func clamped(_ cents: Double) -> Int { cents.isNaN ? 0 : Int(min(max(cents, -1e15), 1e15).rounded()) }
 }
 
 /// Pure money aggregation behind Home, Movimientos, Reportes and Presupuesto. No UI and no store,

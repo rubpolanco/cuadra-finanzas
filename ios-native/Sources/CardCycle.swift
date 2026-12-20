@@ -44,7 +44,7 @@ struct CardCycle: Equatable {
     /// One month of interest on `cents` at an annual rate in percent, rounded to whole cents.
     static func monthlyInterestCents(balanceCents: Int, apr: Double) -> Int {
         guard balanceCents > 0, apr > 0 else { return 0 }
-        return Int((Double(balanceCents) * apr / 100 / 12).rounded())
+        return Cents.clamped(Double(balanceCents) * apr / 100 / 12)
     }
 
     /// Balance at the last cutoff: today's balance undone by what posted after it (charges are negative, payments positive).

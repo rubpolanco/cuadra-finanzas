@@ -305,7 +305,7 @@ final class SupabaseClient: RemoteSource {
     }
     func addSharedExpense(householdId: String, merchant: String, amount: Double, category: String, date: String) async throws {
         guard let uid = userId else { return }
-        _ = try await postJSON("/rest/v1/shared_expenses", ["household_id": householdId, "user_id": uid, "merchant": merchant, "category": category, "amount_cents": Int((amount * 100).rounded()), "occurred_on": date])
+        _ = try await postJSON("/rest/v1/shared_expenses", ["household_id": householdId, "user_id": uid, "merchant": merchant, "category": category, "amount_cents": Cents.from(amount), "occurred_on": date])
     }
 
     func insertAccount(payload: [String: Any]) async throws -> Account {
@@ -451,7 +451,7 @@ final class Store: ObservableObject {
         rejected = []
         Persistence.saveRejected([], uid: uid)
     }
-    private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules) }
+    private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments, lastBudgets: lastMonthBudgets) }
     func backupFile(to directory: URL = FileManager.default.temporaryDirectory, name: String? = nil) -> URL? {
         let backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, settlements: settlements, base: Money.base, country: AppLocale.country, rates: Self.rates)
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
@@ -600,6 +600,11 @@ final class Store: ObservableObject {
         refreshLocalOffer()
     }
     func enterLocal() {
+        // Data kept from an earlier local session must come back on screen, or the next save would overwrite it with an empty snapshot.
+        if transactions.isEmpty, accounts.isEmpty, debts.isEmpty, goals.isEmpty, let snap = Persistence.load(uid: "local") {
+            transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
+            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []
+        }
         isLocal = true; wantsSignIn = false
         UserDefaults.standard.set(true, forKey: "cuadra.local")
         Diagnostics.shared.record("local_mode")
@@ -671,7 +676,7 @@ final class Store: ObservableObject {
     }
     @discardableResult func addTransaction(merchant: String, signedAmount: Double, category: String, account: String, currency: String, date: String, tags: [String], splits: [Split] = [], roundUp: Bool = false) async -> Bool {
         Diagnostics.shared.record("transaction_added", ["income": signedAmount >= 0 ? "1" : "0"])
-        let cents = Int((signedAmount * 100).rounded())
+        let cents = Cents.from(signedAmount)
         var effectiveCategory = category; var effectiveAccount = account; var effectiveTags = tags
         if let rule = rules.first(where: { merchant.lowercased().contains($0.merchantContains.lowercased()) }) { effectiveCategory = rule.category; if let ruleTags = rule.tags, !ruleTags.isEmpty { effectiveTags = ruleTags }; if let ruleAccount = rule.accountName, !ruleAccount.isEmpty { effectiveAccount = ruleAccount } }
         let id = UUID().uuidString
@@ -718,8 +723,8 @@ final class Store: ObservableObject {
     }
     func addToGoal(_ goal: Goal, amount: Double) async {
         guard amount > 0, let index = goals.firstIndex(where: { $0.id == goal.id }) else { return }
-        goals[index].currentCents += Int((amount * 100).rounded())
-        GoalPaceLog.record(goalId: goal.id ?? "", cents: Int((amount * 100).rounded()))
+        goals[index].currentCents += Cents.from(amount)
+        GoalPaceLog.record(goalId: goal.id ?? "", cents: Cents.from(amount))
         if let id = goal.id { await queue("PATCH", "/rest/v1/savings_goals?id=eq.\(id)", ["current_cents": goals[index].currentCents]) }
     }
     func toggleReviewed(_ tx: Tx) async {
@@ -754,7 +759,7 @@ final class Store: ObservableObject {
     private func adjustBalance(label: String, signedCents: Int, currency: String) async {
         guard signedCents != 0, let found = account(forLabel: label), let i = accounts.firstIndex(where: { $0.id == found.id }) else { return }
         let accountCurrency = accounts[i].currency
-        let delta = currency == accountCurrency ? signedCents : Int((Double(signedCents) * (Self.rates[currency] ?? 1) / (Self.rates[accountCurrency] ?? 1)).rounded())
+        let delta = currency == accountCurrency ? signedCents : Cents.clamped(Double(signedCents) * (Self.rates[currency] ?? 1) / (Self.rates[accountCurrency] ?? 1))
         accounts[i].balanceCents += delta
         if isDemo { return }
         guard let id = accounts[i].id else { return }
@@ -762,7 +767,7 @@ final class Store: ObservableObject {
     }
     func todayString() -> String { let f = Fmt.day; return f.string(from: Date()) }
     @discardableResult func recordTransfer(from: Account, to: Account, amount: Double, received: Double, note: String?) async -> Bool {
-        let sourceCents = Int((amount * 100).rounded()); let destCents = Int((received * 100).rounded())
+        let sourceCents = Cents.from(amount); let destCents = Cents.from(received)
         guard sourceCents > 0, destCents > 0, let fi = accounts.firstIndex(where: { $0.id == from.id }), let ti = accounts.firstIndex(where: { $0.id == to.id }), fi != ti else { return false }
         let id = UUID().uuidString, day = todayString()
         accounts[fi].balanceCents -= sourceCents; accounts[ti].balanceCents += destCents
@@ -809,7 +814,7 @@ final class Store: ObservableObject {
         if let id = rule.id { await queue("DELETE", "/rest/v1/transaction_rules?id=eq.\(id)") }
     }
     func reconcile(account: Account, verified: Double) async -> Bool {
-        let cents = Int((verified * 100).rounded())
+        let cents = Cents.from(verified)
         guard let i = accounts.firstIndex(where: { $0.id == account.id }) else { return false }
         accounts[i].balanceCents = cents
         if isDemo { return true }
@@ -856,13 +861,13 @@ final class Store: ObservableObject {
     }
     @discardableResult func addSharedExpense(merchant: String, amount: Double, category: String, date: String) async -> Bool {
         guard let householdId = activeHouseholdId, !isDemo, let uid = client.userId else { return false }
-        let id = UUID().uuidString, cents = Int((amount * 100).rounded())
+        let id = UUID().uuidString, cents = Cents.from(amount)
         sharedExpenses.insert(SharedExpense(id: id, householdId: householdId, merchant: merchant, category: category, amountCents: cents, date: date, paidBy: uid), at: 0)
         await queue("POST", "/rest/v1/shared_expenses", ["id": id, "household_id": householdId, "user_id": uid, "merchant": merchant, "category": category, "amount_cents": cents, "occurred_on": date], upsert: true)
         return true
     }
     @discardableResult func addAccount(name: String, institution: String, type: String, currency: String, balance: Double, last4: String, origin: String) async -> Bool {
-        let cents = Int((balance * 100).rounded())
+        let cents = Cents.from(balance)
         let id = UUID().uuidString
         accounts.append(Account(id: id, name: name, institution: institution, accountType: type, currency: currency, balanceCents: cents, lastFour: last4.isEmpty ? nil : last4, origin: origin))
         if isDemo { return true }
@@ -917,7 +922,7 @@ final class Store: ObservableObject {
         if let id = debt.id { await queue("DELETE", "/rest/v1/debts?id=eq.\(id)") }
     }
     func payDebt(_ debt: Debt, amount: Double) async {
-        let cents = Int((amount * 100).rounded())
+        let cents = Cents.from(amount)
         guard cents > 0, let index = debts.firstIndex(where: { $0.id == debt.id }) else { return }
         let newBalance = max(0, debts[index].currentCents - cents)
         debts[index].currentCents = newBalance
