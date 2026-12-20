@@ -40,8 +40,8 @@ struct LoanCalculatorTests {
         #expect(LoanCalculator.schedule(principalCents: 1_000_000, apr: 12, paymentCents: 0).neverPaysOff)
     }
 
-    @Test func tinyPrincipalPaymentHitsTheHundredYearCap() {
-        let s = LoanCalculator.schedule(principalCents: 1_000_000, apr: 12, paymentCents: 10_001)
+    @Test func slowPayoffHitsTheHundredYearCap() {
+        let s = LoanCalculator.schedule(principalCents: 100_000_000, apr: 12, paymentCents: 1_000_001)
         #expect(s.neverPaysOff)
         #expect(s.months == DebtPlanner.maxMonths)
     }
