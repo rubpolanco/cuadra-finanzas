@@ -41,7 +41,9 @@ struct TransactionRow: View {
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
     var body: some View {
-        HStack(spacing: 12) {
+        // At accessibility sizes the amount drops below the text; side by side it squeezed the merchant to one letter per line.
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             CategoryTile(category: tx.category)
             VStack(alignment: .leading, spacing: 2) {
                 Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(2)
@@ -765,7 +767,7 @@ struct ReportsView: View {
                         PointMark(x: .value("Día", today), y: .value("Gasto", now)).foregroundStyle(theme.orange).symbolSize(70)
                             .annotation(position: .topLeading, spacing: 4) { Text(moneyText(now)).font(.ui(.caption2, .semibold)).foregroundStyle(theme.warnText) }
                     }
-                    .chartXAxis { AxisMarks(values: [1, 8, 15, 22, 29]) { _ in AxisValueLabel() } }
+                    .chartXAxis { AxisMarks(values: [1, 8, 15, 22]) { _ in AxisValueLabel() } }
                     .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                         AxisGridLine().foregroundStyle(theme.line)
                         AxisValueLabel { if let amount = value.as(Double.self) { Text(amount.formatted(.number.notation(.compactName))) } }
