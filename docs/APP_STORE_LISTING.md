@@ -60,7 +60,7 @@ Cuadra no se conecta a tu banco ni mueve dinero.
 ## App privacy answers (match PrivacyInfo.xcprivacy)
 
 Data linked to the user, not used for tracking, purpose App Functionality: email address, name, user id, other financial info, photos (goal cover).
-Data not linked to the user, purpose Analytics: crash data, performance data, product interaction.
+Data not linked to the user, purpose Analytics: crash data, performance data, product interaction, device id (random install id), other diagnostic data (app version, OS version, device model).
 Tracking: none.
 
 ## Review notes (paste into App Review Information)
