@@ -1247,3 +1247,14 @@
 "Categorías deducibles" = "Deductible categories";
 "Totales y exportación" = "Totals and export";
 "Sin dato" = "No data";
+"Dividir" = "Split";
+"Total del movimiento" = "Transaction total";
+"Te pasaste" = "Over by";
+"Partes" = "Parts";
+"Quitar parte" = "Remove part";
+"Agregar parte" = "Add part";
+"Repartir en partes iguales" = "Split evenly";
+"Quitar división" = "Remove split";
+"Dividir movimiento" = "Split transaction";
+"Guardar división" = "Save split";
+"Las partes deben sumar exactamente el total." = "Parts must add up to the total exactly.";
