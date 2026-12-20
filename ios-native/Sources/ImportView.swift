@@ -28,6 +28,10 @@ struct ImportView: View {
             return .success(Preview(parsed: parsed, fresh: split.fresh, duplicates: split.duplicates))
         } catch { return .failure(error as? BankImport.Failure ?? .empty) }
     }
+    private func shown(_ iso: String) -> String {
+        guard let date = Fmt.day.date(from: iso) else { return iso }
+        return date.formatted(.dateTime.day().month(.abbreviated).year().locale(AppLanguage.current.locale))
+    }
     private struct Preview { let parsed: BankImport.Parsed; let fresh: [BankImport.Row]; let duplicates: Int }
 
     var body: some View {
@@ -46,6 +50,7 @@ struct ImportView: View {
             if let message { Section { Text(message).foregroundStyle(theme.muted) }.listRowBackground(RowGlass()) }
         }
         .sheetBackdrop()
+        .onAppear { if account.isEmpty { account = accountLabels.first ?? "Efectivo" } }
         .navigationTitle("Importar movimientos").navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $picking, allowedContentTypes: [.commaSeparatedText, .plainText, .data]) { result in load(result) }
         .alert("Importación lista", isPresented: Binding(get: { done != nil }, set: { if !$0 { done = nil; dismiss() } })) {
@@ -58,16 +63,16 @@ struct ImportView: View {
             LabeledContent("Nuevos", value: "\(preview.fresh.count)")
             LabeledContent("Ya estaban", value: "\(preview.duplicates)")
             if preview.parsed.unreadable > 0 { LabeledContent("No se pudieron leer", value: "\(preview.parsed.unreadable)") }
-            if let first = preview.fresh.map(\.date).min(), let last = preview.fresh.map(\.date).max() { LabeledContent("Fechas", value: first == last ? first : "\(first) a \(last)") }
-            LabeledContent("Salidas", value: moneyText(Double(preview.fresh.filter { $0.cents < 0 }.reduce(0) { $0 - $1.cents }) / 100, currency: currency)).privacy(privateMode)
-            LabeledContent("Entradas", value: moneyText(Double(preview.fresh.filter { $0.cents > 0 }.reduce(0) { $0 + $1.cents }) / 100, currency: currency)).privacy(privateMode)
+            if let first = preview.fresh.map(\.date).min(), let last = preview.fresh.map(\.date).max() { LabeledContent("Fechas", value: first == last ? shown(first) : trf("%@ a %@", shown(first), shown(last))) }
+            LabeledContent("Gastos", value: moneyText(Double(preview.fresh.filter { $0.cents < 0 }.reduce(0) { $0 - $1.cents }) / 100, currency: currency)).privacy(privateMode)
+            LabeledContent("Ingresos", value: moneyText(Double(preview.fresh.filter { $0.cents > 0 }.reduce(0) { $0 + $1.cents }) / 100, currency: currency)).privacy(privateMode)
         } header: { Text("Vista previa") } footer: {
             Text(preview.parsed.truncated ? trf("Solo se leen los primeros %lld movimientos del archivo.", BankImport.maxRows) : tr("Los saldos de la cuenta no cambian: el estado de cuenta ya está reflejado en ellos."))
         }.listRowBackground(RowGlass())
         Section("Primeros movimientos") {
             ForEach(Array(preview.fresh.prefix(5).enumerated()), id: \.offset) { _, row in
                 HStack {
-                    VStack(alignment: .leading) { Text(row.merchant).lineLimit(1); Text(row.date).font(.ui(.caption)).foregroundStyle(theme.muted) }
+                    VStack(alignment: .leading) { Text(row.merchant).lineLimit(2); Text(shown(row.date)).font(.ui(.caption)).foregroundStyle(theme.muted) }
                     Spacer(minLength: 8)
                     Text(moneyText(Double(row.cents) / 100, currency: currency)).monospacedDigit().foregroundStyle(row.cents < 0 ? theme.ink : theme.accent).privacy(privateMode)
                 }
