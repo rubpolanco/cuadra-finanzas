@@ -79,7 +79,7 @@ struct RootView: View {
             if newPhase == .active, oldPhase == .background { lock.lockOnReturn() }
             if newPhase == .active, lock.locked { Task { await lock.unlock() } }
             if newPhase == .active, store.signedIn { Task { await store.syncIfDue() } }
-            if newPhase == .active { Task { await MonthSummaryReminder.schedule() } }
+            if newPhase == .active { Task { await MonthSummaryReminder.schedule(); await WeekReviewReminder.schedule() } }
             if newPhase == .active, store.isActive { Task { await store.refreshRatesIfDue() } }
         }
         .task { if store.isDemo { await store.load() } else { await store.syncIfDue() } }
@@ -110,6 +110,7 @@ struct SettingsView: View {
     @AppStorage("cuadra.reminders") private var remindersOn = false
     @AppStorage(BudgetAlerts.key) private var budgetAlertsOn = false
     @AppStorage(MonthSummaryReminder.key) private var monthSummaryOn = false
+    @AppStorage(WeekReviewReminder.key) private var weekReviewOn = false
     @AppStorage("cuadra.private") private var privateMode = false
     private var csvText: String {
         let header = "date,description,category,account,amount,currency,reviewed"
@@ -197,6 +198,7 @@ struct SettingsView: View {
                     Toggle(isOn: $remindersOn) { Label("Recordatorios de pagos", systemImage: "bell.fill").labelStyle(.tile(0xE0831F)) }.onChange(of: remindersOn) { _, on in Task { await Reminders.toggle(on, store: store) } }
                     Toggle(isOn: $budgetAlertsOn) { Label("Alertas de presupuesto", systemImage: "chart.pie.fill").labelStyle(.tile(0xDB2F5F)) }.onChange(of: budgetAlertsOn) { _, on in Task { await BudgetAlerts.toggle(on) } }
                     Toggle(isOn: $monthSummaryOn) { Label("Resumen mensual", systemImage: "chart.line.uptrend.xyaxis").labelStyle(.tile(0x2F7DE1)) }.onChange(of: monthSummaryOn) { _, on in Task { await MonthSummaryReminder.toggle(on) } }
+                    Toggle(isOn: $weekReviewOn) { Label("Revisión semanal", systemImage: "calendar.badge.checkmark").labelStyle(.tile(0x14998C)) }.onChange(of: weekReviewOn) { _, on in Task { await WeekReviewReminder.toggle(on) } }
                 }.listRowBackground(RowGlass())
                 Section("Privacidad") { Toggle(isOn: $privateMode) { Label("Ocultar montos", systemImage: "eye.slash.fill").labelStyle(.tile(0x64748B)) } }.listRowBackground(RowGlass())
                 Section("Datos") {
