@@ -182,6 +182,7 @@ struct EditTransactionSheet: View {
     @State private var reviewed = true
     @State private var errorText: String?
     @State private var gate = SaveGate()
+    @State private var showSplit = false
     private var valid: Bool { !merchant.trimmingCharacters(in: .whitespaces).isEmpty && (typedAmount(amountText) ?? 0) > 0 }
     private func saveTapped() {
         let amount = typedAmount(amountText) ?? 0
@@ -201,10 +202,12 @@ struct EditTransactionSheet: View {
                     DatePicker("Fecha", selection: $date, displayedComponents: .date)
                     TextField("Etiquetas (separadas por coma)", text: $tagsText)
                     Toggle("Marcar como revisado", isOn: $reviewed)
+                    Button { showSplit = true } label: { Label("Dividir", systemImage: "rectangle.split.3x1").frame(minHeight: 44) }
                 }.listRowBackground(RowGlass())
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
+            .sheet(isPresented: $showSplit) { SplitSheet(tx: tx) }
             .safeAreaInset(edge: .top, spacing: 0) { TypeChipBar(isIncome: $isIncome) }
             .navigationTitle("Editar movimiento")
             .pinnedAction("Guardar", enabled: valid) { saveTapped() }

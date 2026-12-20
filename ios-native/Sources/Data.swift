@@ -399,7 +399,7 @@ final class Store: ObservableObject {
         return monitor
     }
     /// Writes apply locally first, then wait in the outbox until Supabase accepts them.
-    private func queue(_ method: String, _ path: String, _ payload: Any? = nil, upsert: Bool = false) async {
+    func queue(_ method: String, _ path: String, _ payload: Any? = nil, upsert: Bool = false) async {
         guard !isDemo, let uid = client.userId else { return }
         let body = payload.flatMap { try? JSONSerialization.data(withJSONObject: $0) }
         outbox.append(PendingOp(id: UUID().uuidString, method: method, path: path, body: body, upsert: upsert))
@@ -1002,7 +1002,7 @@ final class Store: ObservableObject {
     }
     @discardableResult func editTransaction(_ tx: Tx, merchant: String, cents: Int, category: String, account: String, date: String, tags: [String], reviewed: Bool) async -> Bool {
         guard let index = transactions.firstIndex(where: { ($0.id ?? "x") == (tx.id ?? "x") && $0.merchant == tx.merchant && $0.occurredOn == tx.occurredOn }) else { return false }
-        transactions[index] = Tx(id: tx.id, merchant: merchant, category: category, accountName: account, amountCents: cents, currency: tx.currency, occurredOn: date, reviewed: reviewed, tags: tags, splits: tx.splits)
+        transactions[index] = Tx(id: tx.id, merchant: merchant, category: category, accountName: account, amountCents: cents, currency: tx.currency, occurredOn: date, reviewed: reviewed, tags: tags, splits: transactions[index].splits)
         await adjustBalance(label: tx.accountName, signedCents: -tx.amountCents, currency: tx.currency)
         await adjustBalance(label: account, signedCents: cents, currency: tx.currency)
         if let id = tx.id { await queue("PATCH", "/rest/v1/transactions?id=eq.\(id)", ["merchant": merchant, "category": category, "account_name": account, "amount_cents": cents, "occurred_on": date, "tags": tags, "reviewed": reviewed]) }
