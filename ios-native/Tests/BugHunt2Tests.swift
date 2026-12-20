@@ -20,7 +20,8 @@ struct BugHunt2Tests {
         #expect(BudgetMath.plannedCents("1500.5") == 150_050)
         #expect(BudgetMath.plannedCents("-20") == 0)
         #expect(BudgetMath.plannedCents("") == 0)
-        #expect(BudgetMath.plannedCents("1e999") == 1_000_000_000_000_000)
+        #expect(BudgetMath.plannedCents("1e20") == 1_000_000_000_000_000)
+        #expect(BudgetMath.plannedCents("1e999") == 0) // not finite: refused, not clamped
     }
 
     @Test func dayOfMonthOnlyAcceptsOneToThirtyOne() {
