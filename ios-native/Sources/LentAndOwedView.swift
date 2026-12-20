@@ -95,12 +95,15 @@ struct AddLoanSheet: View {
     @State private var due = Date()
     @State private var note = ""
     @State private var failed = false
+    @State private var gate = SaveGate()
 
+    private var cents: Int { Cents.from(typedAmount(amountText) ?? 0) }
+    private var canSave: Bool { LentAndOwed.problem(counterparty: person, direction: lent ? "lent" : "owed", cents: cents, date: Fmt.day.string(from: date), dueOn: hasDue ? Fmt.day.string(from: due) : nil) == nil }
     private var currencies: [String] { Array(Set(store.accounts.map(\.currency) + [Money.base])).sorted() }
 
     private func saveTapped() {
-        let cents = Cents.from(Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0)
-                            Task {
+        guard canSave else { return }
+                            gate.run {
                                 let ok = await store.addLoan(counterparty: person, direction: lent ? "lent" : "owed", amountCents: cents, currency: currency, date: Fmt.day.string(from: date), dueOn: hasDue ? Fmt.day.string(from: due) : nil, note: note.trimmingCharacters(in: .whitespaces))
                                 if ok { dismiss() } else { failed = true }
                             }
@@ -124,11 +127,11 @@ struct AddLoanSheet: View {
             .background(AuroraBackground())
             .navigationTitle("Nuevo préstamo")
             .navigationBarTitleDisplayMode(.inline)
-            .pinnedAction("Guardar", enabled: true) { saveTapped() }
+            .pinnedAction("Guardar", enabled: canSave) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Guardar") { saveTapped() }
+                    Button("Guardar") { saveTapped() }.disabled(!canSave)
                 }
             }
         }
@@ -143,10 +146,13 @@ struct LoanRepaymentSheet: View {
     @State private var amountText = ""
     @State private var date = Date()
     @State private var failed = false
+    @State private var gate = SaveGate()
 
+    private var cents: Int { Cents.from(typedAmount(amountText) ?? 0) }
     private func saveTapped() {
-        let cents = Cents.from(Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0)
-                            Task { if await store.recordLoanRepayment(loan, cents: cents, date: Fmt.day.string(from: date)) { dismiss() } else { failed = true } }
+        guard cents > 0 else { return }
+        let amount = cents
+                            gate.run { if await store.recordLoanRepayment(loan, cents: amount, date: Fmt.day.string(from: date)) { dismiss() } else { failed = true } }
     }
     var body: some View {
         NavigationStack {
@@ -163,11 +169,11 @@ struct LoanRepaymentSheet: View {
             .background(AuroraBackground())
             .navigationTitle("Registrar pago")
             .navigationBarTitleDisplayMode(.inline)
-            .pinnedAction("Guardar", enabled: true) { saveTapped() }
+            .pinnedAction("Guardar", enabled: cents > 0) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Guardar") { saveTapped() }
+                    Button("Guardar") { saveTapped() }.disabled(cents <= 0)
                 }
             }
             .onAppear { if amountText.isEmpty { amountText = String(format: "%.2f", Double(LentAndOwed.remainingCents(loan, store.loanRepayments)) / 100) } }

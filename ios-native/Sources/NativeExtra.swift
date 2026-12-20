@@ -251,12 +251,14 @@ struct RecurringSheet: View {
     @State private var nextOn = Date()
     @State private var isIncome = false
     @State private var active = true
+    @State private var gate = SaveGate()
+    private var valid: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty && (typedAmount(amountText) ?? 0) > 0 }
     private func saveTapped() {
-        let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                            guard amount > 0, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        let amount = typedAmount(amountText) ?? 0
+                            guard valid else { return }
                             let formatter = Fmt.day
-                            let updated = RecurringItem(id: item?.id, name: name.trimmingCharacters(in: .whitespaces), amountCents: Int((amount * 100).rounded()), currency: item?.currency ?? "DOP", category: category, accountId: item?.accountId, type: isIncome ? "income" : "expense", frequency: frequency, nextOn: formatter.string(from: nextOn), active: active)
-                            Task { if await store.saveRecurring(updated) { dismiss() } }
+                            let updated = RecurringItem(id: item?.id, name: name.trimmingCharacters(in: .whitespaces), amountCents: Cents.from(amount), currency: item?.currency ?? "DOP", category: category, accountId: item?.accountId, type: isIncome ? "income" : "expense", frequency: frequency, nextOn: formatter.string(from: nextOn), active: active)
+                            gate.run { if await store.saveRecurring(updated) { dismiss() } }
     }
     var body: some View {
         NavigationStack {
@@ -273,11 +275,11 @@ struct RecurringSheet: View {
             .sheetBackdrop().dismissKeyboardOnScroll()
             .safeAreaInset(edge: .top, spacing: 0) { TypeChipBar(isIncome: $isIncome) }
             .navigationTitle(item == nil ? "Nuevo recurrente" : "Editar recurrente")
-            .pinnedAction("Guardar", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }
+            .pinnedAction("Guardar", enabled: valid) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { saveTapped() }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("Guardar") { saveTapped() }.disabled(!valid)
                 }
             }
             .onAppear {
@@ -299,7 +301,8 @@ struct TransferSheet: View {
     @State private var amountText = ""
     @State private var noteText = ""
     @State private var errorText: String?
-    private var amount: Double { Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
+    @State private var gate = SaveGate()
+    private var amount: Double { typedAmount(amountText) ?? 0 }
     private var fromCurrency: String { store.accounts.first(where: { $0.id == fromId })?.currency ?? Money.base }
     private var toCurrency: String { store.accounts.first(where: { $0.id == toId })?.currency ?? Money.base }
     private var received: Double {
@@ -307,7 +310,7 @@ struct TransferSheet: View {
         return amount * (Store.rates[from.currency] ?? 1) / (Store.rates[to.currency] ?? 1)
     }
     private func saveTapped() {
-        Task {
+        gate.run {
                                 guard let from = store.accounts.first(where: { $0.id == fromId }), let to = store.accounts.first(where: { $0.id == toId }), from.id != to.id, amount > 0 else { errorText = "Selecciona dos cuentas distintas y un monto válido."; return }
                                 if await store.recordTransfer(from: from, to: to, amount: amount, received: received, note: noteText.isEmpty ? nil : noteText) { Haptics.success(); dismiss() } else { Haptics.failure(); errorText = "No pudimos guardar la transferencia." }
                             }
@@ -348,13 +351,14 @@ struct ReconcileSheet: View {
     @Environment(\.cuadraTheme) private var theme
     @State private var amountText = ""
     @State private var errorText: String?
+    @State private var gate = SaveGate()
     private var difference: Double { amountValue(amountText) - account.balance }
     private var differenceNote: String {
         abs(difference) < 0.005 ? tr("Coincide con Cuadra") : trf("Diferencia con Cuadra: %@", (difference < 0 ? "−" : "+") + moneyText(abs(difference), currency: account.currency))
     }
     private func saveTapped() {
-        let value = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                            Task { if await store.reconcile(account: account, verified: value) { dismiss() } else { errorText = "No pudimos guardar la conciliación." } }
+        guard let value = typedAmount(amountText) else { return }
+                            gate.run { if await store.reconcile(account: account, verified: value) { dismiss() } else { errorText = "No pudimos guardar la conciliación." } }
     }
     var body: some View {
         NavigationStack {
@@ -369,11 +373,11 @@ struct ReconcileSheet: View {
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Conciliar")
-            .pinnedAction("Guardar conciliación", enabled: true) { saveTapped() }
+            .pinnedAction("Guardar conciliación", enabled: typedAmount(amountText) != nil) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar conciliación") { saveTapped() }
+                    Button("Guardar conciliación") { saveTapped() }.disabled(typedAmount(amountText) == nil)
                 }
             }
             .onAppear { amountText = "\(account.balance)" }
@@ -388,9 +392,10 @@ struct RuleSheet: View {
     @State private var category = "Alimentación"
     @State private var account = ""
     @State private var tagsText = ""
+    @State private var gate = SaveGate()
     private func saveTapped() {
         let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-                            Task { if await store.addRule(merchant: merchant.trimmingCharacters(in: .whitespaces).lowercased(), category: category, account: account, tags: tags) { dismiss() } }
+                            gate.run { if await store.addRule(merchant: merchant.trimmingCharacters(in: .whitespaces).lowercased(), category: category, account: account, tags: tags) { dismiss() } }
     }
     var body: some View {
         NavigationStack {
@@ -515,7 +520,7 @@ struct SharedView: View {
     private var settleCard: some View {
         let me = store.client.userId ?? ""
         let balances = SettleUp.balances(paid: store.sharedExpenses.map { ($0.paidBy, $0.amountCents) }, members: store.householdMembers.map(\.userId))
-        let payments = SettleUpPayments.enabled ? SettleUp.payments(SettleUpPayments.applying(store.settlements, to: balances)) : SettleUp.payments(balances)
+        let payments = SettleUpPayments.enabled ? SettleUp.payments(SettleUpPayments.applying(store.activeSettlements, to: balances)) : SettleUp.payments(balances)
         return VStack(alignment: .leading, spacing: 8) {
             Text("Cuentas claras").font(.ui(.headline)).foregroundStyle(theme.ink)
             if payments.isEmpty { Text("Todo está al día.").font(.ui(.subheadline)).foregroundStyle(theme.muted) }

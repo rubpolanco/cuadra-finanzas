@@ -982,10 +982,16 @@ struct GoalContributeSheet: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     @State private var amountText = ""
+    @State private var gate = SaveGate()
     private var remaining: Double { Double(goal.targetCents - goal.currentCents) / 100 }
     private var afterPercent: Int {
         guard goal.targetCents > 0 else { return 0 }
-        return min(100, Int(((Double(goal.currentCents) / 100 + amountValue(amountText)) / (Double(goal.targetCents) / 100) * 100).rounded()))
+        return min(100, Cents.clamped((Double(goal.currentCents) / 100 + amountValue(amountText)) / (Double(goal.targetCents) / 100) * 100))
+    }
+    private func saveTapped() {
+        let amount = typedAmount(amountText) ?? 0
+        guard amount > 0 else { return }
+        gate.run { await store.addToGoal(goal, amount: amount); Haptics.success(); dismiss() }
     }
     private var quickOptions: [QuickAmount] {
         QuickAmounts.goal(remaining: remaining).map { value in
@@ -1004,20 +1010,12 @@ struct GoalContributeSheet: View {
             }
             .quickAmounts(quickOptions, text: $amountText)
             .sheetBackdrop().dismissKeyboardOnScroll()
-            .pinnedAction("Guardar", enabled: amountValue(amountText) > 0) {
-                let amount = amountValue(amountText)
-                guard amount > 0 else { return }
-                Task { await store.addToGoal(goal, amount: amount); Haptics.success(); dismiss() }
-            }
+            .pinnedAction("Guardar", enabled: (typedAmount(amountText) ?? 0) > 0) { saveTapped() }
             .navigationTitle("Aportar")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") {
-                        let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                        guard amount > 0 else { return }
-                        Task { await store.addToGoal(goal, amount: amount); Haptics.success(); dismiss() }
-                    }.disabled((Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
+                    Button("Guardar") { saveTapped() }.disabled((typedAmount(amountText) ?? 0) <= 0)
                 }
             }
         }
@@ -1042,8 +1040,9 @@ struct AddGoalSheet: View {
         return "data:image/jpeg;base64,\(jpeg.base64EncodedString())"
     }
     @State private var errorText: String?
+    @State private var gate = SaveGate()
     private func saveTapped() {
-        Task {
+        gate.run {
                                 let target = Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0
                                 let current = Double(currentText.replacingOccurrences(of: ",", with: ".")) ?? 0
                                 guard !name.trimmingCharacters(in: .whitespaces).isEmpty, target > 0 else { errorText = "Completa nombre y meta."; return }
@@ -1090,12 +1089,13 @@ struct AddAccountSheet: View {
     @State private var last4 = ""
     @State private var origin = "manual"
     @State private var errorText: String?
+    @State private var gate = SaveGate()
     private func saveTapped() {
-        Task {
+        gate.run {
                                 let balance = Double(balanceText.replacingOccurrences(of: ",", with: ".")) ?? 0
                                 let trimmedName = name.trimmingCharacters(in: .whitespaces); let trimmedInstitution = institution.trimmingCharacters(in: .whitespaces); let trimmedLast4 = last4.trimmingCharacters(in: .whitespaces)
                                 let savedOk: Bool
-                                if let existing { savedOk = await store.updateAccount(Account(id: existing.id, name: trimmedName, institution: trimmedInstitution, accountType: type, currency: currency, balanceCents: Int((balance * 100).rounded()), lastFour: trimmedLast4.isEmpty ? nil : trimmedLast4, origin: origin)) }
+                                if let existing { savedOk = await store.updateAccount(Account(id: existing.id, name: trimmedName, institution: trimmedInstitution, accountType: type, currency: currency, balanceCents: Cents.from(balance), lastFour: trimmedLast4.isEmpty ? nil : trimmedLast4, origin: origin)) }
                                 else { savedOk = await store.addAccount(name: trimmedName, institution: trimmedInstitution, type: type, currency: currency, balance: balance, last4: trimmedLast4, origin: origin) }
                                 if savedOk { dismiss() } else { errorText = "No pudimos guardar la cuenta." }
                             }

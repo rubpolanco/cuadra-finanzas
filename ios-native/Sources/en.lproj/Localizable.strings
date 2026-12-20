@@ -978,3 +978,4 @@
 "Siguiente" = "Next";
 "Atrás" = "Back";
 "Paso %lld de %lld" = "Step %lld of %lld";
+"El día debe estar entre 1 y 31." = "The day must be between 1 and 31.";

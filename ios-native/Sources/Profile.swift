@@ -228,14 +228,14 @@ struct CurrencySettingsView: View {
     private var others: [String] { Store.currencyCodes.filter { $0 != base } }
     private func inUse(_ code: String) -> Bool {
         store.accounts.contains { $0.currency == code } || store.debts.contains { $0.currency == code } || store.goals.contains { $0.currency == code }
-            || store.transactions.contains { $0.currency == code } || store.recurringItems.contains { $0.currency == code }
+            || store.transactions.contains { $0.currency == code } || store.recurringItems.contains { $0.currency == code } || store.loans.contains { $0.currency == code }
     }
     private func load() { for code in others { rateText[code] = rateString(Store.rates[code] ?? 0) } }
     private func rateString(_ value: Double) -> String { value == 0 ? "" : String(format: "%g", (value * 10000).rounded() / 10000) }
     private func binding(_ code: String) -> Binding<String> {
         Binding(get: { rateText[code] ?? "" }, set: { text in
             rateText[code] = text
-            if let value = Double(text.replacingOccurrences(of: ",", with: ".")), value > 0 {
+            if let value = typedAmount(text), value > 0 {
                 Store.rates[code] = value; Store.markManual(code); Store.persistRates(); store.objectWillChange.send()
             }
         })
@@ -311,7 +311,7 @@ struct AddCurrencySheet: View {
     @State private var code = ""
     @State private var rateText = ""
     private var available: [CurrencyInfo] { CurrencyInfo.all(including: "").filter { Store.rates[$0.code] == nil } }
-    private var rate: Double { Double(rateText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
+    private var rate: Double { typedAmount(rateText).flatMap { $0 > 0 ? $0 : nil } ?? 0 }
     private func saveTapped() {
         Store.rates[code] = rate; Store.markManual(code); Store.persistRates(); store.objectWillChange.send(); dismiss()
     }

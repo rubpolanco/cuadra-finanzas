@@ -34,7 +34,7 @@ struct EnvelopeMoveSheet: View {
     @State private var errorText: String?
 
     private var source: Row? { rows.first { $0.category == from } }
-    private var cents: Int { Int((amountValue(amountText) * 100).rounded()) }
+    private var cents: Int { Cents.from(amountValue(amountText)) }
     private var movable: Int { source.map { EnvelopeMath.movable(planned: $0.baseCents, available: $0.availableCents) } ?? 0 }
     private var quick: [QuickAmount] { movable > 0 ? [QuickAmount(label: tr("Todo lo disponible"), value: Double(movable) / 100)] : [] }
 

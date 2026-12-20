@@ -8,6 +8,9 @@ enum BudgetMath {
         return max(0, planned - spentLastMonth)
     }
 
+    /// Cents typed for one plan line: a comma or dot decimal mark, never negative, huge input held in range, anything unreadable is 0.
+    static func plannedCents(_ text: String) -> Int { max(0, Cents.from(typedAmount(text) ?? 0)) }
+
     enum AssignState: Equatable { case over, balanced, remaining }
 
     /// Where the plan stands against income: over-assigned, fully assigned, or money still to give a job. Display only.

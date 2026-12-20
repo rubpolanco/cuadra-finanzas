@@ -534,7 +534,7 @@ final class Store: ObservableObject {
     func converted(_ amount: Double, from currency: String) -> Double { amount * (Self.rates[currency] ?? 1) }
     /// Currencies in use that have no rate; their amounts are counted 1 to 1 until a rate is added.
     var currenciesMissingRate: [String] {
-        let used = Set(accounts.map(\.currency) + debts.map(\.currency) + goals.map(\.currency) + transactions.map(\.currency) + recurringItems.map(\.currency))
+        let used = Set(accounts.map(\.currency) + debts.map(\.currency) + goals.map(\.currency) + transactions.map(\.currency) + recurringItems.map(\.currency) + loans.map(\.currency))
         return used.filter { Self.rates[$0] == nil }.sorted()
     }
     var accountsTotalBase: Double { accounts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
@@ -870,7 +870,7 @@ final class Store: ObservableObject {
         let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
         let code = String((0..<6).map { _ in alphabet[Int.random(in: 0..<alphabet.count)] })
         households.append(Household(id: id, name: name, ownerId: uid, inviteCode: code))
-        activeHouseholdId = id; householdMembers = [HouseholdMember(userId: uid, role: "owner")]; sharedExpenses = []
+        activeHouseholdId = id; householdMembers = [HouseholdMember(userId: uid, role: "owner")]; sharedExpenses = []; settlements = []
         await queue("POST", "/rest/v1/households", ["id": id, "owner_id": uid, "name": name, "invite_code": code], upsert: true)
         await queue("POST", "/rest/v1/household_members", ["household_id": id, "user_id": uid, "role": "owner"], upsert: true)
         return true
@@ -884,7 +884,7 @@ final class Store: ObservableObject {
         if isDemo { return }
         householdMembers = (try? await client.fetchMembers(householdId: id)) ?? []
         sharedExpenses = (try? await client.fetchSharedExpenses(householdId: id)) ?? []
-        if SettleUpPayments.enabled { settlements = (try? await client.fetchSettlements(householdId: id)) ?? settlements }
+        if SettleUpPayments.enabled { settlements = (try? await client.fetchSettlements(householdId: id)) ?? settlements.filter { $0.householdId == id } }
     }
     /// Records that the signed in member paid `to`. Does nothing while SettleUpPayments.enabled is false.
     @discardableResult func recordSettlement(to: String, cents: Int, date: String) async -> Bool {
@@ -895,6 +895,8 @@ final class Store: ObservableObject {
         await queue("POST", "/rest/v1/household_settlements", ["id": id, "household_id": householdId, "from_user": uid, "to_user": to, "amount_cents": cents, "paid_on": date], upsert: true)
         return true
     }
+    /// Payments of the group on screen; a list kept from another group must not count in this group's balances.
+    var activeSettlements: [Settlement] { settlements.filter { $0.householdId == activeHouseholdId } }
     // MARK: Lent and owed. Every method does nothing while LentAndOwed.enabled is false.
     @discardableResult func addLoan(counterparty: String, direction: String, amountCents: Int, currency: String, date: String, dueOn: String?, note: String?) async -> Bool {
         guard LentAndOwed.enabled, !isDemo, LentAndOwed.problem(counterparty: counterparty, direction: direction, cents: amountCents, date: date, dueOn: dueOn) == nil else { return false }

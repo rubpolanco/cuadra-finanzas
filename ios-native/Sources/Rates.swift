@@ -52,7 +52,7 @@ extension Store {
     }
 
     private var usedCurrencies: Set<String> {
-        Set(accounts.map(\.currency) + debts.map(\.currency) + goals.map(\.currency) + transactions.map(\.currency) + recurringItems.map(\.currency))
+        Set(accounts.map(\.currency) + debts.map(\.currency) + goals.map(\.currency) + transactions.map(\.currency) + recurringItems.map(\.currency) + loans.map(\.currency))
     }
 
     /// Downloads today's rates for every currency in use. Returns false when offline or the service refuses.

@@ -3,6 +3,24 @@ import SwiftUI
 /// Amount typed in a sheet. Accepts a comma as the decimal mark.
 func amountValue(_ text: String) -> Double { Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0 }
 
+/// The typed number, or nil when the field is empty, not a number, or not finite ("inf", "nan"). Zero and negatives are returned as typed.
+func typedAmount(_ text: String) -> Double? {
+    Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")).flatMap { $0.isFinite ? $0 : nil }
+}
+
+/// A day of the month typed in a field: nil when empty or outside 1...31.
+func dayOfMonth(_ text: String) -> Int? { Int(text.trimmingCharacters(in: .whitespaces)).flatMap { (1...31).contains($0) ? $0 : nil } }
+
+/// Keeps a second tap on Save from starting a second save while the first is still running.
+@MainActor final class SaveGate {
+    private(set) var busy = false
+    func run(_ work: @escaping @MainActor () async -> Void) {
+        guard !busy else { return }
+        busy = true
+        Task { await work(); busy = false }
+    }
+}
+
 func currencySymbol(_ code: String) -> String {
     if code == Money.base { return Money.symbol }
     let formatter = NumberFormatter()

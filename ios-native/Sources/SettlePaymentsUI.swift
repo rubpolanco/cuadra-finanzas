@@ -17,10 +17,10 @@ struct SettlePaymentsSection: View {
                 ForEach(payments.filter { $0.from == me }) { p in
                     Button("Registrar pago") { settling = p }.glassButton().frame(minHeight: 44)
                 }
-                if !store.settlements.isEmpty {
+                if !store.activeSettlements.isEmpty {
                     Divider()
                     Text("Pagos registrados").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted)
-                    ForEach(store.settlements) { s in
+                    ForEach(store.activeSettlements) { s in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(s.from == me ? "Pagaste a otro miembro" : s.to == me ? "Otro miembro te pagó" : "Pago entre miembros").font(.ui(.subheadline)).foregroundStyle(theme.ink)
@@ -48,11 +48,13 @@ struct SettleRecordSheet: View {
     @State private var amountText = ""
     @State private var date = Date()
     @State private var failed = false
+    @State private var gate = SaveGate()
 
-    private var cents: Int { Cents.from(Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) }
+    private var cents: Int { Cents.from(typedAmount(amountText) ?? 0) }
 
     private func saveTapped() {
-        Task {
+        guard cents > 0 else { return }
+        gate.run {
                                 if await store.recordSettlement(to: payment.to, cents: cents, date: Fmt.day.string(from: date)) { dismiss() } else { failed = true }
                             }
     }
@@ -71,11 +73,11 @@ struct SettleRecordSheet: View {
             .background(AuroraBackground())
             .navigationTitle("Registrar pago")
             .navigationBarTitleDisplayMode(.inline)
-            .pinnedAction("Guardar", enabled: true) { saveTapped() }
+            .pinnedAction("Guardar", enabled: cents > 0) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Guardar") { saveTapped() }
+                    Button("Guardar") { saveTapped() }.disabled(cents <= 0)
                 }
             }
             .onAppear { if amountText.isEmpty { amountText = String(format: "%.2f", Double(payment.cents) / 100) } }
