@@ -881,3 +881,11 @@
 "No pudimos actualizar. Revisa tu conexión." = "Could not update. Check your connection.";
 "Actualización automática" = "Automatic update";
 "Tasas de referencia de ExchangeRate-API (open.er-api.com). Solo se envía el código de tu moneda principal, ningún dato tuyo." = "Reference rates from ExchangeRate-API (open.er-api.com). Only your main currency code is sent, nothing about you.";
+"Ciclo de la tarjeta" = "Card cycle";
+"Días al corte" = "Days to cutoff";
+"Días al pago" = "Days to payment";
+"Saldo del estado de cuenta" = "Statement balance";
+"Sin una cuenta con el nombre de la tarjeta, solo se muestra el saldo actual." = "No account matches the card name, so only the current balance is shown.";
+"Si pagas el estado completo evitas %@ en intereses este mes." = "Paying the full statement avoids %@ in interest this month.";
+"hoy" = "today";
+"mañana" = "tomorrow";

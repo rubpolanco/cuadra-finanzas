@@ -556,6 +556,7 @@ struct DebtsView: View {
                                 if let closing = debt.closingDay { detail(label: "Corte", value: "\(closing)") }
                             }
                             if let info = closingInfo(debt) { Text(info).font(.ui(.caption)).foregroundStyle(theme.muted) }
+                            CardCycleCard(debt: debt)
                             GlassGroup(spacing: 10) { HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.glassButton(prominent: true).tint(theme.accent); Button("Simular") { simulating = debt }.glassButton(); Button("Editar") { editingDebt = debt }.glassButton() } }
                         }.padding(18).glassCard(16).contextMenu { Button("Eliminar deuda", role: .destructive) { Task { await store.deleteDebt(debt) } } }
                     }
