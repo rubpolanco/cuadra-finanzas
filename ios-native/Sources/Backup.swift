@@ -31,8 +31,10 @@ struct Backup: Codable, Equatable {
 
     /// Rows in the file, all tables together.
     var count: Int {
-        transactions.count + accounts.count + debts.count + goals.count + budgets.count + lastBudgets.count + transfers.count
-            + recurring.count + rules.count + payments.count + households.count + sharedExpenses.count + (settlements?.count ?? 0) + (loans?.count ?? 0) + (loanRepayments?.count ?? 0)
+        let main: Int = transactions.count + accounts.count + debts.count + goals.count + budgets.count + lastBudgets.count + transfers.count
+        let more: Int = recurring.count + rules.count + payments.count + households.count + sharedExpenses.count
+        let optional: Int = (settlements?.count ?? 0) + (loans?.count ?? 0) + (loanRepayments?.count ?? 0)
+        return main + more + optional
     }
 
     static func make(snapshot s: Snapshot, households: [Household], sharedExpenses: [SharedExpense], settlements: [Settlement] = [], loans: [Loan] = [], loanRepayments: [LoanRepayment] = [], base: String, country: String, rates: [String: Double], now: Date = Date()) -> Backup {
