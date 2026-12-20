@@ -23,6 +23,8 @@ struct AskData {
     var goals: [Goal] = []
     var recurring: [RecurringItem] = []
     var subscriptionsMonthlyCents = 0
+    /// Assets added by hand, in base cents. Zero when there are none, so net worth is accounts less debts as before.
+    var assetsCents = 0
     var subscriptionCount = 0
     var safe: SafeToSpend.Breakdown? = nil
     /// Currencies in use that have no exchange rate; they are counted 1 to 1 and the answer says so.
@@ -233,7 +235,7 @@ enum AskMath {
         data.debts.filter { $0.currentCents > 0 }.reduce(0) { $0 + Cents.clamped(data.convert(Double($1.minimumCents), $1.currency)) }
     }
 
-    static func netWorthCents(_ data: AskData) -> Int { accountsCents(data) - debtsCents(data) }
+    static func netWorthCents(_ data: AskData) -> Int { accountsCents(data) + data.assetsCents - debtsCents(data) }
 
     /// Safe to spend this month and what that allows per remaining day, today included. Never a negative daily figure.
     static func safeToSpend(_ data: AskData) -> (monthCents: Int, perDayCents: Int, daysLeft: Int)? {

@@ -216,11 +216,11 @@ enum AskEngine {
     }
 
     private static func netWorth(_ data: AskData) -> AskAnswer {
-        if data.accounts.isEmpty && data.debts.isEmpty { return AskAnswer(text: tr("Aún no hay cuentas ni deudas para calcular tu patrimonio."), destination: .accounts) }
+        if data.accounts.isEmpty && data.debts.isEmpty && data.assetsCents == 0 { return AskAnswer(text: tr("Aún no hay cuentas ni deudas para calcular tu patrimonio."), destination: .accounts) }
         let accounts = AskMath.accountsCents(data)
         let debts = AskMath.debtsCents(data)
-        let net = accounts - debts
-        let text = trf("Tu patrimonio es %@: %@ en cuentas menos %@ en deudas.", money(net), money(accounts), money(debts))
+        let net = AskMath.netWorthCents(data)
+        let text = data.assetsCents == 0 ? trf("Tu patrimonio es %@: %@ en cuentas menos %@ en deudas.", money(net), money(accounts), money(debts)) : trf("Tu patrimonio es %@: %@ en cuentas y %@ en activos, menos %@ en deudas.", money(net), money(accounts), money(data.assetsCents), money(debts))
         return withNote(AskAnswer(text: text, figures: [net, accounts, debts], destination: .accounts), currencies: data.accounts.map(\.currency) + data.debts.map(\.currency), data)
     }
 

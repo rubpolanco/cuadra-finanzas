@@ -28,23 +28,25 @@ struct Backup: Codable, Equatable {
     /// Absent in older files and while lent and owed is switched off.
     var loans: [Loan]? = nil
     var loanRepayments: [LoanRepayment]? = nil
+    /// Assets, valuations and net worth points kept on the device. Absent in older files.
+    var netWorth: NetWorthBook? = nil
 
     /// Rows in the file, all tables together.
     var count: Int {
         let main: Int = transactions.count + accounts.count + debts.count + goals.count + budgets.count + lastBudgets.count + transfers.count
         let more: Int = recurring.count + rules.count + payments.count + households.count + sharedExpenses.count
-        let optional: Int = (settlements?.count ?? 0) + (loans?.count ?? 0) + (loanRepayments?.count ?? 0)
+        let optional: Int = (settlements?.count ?? 0) + (loans?.count ?? 0) + (loanRepayments?.count ?? 0) + (netWorth?.count ?? 0)
         return main + more + optional
     }
 
-    static func make(snapshot s: Snapshot, households: [Household], sharedExpenses: [SharedExpense], settlements: [Settlement] = [], loans: [Loan] = [], loanRepayments: [LoanRepayment] = [], base: String, country: String, rates: [String: Double], now: Date = Date()) -> Backup {
+    static func make(snapshot s: Snapshot, households: [Household], sharedExpenses: [SharedExpense], settlements: [Settlement] = [], loans: [Loan] = [], loanRepayments: [LoanRepayment] = [], netWorth: NetWorthBook? = nil, base: String, country: String, rates: [String: Double], now: Date = Date()) -> Backup {
         let calendar = Calendar.current
         let previous = calendar.date(byAdding: .month, value: -1, to: now) ?? now
         return Backup(createdAt: ISO8601DateFormatter().string(from: now), baseCurrency: base, country: country, rates: rates,
                       month: Fmt.month.string(from: now), lastMonth: Fmt.month.string(from: previous),
                       transactions: s.transactions, accounts: s.accounts, debts: s.debts, goals: s.goals, budgets: s.budgets,
                       lastBudgets: s.lastBudgets ?? [], transfers: s.transfers, recurring: s.recurring, rules: s.rules,
-                      payments: s.payments ?? [], households: households, sharedExpenses: sharedExpenses, settlements: settlements.isEmpty ? nil : settlements, loans: loans.isEmpty ? nil : loans, loanRepayments: loanRepayments.isEmpty ? nil : loanRepayments)
+                      payments: s.payments ?? [], households: households, sharedExpenses: sharedExpenses, settlements: settlements.isEmpty ? nil : settlements, loans: loans.isEmpty ? nil : loans, loanRepayments: loanRepayments.isEmpty ? nil : loanRepayments, netWorth: netWorth)
     }
 
     /// Reads a current backup or an older Snapshot file. Nil when the data is neither.

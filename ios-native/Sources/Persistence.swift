@@ -105,7 +105,7 @@ enum Persistence {
     }
 
     /// A file that exists but cannot be decoded is moved aside, never overwritten, so it can still be recovered.
-    private static func load<T: Decodable>(_ type: T.Type, name: String) -> T? {
+    static func load<T: Decodable>(_ type: T.Type, name: String) -> T? {
         guard let url = fileURL(name), let data = try? Data(contentsOf: url) else { return nil }
         if let value = try? JSONDecoder().decode(T.self, from: data) { return value }
         let stamp = Int(Date().timeIntervalSince1970)
@@ -115,6 +115,6 @@ enum Persistence {
         return nil
     }
     static func clear(uid: String) {
-        for name in ["snapshot-\(uid)", "outbox-\(uid)", "rejected-\(uid)"] { if let url = fileURL(name) { try? FileManager.default.removeItem(at: url) } }
+        for name in ["snapshot-\(uid)", "outbox-\(uid)", "rejected-\(uid)", "networth-\(uid)"] { if let url = fileURL(name) { try? FileManager.default.removeItem(at: url) } }
     }
 }

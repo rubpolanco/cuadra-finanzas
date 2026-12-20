@@ -12,6 +12,7 @@ extension Store {
         data.recurring = recurringItems
         data.now = now
         data.missingRates = Set(currenciesMissingRate)
+        data.assetsCents = wealthBreakdown().assets.totalCents
         let convert: Aggregates.Convert = { [self] amount, currency in converted(amount, from: currency) }
         data.convert = convert
         let subscriptions = SubscriptionDetector.detect(transactions, now: now, convert: convert)

@@ -355,6 +355,8 @@ final class Store: ObservableObject {
     /// Money lent and owed. Both stay empty while LentAndOwed.enabled is false.
     @Published var loans: [Loan] = []
     @Published var loanRepayments: [LoanRepayment] = []
+    /// Assets, valuations and net worth points. Kept only on this device, never uploaded.
+    @Published var wealth = NetWorthBook()
     @Published var activeHouseholdId: String?
     @Published var isDemo = false
     /// Local-only mode: real data kept on this iPhone under the fixed id "local", no account, nothing uploaded.
@@ -385,6 +387,7 @@ final class Store: ObservableObject {
             budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []; applyLoans(snap)
         }
         if let uid = client.userId { outbox = Persistence.loadOutbox(uid: uid); rejected = Persistence.loadRejected(uid: uid); pendingCount = outbox.count }
+        reloadWealth()
         monitor = Self.watchNetwork { [weak self] in Task { @MainActor in await self?.flushOutbox() } }
         persistSink = objectWillChange.debounce(for: .seconds(1.5), scheduler: RunLoop.main).sink { [weak self] _ in self?.persist() }
     }
@@ -476,7 +479,7 @@ final class Store: ObservableObject {
     }
     private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments, lastBudgets: lastMonthBudgets, loans: LentAndOwed.enabled ? loans : nil, loanRepayments: LentAndOwed.enabled ? loanRepayments : nil) }
     func backupFile(to directory: URL = FileManager.default.temporaryDirectory, name: String? = nil) -> URL? {
-        let backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, settlements: settlements, loans: LentAndOwed.enabled ? loans : [], loanRepayments: LentAndOwed.enabled ? loanRepayments : [], base: Money.base, country: AppLocale.country, rates: Self.rates)
+        let backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, settlements: settlements, loans: LentAndOwed.enabled ? loans : [], loanRepayments: LentAndOwed.enabled ? loanRepayments : [], netWorth: wealth.isEmpty ? nil : wealth, base: Money.base, country: AppLocale.country, rates: Self.rates)
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
         let url = directory.appendingPathComponent(name ?? "Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
         do { try data.write(to: url, options: [.atomic, .completeFileProtection]); return url } catch { return nil }
@@ -489,6 +492,7 @@ final class Store: ObservableObject {
         return await apply(backup, uid: uid)
     }
     @discardableResult func apply(_ backup: Backup, uid: String) async -> Int {
+        if let incoming = backup.netWorth { mergeWealth(incoming) }
         if client.userId == nil {
             transactions = Backup.union(transactions, backup.transactions) { $0.id }
             accounts = Backup.union(accounts, backup.accounts) { $0.id }
@@ -519,6 +523,7 @@ final class Store: ObservableObject {
     }
     func persist() {
         guard !isDemo, let uid = activeUid else { return }
+        recordNetWorth()
         Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments, lastBudgets: lastMonthBudgets, loans: LentAndOwed.enabled ? loans : nil, loanRepayments: LentAndOwed.enabled ? loanRepayments : nil), uid: uid)
         WidgetSync.publish(self)
     }
@@ -636,6 +641,7 @@ final class Store: ObservableObject {
         }
         isDemo = false; signedIn = true; syncFailed = false
         isLocal = false; wantsSignIn = false; UserDefaults.standard.removeObject(forKey: "cuadra.local")
+        reloadWealth()
         UserDefaults.standard.set(0, forKey: "cuadra.lastSync")
         await load(waitForRunning: true)
         refreshLocalOffer()
@@ -648,6 +654,7 @@ final class Store: ObservableObject {
         }
         isLocal = true; wantsSignIn = false
         UserDefaults.standard.set(true, forKey: "cuadra.local")
+        reloadWealth()
         Diagnostics.shared.record("local_mode")
     }
     /// Deletes the data kept on this iPhone and returns to the login screen.
@@ -674,7 +681,8 @@ final class Store: ObservableObject {
     /// Moves the local data into the signed-in account. The local file is removed once its rows are queued for upload.
     @discardableResult func uploadLocalData() async -> Int {
         guard let uid = client.userId, let snap = Persistence.load(uid: "local") else { localOffer = nil; return 0 }
-        let backup = Backup.make(snapshot: snap, households: [], sharedExpenses: [], base: Money.base, country: AppLocale.country, rates: Self.rates)
+        var backup = Backup.make(snapshot: snap, households: [], sharedExpenses: [], base: Money.base, country: AppLocale.country, rates: Self.rates)
+        backup.netWorth = Persistence.loadWealth(uid: "local")
         let count = await apply(backup, uid: uid)
         // The local file is the only copy until the queued upload is safely on disk; keep it (and the offer) if that failed.
         guard Persistence.saveOutbox(outbox, uid: uid) else { storageFailed = true; return count }
@@ -684,7 +692,7 @@ final class Store: ObservableObject {
     }
     private func clearInMemory() {
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
-        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil
+        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook()
     }
     func enterDemo() { isDemo = true }
     /// Deletes the cloud account first; local data is wiped only when that succeeds.
