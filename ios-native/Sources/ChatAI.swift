@@ -108,7 +108,7 @@ extension ChatModel {
 @available(iOS 26.0, *)
 struct AnswerTool: Tool {
     let name = "answerQuestion"
-    let description = "Exact answer to a question about spending, income, biggest category, comparison with last month, budget left, upcoming bills, subscriptions, debts, goals, net worth or safe to spend. Pass the question as the user wrote it."
+    let description = "Exact answer to a question about spending, income, biggest category, comparison with last month, budget left, upcoming bills, debts, goals, net worth or safe to spend. Pass the question as the user wrote it."
     let data: @MainActor @Sendable () -> AskData
     let log: AskToolLog
     @Generable struct Arguments {
@@ -159,7 +159,7 @@ struct BalancesTool: Tool {
 @available(iOS 26.0, *)
 struct UpcomingTool: Tool {
     let name = "upcomingPayments"
-    let description = "Bills, subscriptions and debt payments due soon."
+    let description = "Bills and debt payments due soon."
     let data: @MainActor @Sendable () -> ChatData
     let log: AskToolLog
     @Generable struct Arguments {

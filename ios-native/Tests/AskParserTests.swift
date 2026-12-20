@@ -62,8 +62,6 @@ struct AskParserTests {
         ParseCase(question: "upcoming bills", intent: .upcoming(days: 7)),
         ParseCase(question: "bills due in 14 days", intent: .upcoming(days: 14)),
         ParseCase(question: "pagos de los próximos 30 días", intent: .upcoming(days: 30)),
-        ParseCase(question: "¿Cuánto pago en suscripciones?", intent: .subscriptions),
-        ParseCase(question: "subscriptions total", intent: .subscriptions),
         ParseCase(question: "¿Cuánto debo?", intent: .debts),
         ParseCase(question: "how much do I owe", intent: .debts),
         ParseCase(question: "¿Cómo van mis metas?", intent: .goals(name: nil)),

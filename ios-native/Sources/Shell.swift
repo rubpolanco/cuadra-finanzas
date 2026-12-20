@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Hashable, Identifiable {
-    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review, loans
+    case add, addIncome, settings, shared, about, profile, chat, calendar, summary, review, loans
     /// A form sheet opened by a launch argument, for the screenshot workflow.
     case shot(String)
     var id: Self { self }
@@ -60,7 +60,6 @@ struct AppShell: View {
         case "about": return .about
         case "chat": return .chat
         case "calendar": return .calendar
-        case "suscripciones": return .subscriptions
         case "resumen": return .summary
         case "add": return .add
         case "settings": return .settings
@@ -136,7 +135,6 @@ struct AppShell: View {
             case .profile: ProfileView()
             case .chat: ChatView()
             case .calendar: BillCalendarView()
-            case .subscriptions: SubscriptionsView()
             case .summary: MonthSummaryView()
             case .review: WeekReviewView()
             case .loans: LoansView()
@@ -165,7 +163,6 @@ struct MoreView: View {
     private let app = [
         Entry(id: "sum", title: "Resumen del mes", detail: "Cómo te fue y a dónde se fue", icon: "chart.line.uptrend.xyaxis", color: 0x2F7DE1, page: nil, sheet: .summary),
         Entry(id: "wk", title: "Revisión semanal", detail: "Tu semana en dos minutos", icon: "calendar.badge.checkmark", color: 0x2F7DE1, page: nil, sheet: .review),
-        Entry(id: "sub", title: "Suscripciones", detail: "Cobros que se repiten", icon: "arrow.triangle.2.circlepath", color: 0x14998C, page: nil, sheet: .subscriptions),
         Entry(id: "cal", title: "Calendario de pagos", detail: "Qué vence cada día", icon: "calendar", color: 0xE0831F, page: nil, sheet: .calendar),
         Entry(id: "c", title: "Asistente", detail: "Pregunta sobre tus datos", icon: "sparkles", color: 0x8B5CF6, page: nil, sheet: .chat),
         Entry(id: "s", title: "Espacio compartido", detail: "Gastos del hogar", icon: "person.2.fill", color: 0x14998C, page: nil, sheet: .shared),

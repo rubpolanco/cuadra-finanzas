@@ -1,0 +1,34 @@
+func detectRecurringSuggestions(transactions: [Tx], existing: [RecurringItem]) -> [RecurringItem] {
+    var groups: [String: [Tx]] = [:]
+    for tx in transactions where tx.amount < 0 && !tx.occurredOn.isEmpty {
+        let key = "\(tx.merchant.trimmingCharacters(in: .whitespaces).lowercased())|\(tx.currency)"
+        groups[key, default: []].append(tx)
+    }
+    let formatter = Fmt.day
+    var suggestions: [RecurringItem] = []
+    for items in groups.values {
+        let dates = items.map(\.occurredOn).sorted()
+        guard let first = dates.first, let last = dates.last, let firstDate = formatter.date(from: first), let lastDate = formatter.date(from: last) else { continue }
+        let distinctMonths = Set(dates.map { String($0.prefix(7)) }).count
+        let spanDays = Calendar.current.dateComponents([.day], from: firstDate, to: lastDate).day ?? 0
+        guard distinctMonths >= 3 || (items.count >= 4 && spanDays >= 20) else { continue }
+        let merchant = items[0].merchant
+        if existing.contains(where: { $0.name.trimmingCharacters(in: .whitespaces).lowercased() == merchant.trimmingCharacters(in: .whitespaces).lowercased() }) { continue }
+        let amounts = items.map { abs($0.amount) }.sorted()
+        let median = amounts[amounts.count / 2]
+        var gaps: [Int] = []
+        for index in 1..<dates.count {
+            if let a = formatter.date(from: dates[index - 1]), let b = formatter.date(from: dates[index]) { gaps.append(Calendar.current.dateComponents([.day], from: a, to: b).day ?? 0) }
+        }
+        let averageGap = gaps.isEmpty ? 30 : gaps.reduce(0, +) / gaps.count
+        let frequency = averageGap <= 10 ? "weekly" : "monthly"
+        var categoryCounts: [String: Int] = [:]
+        for item in items { categoryCounts[item.category, default: 0] += 1 }
+        let category = categoryCounts.max(by: { $0.value < $1.value })?.key ?? "Servicios"
+        suggestions.append(RecurringItem(id: nil, name: merchant, amountCents: Int((median * 100).rounded()), currency: items[0].currency, category: category, accountId: nil, type: "expense", frequency: frequency, nextOn: advanceDateString(last, frequency: frequency), active: true))
+        if suggestions.count >= 5 { break }
+    }
+    return suggestions
+}
+
+func freqLabel(_ frequency: String) -> String { frequency == "weekly" ? "Semanal" : frequency == "yearly" ? "Anual" : "Mensual" }

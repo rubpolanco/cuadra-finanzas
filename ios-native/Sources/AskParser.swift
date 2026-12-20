@@ -82,7 +82,6 @@ enum AskParser {
         if (leftWord && (spendWord || budgetWord || category != nil)) || budgetWord {
             return .budgetLeft(category: category)
         }
-        if query.stem("suscripc", "subscri") { return .subscriptions }
         if query.stem("proxim", "venc", "factur", "pronto") || query.word("upcoming", "due", "bills", "bill", "soon", "vienen") {
             return .upcoming(days: upcomingDays(query))
         }

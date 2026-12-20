@@ -183,7 +183,6 @@
 "Sin recurrentes" = "No recurring items";
 "Sin reglas todavía" = "No rules yet";
 "Sincronizar ahora" = "Sync now";
-"Suscripciones detectadas" = "Detected subscriptions";
 "Tarjeta de crédito" = "Credit card";
 "Tasa anual (APR)" = "Annual rate (APR)";
 "Tema" = "Theme";
@@ -428,7 +427,6 @@
 "Crear meta" = "Create goal";
 "Registra una deuda para ver su plan de pago y cuánto te falta." = "Add a debt to see its payoff plan and how much is left.";
 "Agregar deuda" = "Add debt";
-"Programa tu renta, suscripciones o salario y Cuadra te avisa antes de cada fecha." = "Schedule your rent, subscriptions or salary and Cuadra reminds you before each date.";
 "Agregar recurrente" = "Add recurring";
 "Crea una cuenta para compartir los gastos del hogar con otra persona." = "Create an account to share household expenses with another person.";
 "Agrega tus cuentas bancarias, tarjetas y efectivo para ver tu saldo total." = "Add your bank accounts, cards and cash to see your total balance.";
@@ -621,7 +619,6 @@
 "%@ vence en %lld días" = "%@ is due in %lld days";
 "%@ cuesta mucho en intereses" = "%@ costs a lot in interest";
 "%@ subió %lld%%" = "%@ is up %lld%%";
-"%lld cobros repetidos sin programar" = "%lld repeating charges not scheduled";
 "Ahorro bajo este mes" = "Low savings this month";
 "Buen ritmo de ahorro" = "Good savings pace";
 "Recorta 10%% en %@" = "Cut 10%% from %@";
@@ -630,7 +627,6 @@
 "Ten %@ disponible." = "Keep %@ available.";
 "Con APR de %lld%% pagas cerca de %@ al mes. Un pago extra la baja más rápido." = "At %lld%% APR you pay about %@ a month. An extra payment brings it down faster.";
 "Gastaste %@ más que el mes pasado." = "You spent %@ more than last month.";
-"Suman cerca de %@ al mes. Agrégalos en Recurrentes." = "They add up to about %@ a month. Add them in Recurring.";
 "Estás guardando %lld%% de tus ingresos. Una meta común es 20%%." = "You are saving %lld%% of your income. A common goal is 20%%.";
 "Guardas %lld%% de tus ingresos, unos %@. Considera moverlo a una meta." = "You keep %lld%% of your income, about %@. Consider moving it to a goal.";
 "Si repites este mes, ahorras cerca de %@ al año." = "If this month repeats, you save about %@ a year.";
@@ -737,16 +733,7 @@
 "Toque trasero" = "Back Tap";
 "Prueba de Toque trasero" = "Back Tap test";
 "Anota con doble toque" = "Log with a double tap";
-"Sin suscripciones detectadas" = "No subscriptions found";
-"Cuadra las encuentra cuando un cobro se repite cada semana, mes o año." = "Cuadra finds them when a charge repeats every week, month or year.";
-"Cobros que se repiten" = "Repeating charges";
-"Cuestan al mes" = "They cost per month";
 "%@ al año" = "%@ a year";
-"%@ · próximo cobro %@" = "%1$@ · next charge %2$@";
-"Subió de %@ a %@" = "Went up from %1$@ to %2$@";
-"Cada semana" = "Every week";
-"Cada mes" = "Every month";
-"Cada año" = "Every year";
 "¿Cuánto gastaste?" = "How much did you spend?";
 "¿Qué fue?" = "What was it?";
 "¿Cuánto te entró?" = "How much came in?";
@@ -979,3 +966,4 @@
 "Atrás" = "Back";
 "Paso %lld de %lld" = "Step %lld of %lld";
 "El día debe estar entre 1 y 31." = "The day must be between 1 and 31.";
+"Programa tu renta o salario y Cuadra te avisa antes de cada fecha." = "Schedule your rent or salary and Cuadra reminds you before each date.";

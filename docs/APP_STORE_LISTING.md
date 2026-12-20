@@ -7,7 +7,7 @@ Primary language: English, with Spanish as a second localization. The app asks f
 - **Name (30):** Cuadra: Finanzas Personales
 - **Subtitle (30):** Tu dinero, en orden
 - **Promotional text (170):** Registra gastos en segundos, sigue tus presupuestos, metas y deudas, y recibe alertas antes de pasarte. Tus datos viven primero en tu iPhone.
-- **Keywords (100):** presupuesto,gastos,ahorro,finanzas,deudas,metas,suscripciones,dinero,ingresos,cuentas,moneda
+- **Keywords (100):** presupuesto,gastos,ahorro,finanzas,deudas,metas,recurrentes,dinero,ingresos,cuentas,moneda
 - **Description:**
 
 Cuadra es una app de finanzas personales hecha para llevar tu dinero al día sin complicaciones.
@@ -24,7 +24,6 @@ Planifica
 - Deudas, tarjetas y pagos recurrentes en un solo calendario.
 
 Entiende
-- Detector de suscripciones y su costo mensual.
 - Resumen del mes: ingresos, gastos, tasa de ahorro y categorías principales.
 - Widgets para la pantalla de inicio y de bloqueo.
 - Asistente y entrenador con inteligencia en el dispositivo cuando tu iPhone la ofrece.
@@ -43,8 +42,8 @@ Cuadra no se conecta a tu banco ni mueve dinero.
 - **Name:** Cuadra: Personal Finance
 - **Subtitle:** Your money, in order
 - **Promotional text:** Log expenses in seconds, follow budgets, goals and debts, and get alerts before you overspend. Your data lives on your iPhone first.
-- **Keywords:** budget,expenses,savings,finance,debt,goals,subscriptions,money,income,accounts,tracker
-- **Description:** Same sections as above: log (typing, dictation, Back Tap, Apple Pay automation, bank file import), plan (budgets, 80 % and 100 % alerts, goal projections, debts and recurring payments), understand (subscription detector, month summary, widgets, on-device assistant), and private (local-first data, optional sync, Face ID lock, private mode, in-app account deletion). Cuadra does not connect to your bank or move money.
+- **Keywords:** budget,expenses,savings,finance,debt,goals,recurring,money,income,accounts,tracker
+- **Description:** Same sections as above: log (typing, dictation, Back Tap, Apple Pay automation, bank file import), plan (budgets, 80 % and 100 % alerts, goal projections, debts and recurring payments), understand (month summary, widgets, on-device assistant), and private (local-first data, optional sync, Face ID lock, private mode, in-app account deletion). Cuadra does not connect to your bank or move money.
 
 ## Fields
 

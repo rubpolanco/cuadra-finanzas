@@ -22,8 +22,6 @@ struct AskData {
     var debts: [Debt] = []
     var goals: [Goal] = []
     var recurring: [RecurringItem] = []
-    var subscriptionsMonthlyCents = 0
-    var subscriptionCount = 0
     var safe: SafeToSpend.Breakdown? = nil
     /// Currencies in use that have no exchange rate; they are counted 1 to 1 and the answer says so.
     var missingRates: Set<String> = []

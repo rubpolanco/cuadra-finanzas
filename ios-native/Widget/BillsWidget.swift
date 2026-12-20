@@ -1,7 +1,7 @@
 import WidgetKit
 import SwiftUI
 
-/// The next payments due: rent, subscriptions and debt installments.
+/// The next payments due: rent and debt installments.
 struct BillsWidgetView: View {
     let entry: SnapshotEntry
     @Environment(\.widgetFamily) private var family
@@ -67,7 +67,7 @@ struct CuadraBillsWidget: Widget {
             BillsWidgetView(entry: entry)
         }
         .configurationDisplayName("Próximos pagos")
-        .description("Alquiler, suscripciones y cuotas que vencen pronto.")
+        .description("Alquiler y cuotas que vencen pronto.")
         .supportedFamilies([.systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }

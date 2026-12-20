@@ -18,7 +18,6 @@ struct AskSnapshotTests {
     @Test func anEmptyStoreHasNoSafeToSpendFigure() {
         let data = store([]).askData()
         #expect(data.safe == nil)
-        #expect(data.subscriptionCount == 0)
         #expect(AskEngine.answer(.safeToSpend, data).figures.isEmpty)
     }
 }

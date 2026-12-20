@@ -14,9 +14,6 @@ extension Store {
         data.missingRates = Set(currenciesMissingRate)
         let convert: Aggregates.Convert = { [self] amount, currency in converted(amount, from: currency) }
         data.convert = convert
-        let subscriptions = SubscriptionDetector.detect(transactions, now: now, convert: convert)
-        data.subscriptionCount = subscriptions.count
-        data.subscriptionsMonthlyCents = Cents.from(SubscriptionDetector.monthlyTotal(subscriptions))
         data.safe = transactions.isEmpty ? nil : SafeToSpendCard.breakdown(self, now: now)
         return data
     }

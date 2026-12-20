@@ -1,0 +1,17 @@
+    @ViewBuilder private var suggestionsSection: some View {
+        let suggestions = detectRecurringSuggestions(transactions: store.transactions, existing: store.recurringItems)
+        if !suggestions.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Suscripciones detectadas").font(.ui(.headline)).foregroundStyle(theme.ink)
+                ForEach(Array(suggestions.enumerated()), id: \.offset) { _, suggestion in
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) { Text(suggestion.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text(tr(freqLabel(suggestion.frequency)) + " · " + tr(suggestion.category)).font(.ui(.caption)).foregroundStyle(theme.muted) }
+                        Spacer()
+                        Text(moneyText(suggestion.amount, currency: suggestion.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                        Button("Agregar") { Task { _ = await store.saveRecurring(suggestion) } }.glassButton().tint(theme.accent)
+                    }.padding(14).glassCard(14)
+                }
+            }
+        }
+    }
+    @ViewBuilder private var itemsList: some View {
