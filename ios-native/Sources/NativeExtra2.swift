@@ -11,59 +11,6 @@ func nextDueDate(dueDay: Int?) -> Date? {
     return candidate
 }
 
-@MainActor func forecastSummary(store: Store) -> (balance: Double, income: Double, outflow: Double, projected: Double, events: Int) {
-    let today = Calendar.current.startOfDay(for: Date())
-    let end = Calendar.current.date(byAdding: .day, value: 30, to: today) ?? today
-    let formatter = Fmt.day
-    var income = 0.0; var outflow = 0.0; var events = 0
-    for item in store.recurringItems where item.active {
-        var step = 0
-        while step < 8 {
-            let next = recurrenceDate(from: item.nextOn, frequency: item.frequency, step: step)
-            step += 1
-            guard let date = formatter.date(from: next) else { break }
-            if date > end { break }
-            if date >= today {
-                let value = store.converted(item.amount, from: item.currency)
-                if item.type == "income" { income += value } else { outflow += value }
-                events += 1
-            }
-        }
-    }
-    for debt in store.debts {
-        if let due = nextDueDate(dueDay: debt.dueDay), due <= end {
-            outflow += store.converted(debt.minimum, from: debt.currency); events += 1
-        }
-    }
-    let balance = store.accountsTotalBase
-    return (balance, income, outflow, balance + income - outflow, events)
-}
-
-struct ForecastCard: View {
-    @EnvironmentObject var store: Store
-    @Environment(\.cuadraTheme) var theme
-    var body: some View {
-        let summary = forecastSummary(store: store)
-        if summary.events > 0 {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack { VStack(alignment: .leading, spacing: 2) { Text("Proyección de 30 días").font(.ui(.headline)).foregroundStyle(theme.ink); Text("\(summary.events) eventos previstos").font(.ui(.caption)).foregroundStyle(theme.muted) }; Spacer(); Text(moneyText(summary.projected)).font(.ui(.headline)).foregroundStyle(theme.ink) }
-                HStack(spacing: 12) {
-                    forecastStat(title: "Saldo actual", value: moneyText(summary.balance))
-                    forecastStat(title: "Entradas previstas", value: "+" + moneyText(summary.income))
-                }
-                HStack(spacing: 12) {
-                    forecastStat(title: "Salidas previstas", value: "−" + moneyText(summary.outflow))
-                    forecastStat(title: "Saldo proyectado", value: moneyText(summary.projected))
-                }
-            }.padding(18).glassCard(16)
-        }
-    }
-    private func forecastStat(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(value).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink) }
-            .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-}
-
 struct AccountsView: View {
     var embedded = false
     @EnvironmentObject var store: Store

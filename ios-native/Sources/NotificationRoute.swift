@@ -6,6 +6,7 @@ enum NotificationRoute {
     static func sheet(forIdentifier id: String) -> ShellSheet? {
         if id.hasPrefix("cuadra-review.") { return .review }
         if id.hasPrefix("cuadra-summary.") { return .summary }
+        if id.hasPrefix("cuadra-cash.") { return .cashFlow }
         return nil
     }
 }

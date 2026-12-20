@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Hashable, Identifiable {
-    case add, addIncome, settings, shared, about, profile, chat, calendar, summary, review, loans
+    case add, addIncome, settings, shared, about, profile, chat, calendar, summary, review, loans, cashFlow
     /// A form sheet opened by a launch argument, for the screenshot workflow.
     case shot(String)
     var id: Self { self }
@@ -65,6 +65,7 @@ struct AppShell: View {
         case "settings": return .settings
         case "review": return .review
         case "loans": return .loans
+        case "flujo": return .cashFlow
         case "shared": return .shared
         case "profile": return .profile
         case let name? where ShotSheet.names.contains(name): return .shot(name)
@@ -143,6 +144,7 @@ struct AppShell: View {
             case .summary: MonthSummaryView()
             case .review: WeekReviewView()
             case .loans: LoansView()
+            case .cashFlow: CashFlowView()
             case .shot(let name): ShotSheet(name: name)
             }
         }
@@ -169,6 +171,7 @@ struct MoreView: View {
         Entry(id: "sum", title: "Resumen del mes", detail: "Cómo te fue y a dónde se fue", icon: "chart.line.uptrend.xyaxis", color: 0x2F7DE1, page: nil, sheet: .summary),
         Entry(id: "wk", title: "Revisión semanal", detail: "Tu semana en dos minutos", icon: "calendar.badge.checkmark", color: 0x2F7DE1, page: nil, sheet: .review),
         Entry(id: "cal", title: "Calendario de pagos", detail: "Qué vence cada día", icon: "calendar", color: 0xE0831F, page: nil, sheet: .calendar),
+        Entry(id: "cash", title: "Flujo de caja", detail: "Tu saldo previsto", icon: "chart.line.uptrend.xyaxis", color: 0x2F9E6E, page: nil, sheet: .cashFlow),
         Entry(id: "c", title: "Pregunta a Cuadra", detail: "Respuestas sobre tus datos", icon: "sparkles", color: 0x8B5CF6, page: nil, sheet: .chat),
         Entry(id: "s", title: "Espacio compartido", detail: "Gastos del hogar", icon: "person.2.fill", color: 0x14998C, page: nil, sheet: .shared),
         Entry(id: "a", title: "Ajustes", detail: "Tema, seguridad y respaldo", icon: "gearshape.fill", color: 0x64748B, page: nil, sheet: .settings),
