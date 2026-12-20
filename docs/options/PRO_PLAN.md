@@ -28,7 +28,6 @@ Existing hazards found while reading (fix or respect, they affect the plan):
 |---|---|---|---|---|
 | 1 | Bank sync via aggregator | none (and must not be implied) | n/a, decision memo only | memo |
 | 2 | Ask Cuadra assistant | partial (`ChatModel`, 5 tools, iOS 26 only, no fallback) | no | M |
-| 3 | Subscriptions and recurring upgrade | partial (`SubscriptionDetector`, `SubscriptionsView`, price-up flag) | optional (pause and cancel state) | M |
 | 4 | Cash-flow forecast, 90 days | partial (`ForecastCard` 30 days, `BillCalendar`) | no | M |
 | 5 | Custom reports, year-end summary, PDF and CSV | partial (`ReportsView` fixed periods, naive CSV) | no | L |
 | 6 | Net worth, assets, timeline | partial (`NetWorthCard` today value only) | yes (assets, valuations) | M |
@@ -44,7 +43,6 @@ Principle from `PLUS_PROPOSAL.md`: everything free today stays free. Plus candid
 | Feature | Free | Plus candidate |
 |---|---|---|
 | Ask Cuadra | rule-based answers (spending, balances, bills, budget) | Foundation Models free-form answers (on-device, so no marginal cost; candidate for Plus only as a differentiator, your call) |
-| Subscriptions | detector list, calendar, price-up badge | price-change alerts as notifications, pause and cancel reminders, split share |
 | Forecast | 30 days (as today) | 90 days, low-balance alert, what-if |
 | Reports | built-in periods, CSV of transactions | custom report builder, saved reports, PDF, year-end summary |
 | Net worth | accounts minus debts (as today) | manual assets, valuation timeline |
@@ -132,59 +130,6 @@ Risks: model hallucination (mitigated by tools plus guard); 4k-token window on l
 Slices: (a) `AskParser` + `answer` for existing five intents, fallback wired (S); (b) compare, income, merchants, largest, subscriptions (S); (c) forecast, net worth, debts tools after Features 4, 6, 8 (S); (d) privacy mask and guard (S).
 
 Constraints called out: no network (on-device only), no entitlement (Foundation Models needs none), Plus: candidate for `.aiAssistant` already in `PlusFeature`; the rule fallback should stay free.
-
----
-
-## Feature 3. Subscriptions and recurring tracker upgrade
-
-Already built: `SubscriptionDetector.detect` (weekly, monthly, yearly with slack and amount ratio, min charges 3 monthly and 2 yearly, drops a subscription missed for 1.5 cycles, `previousAmount`, `priceWentUp`), `SubscriptionsView` (total per month, per year, rows, price-up label), `RecurringItem` (+ `RecurringView`, `RecurringSheet`, `Store.saveRecurring`, `toggleRecurringActive`, `recurrenceDate`), `detectRecurringSuggestions` (in `NativeExtra.swift`, used by `Coach` `.subscriptions` tip), `BillCalendar.events` and `BillCalendarView`, `Reminders.swift`, `LoanReminders.swift` (notification pattern: prefix `"cuadra-loan."`, `reschedule`), `Coach .billSoon`.
-
-Missing:
-- Price-change alerts as events (only a badge, only latest vs previous charge, not stored as "seen").
-- An upcoming charges calendar for subscriptions specifically beyond `BillCalendarView` (which shows recurring and debts, not detected-but-unscheduled subscriptions).
-- Pause, "split" (share a subscription with others, record my share), and cancel reminder. Detector is stateless, so there is nowhere to store paused, split share, "I cancelled on date X", or "dismissed".
-- Drifting next dates (hazard 5) and no tolerance for monthly on the 31st.
-- Detector runs in `body` over all transactions (10k perf).
-
-Plan:
-- State without a migration (first slice): `SubscriptionPrefs` stored locally, keyed by detector id (`merchant.lowercased()`), in a file `subscription-prefs-<uid>.json` through the same `Persistence` pattern (`fileURL`, `.completeFileProtection`), included in `Backup` as optional `subscriptionPrefs: [SubscriptionPref]?`. Later, if multi-device sync is wanted, promote to a table (`docs/migrations/2027-xx-subscription-prefs.sql`: `subscription_prefs(id, user_id, key, state, paused_until, split_parts, cancel_remind_on, last_seen_cents, updated_at)`, RLS owner only like `loans`). Decision for you: device-local first (recommended) or synced.
-  ```swift
-  struct SubscriptionPref: Codable, Identifiable, Hashable {
-      var id: String            // detector key (merchant lowercased)
-      var state: State          // .active, .paused(until: String?), .cancelled(on: String)
-      var splitParts: Int       // 1 = not split; my share = amount / parts rounded up in my favour of the other side (see below)
-      var cancelRemindOn: String?
-      var lastSeenCents: Int?   // price the user acknowledged
-  }
-  ```
-- Pure functions in new `SubscriptionPlan.swift`:
-  ```swift
-  enum SubscriptionPlan {
-      struct Charge: Equatable { let key: String; let merchant: String; let date: String; let cents: Int }
-      struct PriceChange: Equatable { let key: String; let fromCents: Int; let toCents: Int; var percentX10: Int }
-      static func priceChanges(_ subs: [SubscriptionDetector.Subscription], prefs: [SubscriptionPref]) -> [PriceChange]   // unacknowledged only
-      static func upcoming(_ subs: [SubscriptionDetector.Subscription], prefs: [SubscriptionPref], from: Date, days: Int, calendar: Calendar) -> [Charge]  // honours pause and cancel, steps by calendar month not 30 days
-      static func myShareCents(_ cents: Int, parts: Int) -> Int   // ceil division, deterministic, documented; sum of shares >= total
-      static func monthlyCostCents(_ subs: [...], prefs: [...]) -> Int  // excludes paused, uses my share
-  }
-  ```
-  Fix `nextDate` to advance by calendar month/year (`calendar.date(byAdding:)`) and keep the original day-of-month (clamped), in `SubscriptionDetector`, with a new test; keep the old `Subscription` fields so `SubscriptionDetectorTests` still pass or update the one date expectation (`2027-01-04` becomes `2027-01-05`, an intended change; call it out in the commit).
-- Cancel reminder and price alert notifications: clone `LoanReminders` into `SubscriptionReminders` (`prefix "cuadra-sub."`), scheduled from `SubscriptionPref.cancelRemindOn` and from "charge in 3 days" for non-paused items. Text carries no amounts (lock screen safe, same rule as `WeekReviewReminder`). Uses the existing notification permission only.
-- Price-change alert surface: a banner in `SubscriptionsView` and a `Coach.Kind.priceUp` tip, plus an in-app item in the weekly review (`WeekReviewView`) when a change is unacknowledged. Tapping "Entendido" stores `lastSeenCents`.
-- Detection cost: compute once per `transactions.count` change, cache in a small `@StateObject SubscriptionsModel`, with one pass grouping and a precomputed day index, instead of `Fmt.day.date` in loops.
-- Pause means "hide from monthly total and calendar", not a claim that the service was paused; copy must say Cuadra only tracks, it does not contact the service. Cancel reminder is a local reminder, "no cancela nada por ti".
-
-UI: stays in More > Suscripciones; row gets a menu (Pausar, Dividir, Recordarme cancelar, Ya cancelé). A segmented "Lista | Calendario" toggle reuses `BillCalendarView` grid (feed it detected subscription charges as extra `BillCalendar.Event`s through a new optional parameter, default empty so existing tests hold). Empty state exists. Accessibility: rows already `.combine`; add custom actions for the menu.
-
-Data model: local prefs, optional migration later. Backup format: add optional `subscriptionPrefs` (nil when empty, `count` updated).
-
-Tests: price change detected and acknowledged, monthly stepping across Jan 31 to Feb, leap year, paused excluded from total, split share rounding (e.g. 1,000 cents over 3 = 334), cancelled hidden, backup round trip with prefs, notification identifiers deterministic.
-
-Risks: false positives (a recurring bill with variable amounts like electricity hits `amountRatio` 1.3 and shows as price change); mitigate by labelling category and by `lastSeenCents`. Merchant string variants split one subscription in two (`Netflix` vs `NETFLIX.COM`); use `Learner.tokens` normalization to group. Money: share math in integer cents only. Detector currently converts to base per charge; a subscription in USD on a DOP base would show rate-driven "price change". Compare in the transaction currency, convert only for totals.
-
-Slices: (a) detector date fix, cache, price-change acknowledged (S); (b) prefs file + backup + pause/split/cancel state (M); (c) reminders and calendar mode (S).
-
-Constraints: no network, no entitlement, notifications reuse existing permission, Plus candidate: alerts, pause, split (new `PlusFeature.subscriptionTools`).
 
 ---
 
@@ -503,7 +448,6 @@ Dependency logic: fix the shared money primitives first (splits, CSV, cents conv
 1. Feature 8 Debt planner (pure, no deps, no migration, immediate user value).
 2. Feature 4 Forecast (pure; needs `convertCents`; reuses `CardCycle` and `BillCalendar`).
 3. Feature 9 Smart categorization slices b to e (needs 0).
-4. Feature 3 Subscriptions upgrade (local prefs; wants the CSV and notification patterns; benefits from forecast events).
 5. Feature 5 Reports builder, year-end, PDF (needs `Tx.parts` and CSV writer).
 6. Feature 10 Receipts (independent; needs the sign-out wipe path; do after 5 so exports can reference it).
 7. Feature 2 Ask Cuadra (last of the local group: its tools wrap the outputs of 3, 4, 6a and 8, and the parser gets richer as they land; the base fallback (slice a) can ship early because it needs none of them).
@@ -511,20 +455,19 @@ Dependency logic: fix the shared money primitives first (splits, CSV, cents conv
 9. Feature 7 Household shared views (slices a, b local; slice c needs a migration).
 10. Feature 1 Bank sync: memo only, no build.
 
-Migrations to request, all optional and gated behind flags defaulting to false: assets and valuations (6b), household budgets (7c), rule conditions (9f), subscription prefs sync (3, only if you want multi-device). Each goes to `docs/migrations/` with a rollback block, you run it, then the flag flips (same procedure you used for lent and owed, including the read-only verification query listing tables, RLS on and forced, grants and policies).
+Migrations to request, all optional and gated behind flags defaulting to false: assets and valuations (6b), household budgets (7c), rule conditions (9f). Each goes to `docs/migrations/` with a rollback block, you run it, then the flag flips (same procedure you used for lent and owed, including the read-only verification query listing tables, RLS on and forced, grants and policies).
 
 ## 12. Open decisions for you
 
 1. Feature 1: target markets and willingness to add a backend and change the privacy label. Default: no bank sync now.
 2. Backup format for receipts: A (metadata only), B (separate package), or neither; exclude receipts from iCloud device backup or not.
-3. Device-local only versus synced for subscription prefs, scopes and net worth snapshots (local avoids migrations; sync needs tables).
+3. Device-local only versus synced for scopes and net worth snapshots (local avoids migrations; sync needs tables).
 4. Approve any of the four optional migrations, and when you will run them.
 5. Rule conditions: additive columns on `transaction_rules` (recommended) or local sidecar.
 6. Forecast: which account types count (default checking, cash, wallet) and whether savings are included.
 7. Household: confirm personal labels never upload and nothing auto-shares; confirm "Compartir este gasto" as the only path to the partner.
 8. Free versus Plus split in section 2 (proposal only, flag stays false), and the 20-rule free cap.
 9. Optional camera capture and its `NSCameraUsageDescription` (Info.plist, no entitlement).
-10. The `nextDate` fix changes one expected date in `SubscriptionDetectorTests` (2027-01-04 becomes 2027-01-05): approve the behaviour change.
 
 ## 13. Competitor facts
 
