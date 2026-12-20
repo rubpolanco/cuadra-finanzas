@@ -82,6 +82,7 @@ struct DashboardView: View {
     @State private var paying: Debt?
     @State private var reconciling: Account?
     @State private var animatedAvailable = 0.0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let onNavy = Color(hex: 0xA9BBD6)
 
     private var available: Double {
@@ -284,15 +285,20 @@ struct DashboardView: View {
             }
             Text(moneyText(animatedAvailable)).font(.sora(size: 44)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.35).contentTransition(.numericText(value: animatedAvailable))
                 .privacy(privateMode, radius: 8).accessibilityLabel("Disponible hoy \(moneyText(available))")
-            GlassGroup(spacing: 8) {
-                let cells = Group {
-                    statCell("Entró", "+" + moneyText(stats.income))
-                    statCell("Salió", "−" + moneyText(stats.spent))
-                    statCell("Balance del mes", (stats.income - stats.spent >= 0 ? "+" : "−") + moneyText(abs(stats.income - stats.spent)))
-                }
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { cells }
-                    VStack(spacing: 8) { cells }
+            let inTotal = "+" + moneyText(stats.income)
+            let outTotal = "−" + moneyText(stats.spent)
+            let net = stats.income - stats.spent
+            let netTotal = (net >= 0 ? "+" : "−") + moneyText(abs(net))
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: 8) { statCell("Entró", inTotal); statCell("Salió", outTotal); statCell("Balance del mes", netTotal) }
+            } else {
+                // One flat row: three tiles stacked made the card taller than the screen.
+                HStack(alignment: .top, spacing: 0) {
+                    statCell("Entró", inTotal, flat: true, first: true)
+                    Rectangle().fill(Color.white.opacity(0.16)).frame(width: 1, height: 34).accessibilityHidden(true)
+                    statCell("Salió", outTotal, flat: true)
+                    Rectangle().fill(Color.white.opacity(0.16)).frame(width: 1, height: 34).accessibilityHidden(true)
+                    statCell("Balance del mes", netTotal, flat: true)
                 }
             }
             if !recent.isEmpty { VStack(alignment: .leading, spacing: 8) {
@@ -333,14 +339,22 @@ struct DashboardView: View {
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
         .shadow(color: Color(hex: 0x0B2B5A).opacity(0.35), radius: 18, y: 10)
     }
-    private func statCell(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    private func statCell(_ title: String, _ value: String, flat: Bool = false, first: Bool = false) -> some View {
+        let text = VStack(alignment: .leading, spacing: 4) {
             Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(onNavy).lineLimit(1).minimumScaleFactor(0.7)
-            Text(value).font(.ui(.footnote, .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).privacy(privateMode)
-        }.padding(.horizontal, 10).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
-            // The card is always navy, so the tiles are a fixed light-on-dark tint instead of glass, which turns pale in the light theme.
-            .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.16), lineWidth: 1))
+            Text(value).font(.ui(.footnote, .semibold)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).privacy(privateMode)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+        return Group {
+            if flat {
+                text.padding(.leading, first ? 0 : 12).padding(.trailing, 4)
+            } else {
+                // The card is always navy, so the tiles are a fixed light-on-dark tint instead of glass, which turns pale in the light theme.
+                text.padding(.horizontal, 10).padding(.vertical, 10)
+                    .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.16), lineWidth: 1))
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var actionStrip: some View {
