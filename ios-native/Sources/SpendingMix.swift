@@ -15,33 +15,48 @@ enum SpendingMix {
         let name: String
         let current: Double
         let previous: Double
-        var delta: Double { current - previous }
         /// Whole percent against last month; nil when last month had no spending in the category ("Nuevo").
         let change: Int?
+        var delta: Double { current - previous }
+    }
+
+    private static func byCategory(_ transactions: [Tx], monthPrefix: String, convert: Aggregates.Convert) -> [(name: String, value: Double)] {
+        let inMonth: [Tx] = transactions.filter { $0.occurredOn.hasPrefix(monthPrefix) }
+        return Aggregates.spentByCategory(inMonth, convert: convert)
     }
 
     /// The `top` largest categories of the month plus one rolled-up remainder, largest first. Empty with no spending.
     static func split(_ transactions: [Tx], monthPrefix: String, top: Int = 4, convert: Aggregates.Convert) -> [Segment] {
-        let ranked = Aggregates.spentByCategory(transactions.filter { $0.occurredOn.hasPrefix(monthPrefix) }, convert: convert)
-        let total = ranked.reduce(0) { $0 + $1.value }
+        let ranked = byCategory(transactions, monthPrefix: monthPrefix, convert: convert)
+        var total = 0.0
+        for item in ranked { total += item.value }
         guard total > 0 else { return [] }
-        var out = ranked.prefix(top).map { Segment(name: $0.name, amount: $0.value, share: $0.value / total, isOther: false) }
-        let rest = ranked.dropFirst(top).reduce(0) { $0 + $1.value }
+        var out: [Segment] = []
+        var rest = 0.0
+        for (index, item) in ranked.enumerated() {
+            if index < top { out.append(Segment(name: item.name, amount: item.value, share: item.value / total, isOther: false)) } else { rest += item.value }
+        }
         if rest > 0 { out.append(Segment(name: "Otros", amount: rest, share: rest / total, isOther: true)) }
         return out
     }
 
     /// Categories whose spending moved the most against the month before, biggest absolute change first.
     static func movers(_ transactions: [Tx], month: String, previous: String, count: Int = 3, convert: Aggregates.Convert) -> [Mover] {
-        let now = Dictionary(uniqueKeysWithValues: Aggregates.spentByCategory(transactions.filter { $0.occurredOn.hasPrefix(month) }, convert: convert).map { ($0.name, $0.value) })
-        let before = Dictionary(uniqueKeysWithValues: Aggregates.spentByCategory(transactions.filter { $0.occurredOn.hasPrefix(previous) }, convert: convert).map { ($0.name, $0.value) })
-        return Set(now.keys).union(before.keys)
-            .map { name -> Mover in
-                let current = now[name] ?? 0, last = before[name] ?? 0
-                return Mover(name: name, current: current, previous: last, change: Aggregates.spendingChange(spent: current, previous: last))
-            }
-            .filter { abs($0.delta) > 0.005 }
-            .sorted { abs($0.delta) != abs($1.delta) ? abs($0.delta) > abs($1.delta) : $0.name < $1.name }
-            .prefix(count).map { $0 }
+        var now: [String: Double] = [:]
+        var before: [String: Double] = [:]
+        for item in byCategory(transactions, monthPrefix: month, convert: convert) { now[item.name] = item.value }
+        for item in byCategory(transactions, monthPrefix: previous, convert: convert) { before[item.name] = item.value }
+        var all: [Mover] = []
+        for name in Set(now.keys).union(before.keys) {
+            let current = now[name] ?? 0
+            let last = before[name] ?? 0
+            if abs(current - last) <= 0.005 { continue }
+            all.append(Mover(name: name, current: current, previous: last, change: Aggregates.spendingChange(spent: current, previous: last)))
+        }
+        all.sort { (a: Mover, b: Mover) -> Bool in
+            let x = abs(a.delta), y = abs(b.delta)
+            return x != y ? x > y : a.name < b.name
+        }
+        return Array(all.prefix(count))
     }
 }
