@@ -78,7 +78,7 @@ struct CashFlowForecastTests {
         #expect(r.lowestCents == -5_000 && s(r.lowestDate) == "2027-01-15")
     }
     @Test func thresholdWarnsBeforeZero() {
-        var i = input(start: 100_000, today: d(2027, 1, 10), recurring: [rec("Rent", 60_000, "2027-01-15")])
+        var i = input(start: 100_000, today: d(2027, 1, 10), days: 30, recurring: [rec("Rent", 60_000, "2027-01-15")])
         i.lowBalanceCents = 50_000
         let r = CashFlowForecast.project(i)
         #expect(s(r.firstLowDate) == "2027-01-15" && r.firstNegativeDate == nil)
