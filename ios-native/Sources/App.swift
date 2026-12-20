@@ -33,20 +33,27 @@ struct RootView: View {
     @StateObject private var lock = AppLock()
     @Environment(\.scenePhase) private var phase
     @State private var showSplash = true
+    @AppStorage(AppLocale.setupKey) private var setupDone = false
+    @AppStorage(AppLocale.countryKey) private var countryRaw = AppLocale.country
+    /// Anyone who already has an account, demo data or a chosen currency skips the first-run screen.
+    private var hasHistory: Bool { store.signedIn || store.isDemo || UserDefaults.standard.object(forKey: "cuadra.base") != nil }
     var body: some View {
         let loginShown = !(store.isDemo || store.signedIn)
         let themeChoice = loginShown ? AppTheme.dark : (AppTheme(rawValue: themeRaw) ?? .system)
         let resolved = CuadraTheme.resolve(themeChoice, system: systemScheme)
         Group {
-            if store.isDemo || store.signedIn {
+            if !setupDone && !hasHistory {
+                RegionSetupView { setupDone = true }
+            } else if store.isDemo || store.signedIn {
                 AppShell()
             } else {
                 LoginView()
             }
         }
+        .onAppear { if hasHistory && !setupDone { setupDone = true } }
         .onOpenURL { url in if let income = QuickActions.isIncome(url: url) { QuickAddRouter.shared.request(income: income) } }
         .environment(\.cuadraTheme, resolved)
-        .environment(\.locale, (AppLanguage(rawValue: langRaw) ?? .english).locale)
+        .environment(\.locale, AppLocale.locale(language: AppLanguage(rawValue: langRaw) ?? .english, country: countryRaw))
         // Login keeps a navy header, so it is always dark: a light status bar stays readable on it.
         .preferredColorScheme(loginShown ? .dark : (themeChoice == .system ? nil : (resolved.isDark ? .dark : .light)))
         .overlay { if showSplash { SplashView().transition(.opacity) } }

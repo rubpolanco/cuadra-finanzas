@@ -3,7 +3,7 @@ import SwiftUI
 enum AppLanguage: String, CaseIterable, Identifiable {
     case english = "en", spanish = "es"
     var id: String { rawValue }
-    var locale: Locale { Locale(identifier: self == .english ? "en_US" : "es_DO") }
+    var locale: Locale { AppLocale.locale(language: self, country: AppLocale.country) }
     var label: String { self == .english ? "English" : "Español" }
     var short: String { self == .english ? "EN" : "ES" }
     /// First launch follows the device language; the user's pick wins afterward.

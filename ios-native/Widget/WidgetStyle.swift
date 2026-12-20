@@ -20,7 +20,7 @@ func widgetMoney(_ value: Double, _ code: String) -> String {
     let formatter = NumberFormatter()
     formatter.numberStyle = .currency
     formatter.currencyCode = code
-    formatter.locale = Locale(identifier: "es_DO")
+    formatter.locale = Locale.autoupdatingCurrent
     formatter.maximumFractionDigits = 0
     return formatter.string(from: NSNumber(value: value)) ?? ""
 }

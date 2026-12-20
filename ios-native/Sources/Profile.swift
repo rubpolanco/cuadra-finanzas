@@ -4,16 +4,18 @@ struct CurrencyInfo: Identifiable {
     let code: String
     let name: String
     var id: String { code }
-    static let catalog: [CurrencyInfo] = [
-        CurrencyInfo(code: "DOP", name: "Peso dominicano"), CurrencyInfo(code: "USD", name: "Dólar estadounidense"),
-        CurrencyInfo(code: "EUR", name: "Euro"), CurrencyInfo(code: "GBP", name: "Libra esterlina"),
-        CurrencyInfo(code: "CAD", name: "Dólar canadiense"), CurrencyInfo(code: "MXN", name: "Peso mexicano"),
-        CurrencyInfo(code: "COP", name: "Peso colombiano"), CurrencyInfo(code: "BRL", name: "Real brasileño"),
-        CurrencyInfo(code: "ARS", name: "Peso argentino"), CurrencyInfo(code: "CLP", name: "Peso chileno"),
-        CurrencyInfo(code: "PEN", name: "Sol peruano"), CurrencyInfo(code: "CHF", name: "Franco suizo"),
-        CurrencyInfo(code: "JPY", name: "Yen japonés"), CurrencyInfo(code: "CNY", name: "Yuan chino"),
-    ]
-    static func name(_ code: String) -> String { tr(catalog.first { $0.code == code }?.name ?? code) }
+    /// The currency's name in the app language, from the system.
+    static func name(_ code: String) -> String {
+        let text = AppLanguage.current.locale.localizedString(forCurrencyCode: code) ?? code
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+    /// Every currency the system can name, sorted by name. `extra` is added when it is not in the common list.
+    static func all(including extra: String) -> [CurrencyInfo] {
+        var codes = Set(Locale.commonISOCurrencyCodes)
+        if extra.count == 3 { codes.insert(extra) }
+        return codes.map { CurrencyInfo(code: $0, name: name($0)) }.filter { $0.name != $0.code || $0.code == extra }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
 }
 
 /// Base currency lives in UserDefaults so the free function moneyText can read it off the main actor.
@@ -23,7 +25,7 @@ enum Money {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = base
-        formatter.locale = Locale(identifier: "es_DO")
+        formatter.locale = AppLocale.current
         return formatter.currencySymbol ?? base
     }
 }
@@ -203,6 +205,8 @@ struct CurrencySettingsView: View {
     @Environment(\.cuadraTheme) var theme
     @AppStorage("cuadra.base") private var base = "DOP"
     @State private var rateText: [String: String] = [:]
+    @AppStorage(AppLocale.countryKey) private var country = AppLocale.country
+    @State private var showCountry = false
     @State private var showAdd = false
     @State private var note: String?
 
@@ -224,6 +228,15 @@ struct CurrencySettingsView: View {
 
     var body: some View {
         List {
+            Section {
+                Button { showCountry = true } label: {
+                    HStack {
+                        Text("País").foregroundStyle(theme.ink)
+                        Spacer(minLength: 8)
+                        Text("\(RegionCatalog.flag(country)) \(RegionCatalog.name(of: country))").foregroundStyle(theme.muted).lineLimit(1)
+                    }.frame(minHeight: 44)
+                }.listRowBackground(RowGlass())
+            } footer: { Text("Define cómo se escriben fechas, números y montos.") }
             Section {
                 Picker("Moneda base", selection: Binding(get: { base }, set: { code in
                     Store.setBase(code); base = code; load(); store.objectWillChange.send()
@@ -260,6 +273,8 @@ struct CurrencySettingsView: View {
         .navigationTitle("Moneda y tasas").navigationBarTitleDisplayMode(.inline)
         .onAppear { load() }
         .sheet(isPresented: $showAdd, onDismiss: { load() }) { AddCurrencySheet() }
+        .sheet(isPresented: $showCountry) { CountryPickerSheet(selection: $country) }
+        .onChange(of: country) { _, _ in store.objectWillChange.send() }
         .alert("Moneda en uso", isPresented: Binding(get: { note != nil }, set: { if !$0 { note = nil } })) { Button("OK") { note = nil } } message: { Text(LocalizedStringKey(note ?? "")) }
     }
 }
@@ -269,7 +284,7 @@ struct AddCurrencySheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var code = ""
     @State private var rateText = ""
-    private var available: [CurrencyInfo] { CurrencyInfo.catalog.filter { Store.rates[$0.code] == nil } }
+    private var available: [CurrencyInfo] { CurrencyInfo.all(including: "").filter { Store.rates[$0.code] == nil } }
     private var rate: Double { Double(rateText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
     var body: some View {
         NavigationStack {

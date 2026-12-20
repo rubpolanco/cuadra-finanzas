@@ -134,7 +134,7 @@ struct MoreView: View {
     @EnvironmentObject var store: Store
     private struct Entry: Identifiable { let id: String; let title: String; let detail: String; let icon: String; let color: UInt32; let page: MorePage?; let sheet: ShellSheet? }
     private let planning = [
-        Entry(id: "p", title: "Presupuesto", detail: "Planifica cada peso", icon: "chart.pie.fill", color: 0x2F7DE1, page: .budgets, sheet: nil),
+        Entry(id: "p", title: "Presupuesto", detail: "Planifica tu dinero", icon: "chart.pie.fill", color: 0x2F7DE1, page: .budgets, sheet: nil),
         Entry(id: "g", title: "Plan y metas", detail: "Ahorro con fecha", icon: "target", color: 0x2F9E6E, page: .goals, sheet: nil),
         Entry(id: "d", title: "Deudas", detail: "Plan de pagos y progreso", icon: "creditcard.fill", color: 0xDB2F5F, page: .debts, sheet: nil),
         Entry(id: "r", title: "Recurrentes", detail: "Cobros e ingresos programados", icon: "calendar.badge.clock", color: 0x8B5CF6, page: .recurring, sheet: nil),

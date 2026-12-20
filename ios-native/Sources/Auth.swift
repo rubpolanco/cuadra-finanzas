@@ -10,7 +10,6 @@ struct LoginView: View {
     @State private var name = ""
     @State private var email = UserDefaults.standard.string(forKey: "cuadra.lastEmail") ?? ""
     @State private var info: String?
-    @State private var currencyCode = Money.base
     @State private var password = ""
     @State private var signUpMode = false
     @State private var showPassword = false
@@ -108,11 +107,6 @@ struct LoginView: View {
                 }
                 if signUpMode {
                     strengthMeter.transition(.opacity.combined(with: .move(edge: .top)))
-                    field("Moneda principal", icon: "banknote", focused: false) {
-                        Picker("Moneda principal", selection: $currencyCode) {
-                            ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) }
-                        }.pickerStyle(.menu).tint(theme.ink).frame(maxWidth: .infinity, alignment: .leading)
-                    }.transition(.opacity.combined(with: .move(edge: .top)))
                 } else {
                     Button("¿Olvidaste tu contraseña?") { Task { await recover() } }
                         .font(.ui(.footnote, .semibold)).foregroundStyle(theme.accent).frame(maxWidth: .infinity, alignment: .trailing)
@@ -217,7 +211,6 @@ struct LoginView: View {
             let address = email.trimmingCharacters(in: .whitespaces)
             try await store.signIn(email: address, password: password, signUp: signUpMode, name: name.trimmingCharacters(in: .whitespaces))
             UserDefaults.standard.set(address, forKey: "cuadra.lastEmail")
-            if signUpMode, currencyCode != Money.base { Store.setBase(currencyCode) }
             Diagnostics.shared.record(signUpMode ? "sign_up" : "sign_in")
         } catch {
             let message = error.localizedDescription

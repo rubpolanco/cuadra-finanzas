@@ -99,19 +99,19 @@ func demoTransactions() -> [Tx] {
         return f.string(from: date)
     }
     return [
-        Tx(id: "demo-1", merchant: "Supermercado Nacional", category: "Alimentación", accountName: "Visa · 7742", amountCents: -284000, currency: "DOP", occurredOn: day(0), reviewed: false, tags: ["casa"]),
-        Tx(id: "demo-2", merchant: "Altice", category: "Servicios", accountName: "Popular · 4821", amountCents: -219500, currency: "DOP", occurredOn: day(0), reviewed: true, tags: nil),
-        Tx(id: "demo-3", merchant: "Transferencia recibida", category: "Ingresos", accountName: "BHD · 1056", amountCents: 1850000, currency: "DOP", occurredOn: day(-1), reviewed: false, tags: nil),
-        Tx(id: "demo-4", merchant: "Uber", category: "Transporte", accountName: "Visa · 7742", amountCents: -48500, currency: "DOP", occurredOn: day(-1), reviewed: true, tags: nil),
-        Tx(id: "demo-5", merchant: "Farmacia Carol", category: "Salud", accountName: "Popular · 4821", amountCents: -126000, currency: "DOP", occurredOn: day(-3), reviewed: false, tags: ["salud"]),
-        Tx(id: "demo-6", merchant: "La Sirena", category: "Hogar", accountName: "Visa · 7742", amountCents: -374000, currency: "DOP", occurredOn: day(-4), reviewed: true, tags: nil),
+        Tx(id: "demo-1", merchant: "Supermercado Central", category: "Alimentación", accountName: "Visa · 7742", amountCents: -284000, currency: Money.base, occurredOn: day(0), reviewed: false, tags: ["casa"]),
+        Tx(id: "demo-2", merchant: "Internet", category: "Servicios", accountName: "Banco Uno · 4821", amountCents: -219500, currency: Money.base, occurredOn: day(0), reviewed: true, tags: nil),
+        Tx(id: "demo-3", merchant: "Transferencia recibida", category: "Ingresos", accountName: "Banco Dos · 1056", amountCents: 1850000, currency: Money.base, occurredOn: day(-1), reviewed: false, tags: nil),
+        Tx(id: "demo-4", merchant: "Uber", category: "Transporte", accountName: "Visa · 7742", amountCents: -48500, currency: Money.base, occurredOn: day(-1), reviewed: true, tags: nil),
+        Tx(id: "demo-5", merchant: "Farmacia Central", category: "Salud", accountName: "Banco Uno · 4821", amountCents: -126000, currency: Money.base, occurredOn: day(-3), reviewed: false, tags: ["salud"]),
+        Tx(id: "demo-6", merchant: "Tienda del hogar", category: "Hogar", accountName: "Visa · 7742", amountCents: -374000, currency: Money.base, occurredOn: day(-4), reviewed: true, tags: nil),
     ] + demoSubscriptionHistory(day: day)
 }
 
 /// Older, evenly spaced charges so the subscription tracker has something to show in the demo.
 private func demoSubscriptionHistory(day: (Int) -> String) -> [Tx] {
     func charge(_ id: String, _ merchant: String, _ category: String, _ amountCents: Int, _ offset: Int) -> Tx {
-        Tx(id: id, merchant: merchant, category: category, accountName: "Visa · 7742", amountCents: -amountCents, currency: "DOP", occurredOn: day(offset), reviewed: true, tags: nil)
+        Tx(id: id, merchant: merchant, category: category, accountName: "Visa · 7742", amountCents: -amountCents, currency: Money.base, occurredOn: day(offset), reviewed: true, tags: nil)
     }
     return [
         charge("demo-s1", "Netflix", "Ocio", 79900, -62), charge("demo-s2", "Netflix", "Ocio", 79900, -32), charge("demo-s3", "Netflix", "Ocio", 99900, -2),
@@ -122,25 +122,25 @@ private func demoSubscriptionHistory(day: (Int) -> String) -> [Tx] {
 
 func demoAccounts() -> [Account] {
     [
-        Account(id: "demo-a1", name: "Nómina", institution: "Banco Popular", accountType: "checking", currency: "DOP", balanceCents: 8364000, lastFour: "4821", origin: "local_bank"),
-        Account(id: "demo-a2", name: "Ahorros", institution: "BHD", accountType: "savings", currency: "DOP", balanceCents: 16420000, lastFour: "1056", origin: "local_bank"),
-        Account(id: "demo-a3", name: "Ahorros USD", institution: "Banco Popular", accountType: "savings", currency: "USD", balanceCents: 285000, lastFour: "9014", origin: "local_bank"),
+        Account(id: "demo-a1", name: "Nómina", institution: "Banco Uno", accountType: "checking", currency: Money.base, balanceCents: 8364000, lastFour: "4821", origin: "local_bank"),
+        Account(id: "demo-a2", name: "Ahorros", institution: "Banco Dos", accountType: "savings", currency: Money.base, balanceCents: 16420000, lastFour: "1056", origin: "local_bank"),
+        Account(id: "demo-a3", name: "Ahorros USD", institution: "Banco Uno", accountType: "savings", currency: "USD", balanceCents: 285000, lastFour: "9014", origin: "local_bank"),
         Account(id: "demo-a4", name: "Pagos internacionales", institution: "PayPal", accountType: "wallet", currency: "USD", balanceCents: 62000, lastFour: nil, origin: "paypal"),
     ]
 }
 
 func demoDebts() -> [Debt] {
     [
-        Debt(id: "demo-d1", name: "Visa Platinum", debtType: "credit_card", currency: "DOP", originalCents: 7500000, currentCents: 1845000, apr: 48, minimumCents: 420000, dueDay: 19, closingDay: 24),
-        Debt(id: "demo-d2", name: "Préstamo vehículo", debtType: "personal_loan", currency: "DOP", originalCents: 62000000, currentCents: 42860000, apr: 12.8, minimumCents: 1874000, dueDay: 24, closingDay: nil),
+        Debt(id: "demo-d1", name: "Visa Platinum", debtType: "credit_card", currency: Money.base, originalCents: 7500000, currentCents: 1845000, apr: 48, minimumCents: 420000, dueDay: 19, closingDay: 24),
+        Debt(id: "demo-d2", name: "Préstamo vehículo", debtType: "personal_loan", currency: Money.base, originalCents: 62000000, currentCents: 42860000, apr: 12.8, minimumCents: 1874000, dueDay: 24, closingDay: nil),
     ]
 }
 
 func demoGoals() -> [Goal] {
     [
-        Goal(id: "demo-g1", name: "Fondo de emergencia", targetCents: 30000000, currentCents: 18400000, currency: "DOP", deadline: nil),
-        Goal(id: "demo-g2", name: "Viaje a España", targetCents: 18000000, currentCents: 9200000, currency: "DOP", deadline: nil),
-        Goal(id: "demo-g3", name: "Inicial para vehículo", targetCents: 60000000, currentCents: 24500000, currency: "DOP", deadline: nil),
+        Goal(id: "demo-g1", name: "Fondo de emergencia", targetCents: 30000000, currentCents: 18400000, currency: Money.base, deadline: nil),
+        Goal(id: "demo-g2", name: "Viaje a España", targetCents: 18000000, currentCents: 9200000, currency: Money.base, deadline: nil),
+        Goal(id: "demo-g3", name: "Inicial para vehículo", targetCents: 60000000, currentCents: 24500000, currency: Money.base, deadline: nil),
     ]
 }
 
@@ -221,7 +221,7 @@ func demoRecurring() -> [RecurringItem] {
     let formatter = Fmt.day
     let plus = { (days: Int) in formatter.string(from: Calendar.current.date(byAdding: .day, value: days, to: Date()) ?? Date()) }
     return [
-        RecurringItem(id: "demo-r1", name: "Netflix", amountCents: 89900, currency: "DOP", category: "Entretenimiento", accountId: nil, type: "expense", frequency: "monthly", nextOn: plus(1), active: true),
-        RecurringItem(id: "demo-r2", name: "Spotify", amountCents: 59900, currency: "DOP", category: "Entretenimiento", accountId: nil, type: "expense", frequency: "monthly", nextOn: plus(9), active: true),
+        RecurringItem(id: "demo-r1", name: "Netflix", amountCents: 89900, currency: Money.base, category: "Entretenimiento", accountId: nil, type: "expense", frequency: "monthly", nextOn: plus(1), active: true),
+        RecurringItem(id: "demo-r2", name: "Spotify", amountCents: 59900, currency: Money.base, category: "Entretenimiento", accountId: nil, type: "expense", frequency: "monthly", nextOn: plus(9), active: true),
     ]
 }

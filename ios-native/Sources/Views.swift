@@ -188,7 +188,7 @@ extension TransactionsView {
             let key = "\(row.merchant.lowercased())|\(row.amount)|Importado|\(row.date)"
             if seen.contains(key) { skipped += 1; continue }
             seen.insert(key)
-            if await store.addTransaction(merchant: row.merchant, signedAmount: row.amount, category: row.category, account: "Importado", currency: "DOP", date: row.date, tags: []) { added += 1 }
+            if await store.addTransaction(merchant: row.merchant, signedAmount: row.amount, category: row.category, account: "Importado", currency: Money.base, date: row.date, tags: []) { added += 1 }
         }
         importSummary = trf("Importados: %lld", added) + (skipped > 0 ? " · " + trf("Omitidos: %lld", skipped) : "")
     }

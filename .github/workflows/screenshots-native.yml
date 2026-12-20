@@ -33,7 +33,10 @@ jobs:
             xcrun simctl terminate "$UDID" com.techconnectdr.cuadra
           }
           for mode in light dark; do
-            shoot login $mode
+            shoot login $mode -cuadra.setupDone 1
+            shoot bienvenida $mode
+            shoot xxl-bienvenida $mode -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot legado-bienvenida $mode -cuadra.legacyUI 1
             shoot legado-inicio $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.legacyUI 1
             shoot legado-movimientos $mode -cuadra.demo 1 -cuadra.page 1 -cuadra.legacyUI 1
             shoot legado-importar $mode -cuadra.demo 1 -cuadra.sheet importar -cuadra.importSample 1 -cuadra.legacyUI 1

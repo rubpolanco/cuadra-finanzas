@@ -283,14 +283,14 @@ struct BudgetEditSheet: View {
                             .foregroundStyle(abs(left) < 0.005 ? Color(hex: 0x2F9E6E) : (left < 0 ? theme.dangerText : theme.orange))
                     }
                     .accessibilityElement(children: .combine)
-                    Text(LocalizedStringKey(abs(left) < 0.005 ? "Cada peso tiene un destino." : (left < 0 ? "Asignaste más de lo que ganaste este mes." : "Todavía queda dinero sin destino."))).font(.ui(.caption)).foregroundStyle(.secondary)
+                    Text(LocalizedStringKey(abs(left) < 0.005 ? "Todo tu dinero tiene un destino." : (left < 0 ? "Asignaste más de lo que ganaste este mes." : "Todavía queda dinero sin destino."))).font(.ui(.caption)).foregroundStyle(.secondary)
                 } header: { Text("Presupuesto base cero") }.listRowBackground(RowGlass())
-                Section("Asigna cada peso") {
+                Section("Asigna todo tu dinero") {
                     ForEach(categories, id: \.self) { category in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(tr(category)).fontWeight(.semibold) }
                             HStack {
-                                TextField("Plan (RD$)", text: binding(for: category)).keyboardType(.decimalPad)
+                                TextField(trf("Plan (%@)", Money.symbol), text: binding(for: category)).keyboardType(.decimalPad)
                                 Toggle("Rollover", isOn: bindingBool(for: category)).labelsHidden()
                             }
                             Text(LocalizedStringKey(rollovers[category] == true ? "El sobrante pasa al mes siguiente" : "Sin rollover")).font(.ui(.caption)).foregroundStyle(.secondary)

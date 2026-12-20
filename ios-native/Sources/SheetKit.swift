@@ -8,7 +8,7 @@ func currencySymbol(_ code: String) -> String {
     let formatter = NumberFormatter()
     formatter.numberStyle = .currency
     formatter.currencyCode = code
-    formatter.locale = Locale(identifier: "es_DO")
+    formatter.locale = AppLocale.current
     return formatter.currencySymbol ?? code
 }
 

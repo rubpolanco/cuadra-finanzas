@@ -480,7 +480,7 @@ final class Store: ObservableObject {
         loading = true; defer { loading = false }
         if isDemo {
             if transactions.isEmpty {
-                transactions = demoTransactions(); accounts = demoAccounts(); debts = demoDebts(); goals = demoGoals(); recurringItems = demoRecurring(); transfers = [Transfer(id: "demo-t1", fromId: "demo-a1", toId: "demo-a2", sourceCents: 2000000, destCents: 2000000, sourceCurrency: "DOP", destCurrency: "DOP", date: demoTransactions().first?.occurredOn ?? "", note: "Ahorro")]
+                transactions = demoTransactions(); accounts = demoAccounts(); debts = demoDebts(); goals = demoGoals(); recurringItems = demoRecurring(); transfers = [Transfer(id: "demo-t1", fromId: "demo-a1", toId: "demo-a2", sourceCents: 2000000, destCents: 2000000, sourceCurrency: Money.base, destCurrency: Money.base, date: demoTransactions().first?.occurredOn ?? "", note: "Ahorro")]
                 budgets = [BudgetRow(category: "Vivienda", plannedCents: 3200000), BudgetRow(category: "Alimentación", plannedCents: 1800000), BudgetRow(category: "Transporte", plannedCents: 900000), BudgetRow(category: "Hogar y servicios", plannedCents: 2700000), BudgetRow(category: "Salud", plannedCents: 450000), BudgetRow(category: "Vida y ocio", plannedCents: 1450000)]
             }
             return

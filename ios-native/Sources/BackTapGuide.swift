@@ -42,7 +42,7 @@ struct BackTapGuideView: View {
     }
 
     private var testStep: some View {
-        step(4, "Pruébalo", "Esto guarda un gasto de prueba de 1 peso, como lo haría el atajo, y muestra la confirmación. Después puedes borrarlo.") {
+        step(4, "Pruébalo", "Esto guarda un gasto de prueba de 1.00, como lo haría el atajo, y muestra la confirmación. Después puedes borrarlo.") {
             VStack(alignment: .leading, spacing: 10) {
                 Button { Task { await runTest() } } label: { Label("Anotar gasto de prueba", systemImage: "checkmark.seal.fill") }.disabled(test == .running)
                 switch test {

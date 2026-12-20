@@ -33,7 +33,7 @@ struct ApplePayGuideView: View {
     }
 
     private var testStep: some View {
-        GuideStepCard(number: 5, title: "Pruébalo", detail: "Esto guarda un pago de prueba de 1 peso, como lo haría la automatización, y muestra la confirmación. Después puedes borrarlo.") {
+        GuideStepCard(number: 5, title: "Pruébalo", detail: "Esto guarda un pago de prueba de 1.00, como lo haría la automatización, y muestra la confirmación. Después puedes borrarlo.") {
             VStack(alignment: .leading, spacing: 10) {
                 Button { Task { await runTest() } } label: { Label("Anotar pago de prueba", systemImage: "checkmark.seal.fill") }.disabled(test == .running)
                 switch test {
@@ -51,7 +51,7 @@ struct ApplePayGuideView: View {
     private var notes: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Ten en cuenta").font(.ui(.headline)).foregroundStyle(theme.ink)
-            Label("Se anota en pesos aunque pagues en otra moneda.", systemImage: "dollarsign.arrow.circlepath")
+            Label("Se anota en tu moneda principal aunque pagues en otra.", systemImage: "dollarsign.arrow.circlepath")
             Label("Los reembolsos no se anotan.", systemImage: "arrow.uturn.backward")
             Label("Si anotas el mismo pago a mano, quedará duplicado.", systemImage: "doc.on.doc")
             Label("El teléfono debe estar desbloqueado, algo que ya ocurre al pagar.", systemImage: "lock.open.fill")

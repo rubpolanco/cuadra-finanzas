@@ -839,3 +839,17 @@
 "Leyendo recibo" = "Reading receipt";
 "No pudimos leer el recibo." = "We could not read the receipt.";
 "Necesita iOS 26 y Apple Intelligence." = "Needs iOS 26 and Apple Intelligence.";
+"Todo tu dinero tiene un destino." = "All your money has a job.";
+"Asigna todo tu dinero" = "Give all your money a job";
+"Planifica tu dinero" = "Plan your money";
+"Esto guarda un gasto de prueba de 1.00, como lo haría el atajo, y muestra la confirmación. Después puedes borrarlo." = "This saves a test expense of 1.00, as the shortcut would, and shows the confirmation. You can delete it afterwards.";
+"Esto guarda un pago de prueba de 1.00, como lo haría la automatización, y muestra la confirmación. Después puedes borrarlo." = "This saves a test payment of 1.00, as the automation would, and shows the confirmation. You can delete it afterwards.";
+"Se anota en tu moneda principal aunque pagues en otra." = "It is logged in your main currency even if you pay in another.";
+"Bienvenido a Cuadra" = "Welcome to Cuadra";
+"Elige tu país y tu moneda para empezar. Puedes cambiarlos después en Ajustes." = "Choose your country and currency to start. You can change them later in Settings.";
+"País" = "Country";
+"Los totales, presupuestos y metas se muestran en tu moneda principal. Otras monedas se agregan con su tasa de cambio." = "Totals, budgets and goals are shown in your main currency. Add other currencies with their exchange rate.";
+"Elige tu país" = "Choose your country";
+"Buscar país" = "Search country";
+"Seleccionado" = "Selected";
+"Define cómo se escriben fechas, números y montos." = "Sets how dates, numbers and amounts are written.";

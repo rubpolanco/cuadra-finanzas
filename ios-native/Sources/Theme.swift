@@ -61,15 +61,17 @@ enum Fmt {
 private var moneyFormatters: [String: NumberFormatter] = [:]
 
 func moneyText(_ value: Double, currency: String = Money.base) -> String {
+    let locale = AppLocale.current
+    let cacheKey = "\(locale.identifier)|\(currency)"
     let formatter: NumberFormatter
-    if let cached = moneyFormatters[currency] { formatter = cached } else {
+    if let cached = moneyFormatters[cacheKey] { formatter = cached } else {
         formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = currency
-        formatter.locale = Locale(identifier: "es_DO")
-        moneyFormatters[currency] = formatter
+        formatter.locale = locale
+        moneyFormatters[cacheKey] = formatter
     }
-    return formatter.string(from: NSNumber(value: value)) ?? "RD$\(Int(value))"
+    return formatter.string(from: NSNumber(value: value)) ?? "\(currency) \(Int(value))"
 }
 
 extension View {
