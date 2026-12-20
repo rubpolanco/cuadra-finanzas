@@ -82,7 +82,7 @@ enum AskParser {
         if (leftWord && (spendWord || budgetWord || category != nil)) || budgetWord {
             return .budgetLeft(category: category)
         }
-        if query.stem("proxim", "venc", "factur", "pronto") || query.word("upcoming", "due", "bills", "bill", "soon", "vienen") {
+        if query.stem("proxim", "venc", "factur", "pronto") || query.word("upcoming", "due", "bills", "bill", "soon", "vienen", "coming") {
             return .upcoming(days: upcomingDays(query))
         }
         if query.has("patrimonio", "net worth", "networth", "valor neto") { return .netWorth }
