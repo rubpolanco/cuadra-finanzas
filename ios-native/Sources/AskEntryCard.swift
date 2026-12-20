@@ -6,7 +6,6 @@ struct AskEntryCard: View {
     @State private var show = false
 
     var body: some View {
-        if PlusAccess.isUnlocked(.aiAssistant) {
             Button { show = true } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "sparkles").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
@@ -23,6 +22,5 @@ struct AskEntryCard: View {
             }
             .buttonStyle(.plain)
             .sheet(isPresented: $show) { ChatView() }
-        }
     }
 }

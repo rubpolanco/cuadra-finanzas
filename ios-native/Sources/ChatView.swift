@@ -19,11 +19,7 @@ struct ChatView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if PlusAccess.isUnlocked(.aiAssistant) {
-                    conversation
-                } else {
-                    ScrollView { EmptyState(icon: "sparkles", title: "Pregunta a Cuadra", message: tr("Disponible con Plus.")).padding(.top, 40) }
-                }
+                conversation
             }
             .background(AuroraBackground())
             .navigationTitle("Pregunta a Cuadra")

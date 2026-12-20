@@ -22,7 +22,4 @@ import Testing
         #expect(AskDestination.calendar.target == .sheet(.calendar))
     }
 
-    @Test func assistantStaysUnlockedWhilePlusIsOff() {
-        #expect(PlusAccess.isUnlocked(.aiAssistant))
-    }
 }
