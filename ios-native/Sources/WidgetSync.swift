@@ -43,7 +43,7 @@ enum WidgetSync {
         guard !store.isDemo, store.isActive else { return }
         let convert: Aggregates.Convert = { store.converted($0, from: $1) }
         let totals = Aggregates.totals(store.transactions, monthPrefix: Fmt.month.string(from: now)) { store.converted($0, from: $1) }
-        let available = store.accounts.isEmpty ? store.transactions.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) } : store.accountsTotalDOP
+        let available = store.accounts.isEmpty ? store.transactions.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) } : store.accountsTotalBase
         let bills = upcomingBills(now: now, limit: 3, recurring: store.recurringItems, debts: store.debts, convert: convert)
         let bill = bills.first
         let month = Fmt.month.string(from: now)

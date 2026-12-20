@@ -86,7 +86,7 @@ struct DashboardView: View {
     private let onNavy = Color(hex: 0xA9BBD6)
 
     private var available: Double {
-        if !store.accounts.isEmpty { return store.accountsTotalDOP }
+        if !store.accounts.isEmpty { return store.accountsTotalBase }
         return store.transactions.reduce(0) { $0 + store.converted($1.amount, from: $1.currency) }
     }
     private func monthStats() -> (income: Double, spent: Double) {

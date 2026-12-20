@@ -32,9 +32,9 @@ struct NetWorthCard: View {
     var body: some View {
         if !store.accounts.isEmpty || !store.debts.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                HStack { Text("Patrimonio neto").font(.ui(.headline)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(store.netWorthDOP)).font(.headline.monospacedDigit()).foregroundStyle(store.netWorthDOP < 0 ? Color(hex: 0xE05260) : theme.ink).privacy(privateMode) }
-                row("Cuentas", store.accountsTotalDOP)
-                row("Deudas", -store.debtsTotalDOP)
+                HStack { Text("Patrimonio neto").font(.ui(.headline)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(store.netWorthBase)).font(.headline.monospacedDigit()).foregroundStyle(store.netWorthBase < 0 ? Color(hex: 0xE05260) : theme.ink).privacy(privateMode) }
+                row("Cuentas", store.accountsTotalBase)
+                row("Deudas", -store.debtsTotalBase)
             }
             .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
         }

@@ -35,7 +35,7 @@ func nextDueDate(dueDay: Int?) -> Date? {
             outflow += store.converted(debt.minimum, from: debt.currency); events += 1
         }
     }
-    let balance = store.accountsTotalDOP
+    let balance = store.accountsTotalBase
     return (balance, income, outflow, balance + income - outflow, events)
 }
 
@@ -79,7 +79,7 @@ struct AccountsView: View {
                 if !store.accounts.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Total en cuentas").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xA9BBD6))
-                        Text(moneyText(store.accountsTotalDOP)).font(.sora(size: 34)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(moneyText(store.accountsTotalBase)).font(.sora(size: 34)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                         Text(trf("%lld cuentas, convertido a %@", store.accounts.count, Money.symbol)).font(.ui(.caption)).foregroundStyle(Color(hex: 0xA9BBD6))
                     }
                     .padding(20).frame(maxWidth: .infinity, alignment: .leading)

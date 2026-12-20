@@ -553,7 +553,7 @@ struct DebtsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Saldo pendiente").font(.ui(.caption)).foregroundStyle(Color(hex: 0xAABBD2))
-                        Text(moneyText(store.debtsTotalDOP)).font(.sora(size: 36, .bold)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.white)
+                        Text(moneyText(store.debtsTotalBase)).font(.sora(size: 36, .bold)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.white)
                         Text("\(store.debts.count) deudas · \(moneyText(store.debts.reduce(0) { $0 + store.converted($1.minimum, from: $1.currency) })) / mes").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xAABBD2))
                     }.padding(22).frame(maxWidth: .infinity, alignment: .leading).heroSurface()
                     ForEach(store.debts) { debt in

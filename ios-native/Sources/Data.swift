@@ -491,9 +491,9 @@ final class Store: ObservableObject {
         let used = Set(accounts.map(\.currency) + debts.map(\.currency) + goals.map(\.currency) + transactions.map(\.currency) + recurringItems.map(\.currency))
         return used.filter { Self.rates[$0] == nil }.sorted()
     }
-    var accountsTotalDOP: Double { accounts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
-    var debtsTotalDOP: Double { debts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
-    var netWorthDOP: Double { accountsTotalDOP - debtsTotalDOP }
+    var accountsTotalBase: Double { accounts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
+    var debtsTotalBase: Double { debts.reduce(0) { $0 + converted($1.balance, from: $1.currency) } }
+    var netWorthBase: Double { accountsTotalBase - debtsTotalBase }
     var greetingName: String {
         let full = displayName
         return String(full.split(separator: " ").first ?? Substring(full))

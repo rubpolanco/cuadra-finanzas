@@ -8,7 +8,6 @@
 "Agregar" = "Add";
 "Agregar cuenta" = "Add account";
 "Agregar movimiento" = "Add transaction";
-"Ahorrado (RD$)" = "Saved (RD$)";
 "Ahorras en intereses" = "Interest you save";
 "Ahorros" = "Savings";
 "Ajustes" = "Settings";
@@ -111,7 +110,6 @@
 "Marcar como revisado" = "Mark as reviewed";
 "Marcar revisado" = "Mark reviewed";
 "Mensual" = "Monthly";
-"Meta (RD$)" = "Goal (RD$)";
 "Metas de ahorro" = "Savings goals";
 "Mi balance" = "My balance";
 "Modo demostración" = "Demo mode";
@@ -143,7 +141,6 @@
 "Pago mínimo" = "Minimum payment";
 "Patrimonio neto" = "Net worth";
 "Pausado" = "Paused";
-"Plan (RD$)" = "Plan (RD$)";
 "Plan y metas" = "Plan and goals";
 "Por revisar" = "To review";
 "Presupuesto" = "Budget";
@@ -306,7 +303,6 @@
 "AMOLED" = "AMOLED";
 "Apariencia" = "Appearance";
 "Cuenta y respaldo" = "Account and backup";
-"%lld cuentas, convertido a RD$" = "%lld accounts, converted to RD$";
 "%@ el %@ · %@" = "%@ on %@ · %@";
 "%lld miembros" = "%lld members";
 "%lld eventos previstos" = "%lld expected events";
@@ -918,3 +914,4 @@
 "Gasto por categoría. Total %@. La mayor es %@." = "Spending by category. Total %@. The largest is %@.";
 "Día %lld: %@" = "Day %lld: %@";
 "Día %lld: sin gasto" = "Day %lld: no spending";
+"Rollover" = "Rollover";

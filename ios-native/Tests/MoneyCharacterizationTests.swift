@@ -68,7 +68,7 @@ struct MoneyCharacterizationTests {
         let b = Account(id: "b", name: "B", institution: "I", accountType: "checking", currency: "DOP", balanceCents: 5_000, lastFour: nil, origin: "manual")
         store.accounts = [a, b]
         store.transactions = [tx(-2_500)]
-        let before = store.accountsTotalDOP
+        let before = store.accountsTotalBase
         let spentBefore = Aggregates.totals(store.transactions) { store.converted($0, from: $1) }
 
         let ok = await store.recordTransfer(from: a, to: b, amount: 40, received: 40, note: nil)
@@ -76,7 +76,7 @@ struct MoneyCharacterizationTests {
         #expect(ok)
         #expect(store.accounts.map(\.balanceCents) == [6_000, 9_000])
         #expect(store.transfers.count == 1)
-        #expect(store.accountsTotalDOP == before)
+        #expect(store.accountsTotalBase == before)
         #expect(Aggregates.totals(store.transactions) { store.converted($0, from: $1) } == spentBefore)
     }
 
@@ -89,8 +89,8 @@ struct MoneyCharacterizationTests {
             Account(id: "a", name: "A", institution: "I", accountType: "checking", currency: "DOP", balanceCents: 10_000, lastFour: nil, origin: "manual"),
             Account(id: "b", name: "B", institution: "I", accountType: "checking", currency: "USD", balanceCents: 5_000, lastFour: nil, origin: "manual"),
         ]
-        #expect(store.accountsTotalDOP == 100 + 50 * 60.5)
-        #expect(store.netWorthDOP == store.accountsTotalDOP)
+        #expect(store.accountsTotalBase == 100 + 50 * 60.5)
+        #expect(store.netWorthBase == store.accountsTotalBase)
     }
 
     @Test func signOutDropsPendingWritesAndPerAccountState() async {
