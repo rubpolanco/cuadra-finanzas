@@ -48,7 +48,7 @@ private struct GlassModifier<S: Shape>: ViewModifier {
             content.glassEffect(makeGlass(tint, interactive, level: level, frost: theme.surface), in: shape)
         } else {
             content
-                .background { shape.fill(.regularMaterial); if let tint { shape.fill(tint.opacity(0.5)) } }
+                .background { if let solid { shape.fill(solid) } else { shape.fill(.regularMaterial); if let tint { shape.fill(tint.opacity(0.5)) } } }
                 .overlay(shape.stroke(theme.ink.opacity(contrast == .increased ? 0.45 : 0.12), lineWidth: contrast == .increased ? 1.5 : 1))
         }
     }
