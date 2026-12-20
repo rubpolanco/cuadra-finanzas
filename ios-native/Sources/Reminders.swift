@@ -67,7 +67,7 @@ enum Reminders {
             }
         }
         for debt in debts {
-            guard let due = debt.dueDay, debt.currentCents > 0 else { continue }
+            guard let due = debt.dueDay, (1...31).contains(due), debt.currentCents > 0 else { continue }
             let content = UNMutableNotificationContent()
             content.title = trf("Hoy vence %@", debt.name)
             content.body = hidden ? "" : trf("Pago mínimo: %@", moneyText(debt.minimum, currency: debt.currency))
