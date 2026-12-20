@@ -32,7 +32,7 @@ enum MonthSummaryReminder {
         for fire in MonthSummary.fireDates(after: Date()) {
             guard let last = calendar.date(byAdding: .month, value: -1, to: fire) else { continue }
             let content = UNMutableNotificationContent()
-            content.title = trf("Tu resumen de %@ está listo", Fmt.monthYear.string(from: last))
+            content.title = trf("Tu resumen de %@ está listo", Spanish.monthYear.string(from: last))
             content.body = tr("Mira en qué se fue tu dinero y cuánto ahorraste.")
             content.sound = .default
             let parts = calendar.dateComponents([.year, .month, .day, .hour], from: fire)

@@ -24,7 +24,7 @@ struct MonthSummaryView: View {
                         Text("Mes pasado").tag(true)
                         Text("Este mes").tag(false)
                     }.pickerStyle(.segmented)
-                    Text(Fmt.monthYear.string(from: monthDate).capitalized).font(.sora(size: 22)).foregroundStyle(theme.ink)
+                    Text(Spanish.monthYear.string(from: monthDate).capitalized).font(.sora(size: 22)).foregroundStyle(theme.ink)
                     if data.isEmpty {
                         EmptyState(icon: "calendar.badge.clock", title: "Sin movimientos este mes", message: "Cuando anotes gastos e ingresos, aquí verás cómo te fue.")
                     } else {
