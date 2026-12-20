@@ -26,6 +26,13 @@ struct CuadraApp: App {
 }
 
 struct RootView: View {
+    @MainActor static func applyWindowStyle(_ code: Int) {
+        let style: UIUserInterfaceStyle = code == 1 ? .light : (code == 2 ? .dark : .unspecified)
+        for scene in UIApplication.shared.connectedScenes {
+            (scene as? UIWindowScene)?.windows.forEach { $0.overrideUserInterfaceStyle = style }
+        }
+    }
+
     @EnvironmentObject var store: Store
     @Environment(\.colorScheme) private var systemScheme
     @AppStorage("cuadra.theme") private var themeRaw = AppTheme.system.rawValue
@@ -41,6 +48,8 @@ struct RootView: View {
         let loginShown = !(store.isDemo || store.signedIn)
         let themeChoice = loginShown ? AppTheme.dark : (AppTheme(rawValue: themeRaw) ?? .system)
         let resolved = CuadraTheme.resolve(themeChoice, system: systemScheme)
+        // 0 follow the system, 1 light, 2 dark. Sheets do not always inherit preferredColorScheme, so the window itself is set too.
+        let styleCode = loginShown ? 2 : (themeChoice == .system ? 0 : (resolved.isDark ? 2 : 1))
         Group {
             if !setupDone && !hasHistory {
                 RegionSetupView { setupDone = true }
@@ -51,6 +60,7 @@ struct RootView: View {
             }
         }
         .onAppear { if hasHistory && !setupDone { setupDone = true } }
+        .task(id: styleCode) { Self.applyWindowStyle(styleCode) }
         .onOpenURL { url in if let income = QuickActions.isIncome(url: url) { QuickAddRouter.shared.request(income: income) } }
         .environment(\.cuadraTheme, resolved)
         .environment(\.locale, AppLocale.locale(language: AppLanguage(rawValue: langRaw) ?? .english, country: countryRaw))
