@@ -1320,3 +1320,15 @@
 "Tu pareja ve este presupuesto y los gastos compartidos, nunca tus datos personales." = "Your partner sees this budget and the shared expenses, never your personal data.";
 "Plan del mes para el hogar" = "This month plan for the household";
 "%@ (%@)" = "%@ (%@)";
+"%lld seleccionados" = "%lld selected";
+"Revisado" = "Reviewed";
+"Seleccionar" = "Select";
+"¿Eliminar %lld movimientos?" = "Delete %lld transactions?";
+"Esta acción no se puede deshacer." = "This cannot be undone.";
+"Cambiar categoría" = "Change category";
+"Se aplica a %lld movimientos." = "Applies to %lld transactions.";
+"Agregar etiquetas" = "Add tags";
+"Se agregan a %lld movimientos." = "Added to %lld transactions.";
+"Movimiento revisado" = "Transaction reviewed";
+"Confirmar" = "Confirm";
+"Mostrando %lld de %lld" = "Showing %lld of %lld";
