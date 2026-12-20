@@ -532,6 +532,7 @@ final class Store: ObservableObject {
     }()
     static func persistRates() { if let data = try? JSONEncoder().encode(rates) { UserDefaults.standard.set(data, forKey: "cuadra.rates") } }
     func converted(_ amount: Double, from currency: String) -> Double { amount * (Self.rates[currency] ?? 1) }
+    func convertCents(_ cents: Int, from currency: String) -> Int { Cents.convert(cents, rate: Self.rates[currency] ?? 1) }
     /// Currencies in use that have no rate; their amounts are counted 1 to 1 until a rate is added.
     var currenciesMissingRate: [String] {
         let used = Set(accounts.map(\.currency) + debts.map(\.currency) + goals.map(\.currency) + transactions.map(\.currency) + recurringItems.map(\.currency) + loans.map(\.currency))

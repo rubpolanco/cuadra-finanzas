@@ -7,6 +7,8 @@ enum Cents {
     /// Rounds to a whole number of cents. Int(Double) traps on NaN or values past Int.max, so typing a very long number must not crash:
     /// the result is held to about 10^13 units, small enough that thousands of rows still add up without overflow.
     static func clamped(_ cents: Double) -> Int { cents.isNaN ? 0 : Int(min(max(cents, -1e15), 1e15).rounded()) }
+    /// Whole cents times a rate (base units per unit), rounded; the Int twin of Store.converted.
+    static func convert(_ cents: Int, rate: Double) -> Int { clamped(Double(cents) * rate) }
 }
 
 /// Pure money aggregation behind Home, Movimientos, Reportes and Presupuesto. No UI and no store,

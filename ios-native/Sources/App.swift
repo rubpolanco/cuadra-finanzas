@@ -118,9 +118,10 @@ struct SettingsView: View {
     @AppStorage(WeekReviewReminder.key) private var weekReviewOn = false
     @AppStorage("cuadra.private") private var privateMode = false
     private var csvText: String {
-        let header = "date,description,category,account,amount,currency,reviewed"
-        let rows = store.transactions.map { "\($0.occurredOn),\($0.merchant),\($0.category),\($0.accountName),\($0.amount),\($0.currency),\($0.reviewed ? "yes" : "no")" }
-        return ([header] + rows).joined(separator: "\n")
+        let header = ["date", "description", "category", "account", "amount", "currency", "reviewed"]
+        let rows = store.transactions.map { [$0.occurredOn, $0.merchant, $0.category, $0.accountName, "\($0.amount)", $0.currency, $0.reviewed ? "yes" : "no"] }
+        // LF line ends, as before; quoting and the formula guard are the only changes.
+        return CSVWriter.document([header] + rows, lineEnding: "\n", spreadsheetSafe: true)
     }
     var body: some View {
         settingsForm
