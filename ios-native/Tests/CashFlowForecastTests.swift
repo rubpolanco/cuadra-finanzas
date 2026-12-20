@@ -65,7 +65,6 @@ struct CashFlowForecastTests {
     }
     @Test func pastDatesAreNotProjectedBackwards() {
         let r = CashFlowForecast.project(input(today: d(2027, 1, 10), recurring: [rec("Old", 1_000, "2026-12-01")]))
-        #expect(s(r.events.first?.date) == "2027-01-01" || s(r.events.first?.date) == "2027-02-01")
         #expect(s(r.events.first?.date) == "2027-02-01")
     }
     @Test func incomeAndExpenseSameDayNetOut() {
