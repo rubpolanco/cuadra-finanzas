@@ -43,7 +43,6 @@ import Foundation
         "No hay pagos en los próximos %lld días.",
         "En los próximos %lld días: %lld pagos por %@.",
         "%@: %@, en %lld días",
-        "Tus %lld suscripciones suman %@ al mes.",
         "Debes %@ en %lld deudas. Los pagos mínimos suman %@ al mes.",
         "Tienes %@ en %lld cuentas.",
         "Tu patrimonio es %@: %@ en cuentas menos %@ en deudas.",

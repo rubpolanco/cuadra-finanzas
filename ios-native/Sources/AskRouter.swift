@@ -19,7 +19,6 @@ extension AskDestination {
         case .accounts: return .page(7)
         case .safeToSpend: return .page(0)
         case .calendar: return .sheet(.calendar)
-        case .subscriptions: return .sheet(.subscriptions)
         case .summary: return .sheet(.summary)
         }
     }
@@ -36,7 +35,6 @@ extension AskDestination {
         case .accounts: return "Ver cuentas"
         case .safeToSpend: return "Ver libre para gastar"
         case .calendar: return "Ver calendario"
-        case .subscriptions: return "Ver suscripciones"
         case .summary: return "Ver resumen"
         }
     }

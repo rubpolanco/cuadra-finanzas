@@ -2,7 +2,7 @@ import Testing
 @testable import Cuadra
 
 @Suite struct AskRouterTests {
-    private let all: [AskDestination] = [.transactions, .budget, .goals, .debts, .recurring, .subscriptions, .calendar, .accounts, .reports, .safeToSpend, .summary]
+    private let all: [AskDestination] = [.transactions, .budget, .goals, .debts, .recurring, .calendar, .accounts, .reports, .safeToSpend, .summary]
 
     @Test func everyDestinationHasATargetAndAButton() {
         for destination in all {
@@ -20,7 +20,6 @@ import Testing
         #expect(AskDestination.recurring.target == .page(6))
         #expect(AskDestination.accounts.target == .page(7))
         #expect(AskDestination.calendar.target == .sheet(.calendar))
-        #expect(AskDestination.subscriptions.target == .sheet(.subscriptions))
     }
 
     @Test func assistantStaysUnlockedWhilePlusIsOff() {

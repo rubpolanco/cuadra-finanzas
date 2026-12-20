@@ -990,7 +990,6 @@
 "No hay pagos en los próximos %lld días." = "No payments in the next %lld days.";
 "En los próximos %lld días: %lld pagos por %@." = "In the next %lld days: %lld payments totaling %@.";
 "%@: %@, en %lld días" = "%@: %@, in %lld days";
-"No detecté suscripciones." = "I found no subscriptions.";
 "Tus %lld suscripciones suman %@ al mes." = "Your %lld subscriptions add up to %@ a month.";
 "No tienes deudas registradas." = "You have no debts recorded.";
 "Debes %@ en %lld deudas. Los pagos mínimos suman %@ al mes." = "You owe %@ across %lld debts. Minimum payments add up to %@ a month.";
@@ -1009,7 +1008,6 @@
 "¿Cuánto me queda por gastar?" = "How much do I have left to spend?";
 "¿Cuánto puedo gastar hoy?" = "How much can I spend today?";
 "Compara con el mes pasado" = "Compare with last month";
-"¿Cuánto pago en suscripciones?" = "How much do I pay in subscriptions?";
 "¿Cuánto debo?" = "How much do I owe?";
 "¿Cómo van mis metas?" = "How are my goals going?";
 "¿Cuál es mi patrimonio?" = "What is my net worth?";
@@ -1020,7 +1018,6 @@
 "Ver recurrentes" = "View recurring";
 "Ver libre para gastar" = "View safe to spend";
 "Ver calendario" = "View calendar";
-"Ver suscripciones" = "View subscriptions";
 "Ver resumen" = "View summary";
 "Pregunta a Cuadra" = "Ask Cuadra";
 "Disponible con Plus." = "Available with Plus.";
