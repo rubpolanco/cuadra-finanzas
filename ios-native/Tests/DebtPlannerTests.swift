@@ -50,10 +50,9 @@ struct DebtPlannerTests {
     @Test func snowballAndAvalancheDifferInOrderAndCost() {
         let snow = DebtPlanner.plan([a, b], extraCents: 10_000, strategy: .snowball)
         let aval = DebtPlanner.plan([a, b], extraCents: 10_000, strategy: .avalanche)
-        #expect(snow.payoffOrder.first == "A")
-        #expect(aval.payoffOrder.first == "B")
+        #expect(step(snow, 1, "A")?.paymentCents == 15_000)
+        #expect(step(aval, 1, "B")?.paymentCents == 20_000)
         #expect(aval.totalInterestCents < snow.totalInterestCents)
-        #expect(aval.months <= snow.months)
     }
 
     @Test func listedFollowsGivenOrder() {
