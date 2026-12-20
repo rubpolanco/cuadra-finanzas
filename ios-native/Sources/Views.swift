@@ -481,6 +481,7 @@ struct GoalsView: View {
     @Environment(\.cuadraTheme) var theme
     @State private var contributing: Goal?
     @State private var showAddGoal = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private func late(_ outlook: GoalPace.Outlook) -> Bool { if case .late = outlook { true } else { false } }
     private func outlookText(_ outlook: GoalPace.Outlook) -> String {
         func month(_ date: Date) -> String { Spanish.monthYear.string(from: date) }
@@ -505,19 +506,24 @@ struct GoalsView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             if let photoUrl = goal.photoUrl, let photoData = Data(base64Encoded: photoUrl.components(separatedBy: ",").last ?? ""), let uiImage = UIImage(data: photoData) { Image(uiImage: uiImage).resizable().scaledToFill().frame(height: 120).clipped().clipShape(RoundedRectangle(cornerRadius: 12)) }
                             HStack(spacing: 16) {
-                                ProgressRing(progress: goal.progress, color: theme.accent)
+                                ProgressRing(progress: goal.progress, color: theme.accent, size: 58, lineWidth: 7)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(goal.name).font(.ui(.headline)).foregroundStyle(theme.ink)
-                                    Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
+                                    Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.7)
                                     if let deadline = goal.deadline, !deadline.isEmpty { Text("Fecha límite: \(deadline)").font(.ui(.caption)).foregroundStyle(theme.muted) }
                                     if let outlook = GoalPace.outlook(for: goal, entries: GoalPaceLog.entries(goalId: goal.id ?? ""), now: Date()) { Text(outlookText(outlook)).font(.ui(.caption, .semibold)).foregroundStyle(late(outlook) ? theme.warnText : theme.accent) }
                                     if let need = goal.monthlyNeeded() { Text(trf("Necesitas %@ al mes", moneyText(need, currency: goal.currency))).font(.ui(.caption, .semibold)).foregroundStyle(theme.accent) }
                                 }
                                 Spacer(minLength: 0)
                             }
-                            Button { contributing = goal } label: {
-                                Text("Aportar").font(.ui(.subheadline, .semibold)).frame(maxWidth: .infinity, minHeight: 32)
-                            }.glassButton(prominent: true).tint(theme.accent).controlSize(.large)
+                            // Tonal pill: a solid full-width button on every card made the list a stack of blue slabs.
+                            HStack {
+                                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                                Button { contributing = goal } label: {
+                                    Text("Aportar").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent).padding(.horizontal, 20).frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
+                                        .background(theme.accent.opacity(theme.isDark ? 0.20 : 0.12), in: Capsule())
+                                }.buttonStyle(Pressable())
+                            }
                         }.padding(18).glassCard(16).contextMenu { Button("Eliminar meta", role: .destructive) { Task { await store.deleteGoal(goal) } } }
                     }
                     if store.goals.isEmpty { EmptyState(icon: "target", title: "Sin metas todavía", message: "Crea una meta de ahorro con monto y fecha, y sigue tu avance.", action: "Crear meta") { showAddGoal = true } }
