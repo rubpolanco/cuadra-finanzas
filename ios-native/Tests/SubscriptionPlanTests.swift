@@ -40,9 +40,9 @@ import Testing
 
     @Test func daylightSavingDoesNotMoveADay() {
         var ny = Calendar(identifier: .gregorian); ny.timeZone = TimeZone(identifier: "America/New_York")!
-        let before = ny.date(from: DateComponents(year: 2027, month: 3, day: 6, hour: 12))!
+        let before = ny.date(from: DateComponents(year: 2027, month: 3, day: 10, hour: 12))!
         let next = SubscriptionPlan.chargeDate(anchor: before, step: 1, cadence: .weekly, calendar: ny)!
-        #expect(SubscriptionPlan.dayString(next, calendar: ny) == "2027-03-13")
+        #expect(SubscriptionPlan.dayString(next, calendar: ny) == "2027-03-17")
         #expect(ny.component(.hour, from: next) == 0)
     }
 
@@ -164,11 +164,15 @@ import Testing
         #expect(change([tx("2026-06-05", -1_000), tx("2026-07-05", -1_300), tx("2026-08-05", -1_300), tx("2026-09-05", -1_300), tx("2026-10-05", -1_300)]) == nil)
     }
 
-    @Test func refundsAndOtherCurrenciesAreIgnored() throws {
-        let list = [tx("2026-10-05", -1_000), tx("2026-11-05", -1_000), tx("2026-11-20", 1_000), tx("2026-12-05", -1_200), tx("2026-12-06", -9_900, "USD")]
-        #expect(change(list) == nil)
-        let c = try #require(change([tx("2026-10-05", -1_000), tx("2026-11-05", -1_000), tx("2026-12-05", -1_200, "USD")]))
-        #expect(c.currency == "USD")
+    @Test func refundsAreIgnored() {
+        #expect(change([tx("2026-10-05", -1_000), tx("2026-11-05", -1_000), tx("2026-11-20", 1_000), tx("2026-12-05", -1_000)]) == nil)
+    }
+
+    @Test func otherCurrenciesAreIgnored() throws {
+        let c = try #require(change([tx("2026-10-05", -1_000), tx("2026-11-05", -1_000), tx("2026-11-20", -9_900, "USD"), tx("2026-12-05", -1_200)]))
+        #expect(c.currency == "DOP" && c.oldCents == 1_000 && c.newCents == 1_200)
+        let usd = try #require(change([tx("2026-10-05", -1_000, "USD"), tx("2026-11-05", -1_000, "USD"), tx("2026-12-05", -1_200, "USD")]))
+        #expect(usd.currency == "USD")
     }
 
     @Test func aRefundAfterTheLatestChargeDoesNotHideAChange() throws {
