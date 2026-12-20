@@ -66,6 +66,8 @@ jobs:
             shoot simular $mode -cuadra.demo 1 -cuadra.sheet simular
             shoot comandos $mode -cuadra.demo 1 -cuadra.sheet comandos
             shoot suscripciones $mode -cuadra.demo 1 -cuadra.sheet suscripciones
+            shoot resumen $mode -cuadra.demo 1 -cuadra.sheet resumen
+            shoot xxl-resumen $mode -cuadra.demo 1 -cuadra.sheet resumen -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot nombre $mode -cuadra.demo 1 -cuadra.sheet nombre
             shoot clave $mode -cuadra.demo 1 -cuadra.sheet clave
             shoot solido-suscripciones $mode -cuadra.demo 1 -cuadra.sheet suscripciones -cuadra.glassLevel 0
