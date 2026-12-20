@@ -338,7 +338,9 @@ struct DashboardView: View {
             Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(onNavy).lineLimit(1).minimumScaleFactor(0.7)
             Text(value).font(.ui(.footnote, .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).privacy(privateMode)
         }.padding(.horizontal, 10).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
-            .glass(RoundedRectangle(cornerRadius: 16, style: .continuous), solid: Color(hex: 0x1B3F78))
+            // The card is always navy, so the tiles are a fixed light-on-dark tint instead of glass, which turns pale in the light theme.
+            .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.16), lineWidth: 1))
     }
 
     private var actionStrip: some View {
