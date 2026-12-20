@@ -275,9 +275,19 @@ struct DashboardView: View {
         }.padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(22)
     }
 
+    /// Spending per calendar day for the last seven days, oldest first. Display only.
+    private func dailySpend() -> [Double] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        return (0..<7).reversed().map { back in
+            let key = Fmt.day.string(from: calendar.date(byAdding: .day, value: -back, to: today) ?? today)
+            return store.transactions.filter { $0.occurredOn == key && $0.amount < 0 && $0.category != "Transferencia" }
+                .reduce(0) { $0 + store.converted(-$1.amount, from: $1.currency) }
+        }
+    }
+
     private func hero(stats: (income: Double, spent: Double), next: Upcoming?) -> some View {
-        let recent = Array(store.transactions.prefix(7).reversed())
-        let peak = max(recent.map { abs($0.amount) }.max() ?? 1, 1)
+        let daily = dailySpend()
         let day = max(1, Calendar.current.component(.day, from: Date()))
         return VStack(alignment: .leading, spacing: 16) {
             let flow = Button { selection = 5 } label: { Label("Ver flujo", systemImage: "arrow.right").labelStyle(TrailingIcon()).font(.ui(.subheadline, .semibold)).foregroundStyle(.white).frame(minHeight: 44) }
@@ -303,18 +313,12 @@ struct DashboardView: View {
                     statCell("Balance del mes", netTotal, flat: true)
                 }
             }
-            if !recent.isEmpty { VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .bottom, spacing: 10) {
-                    ForEach(recent) { tx in
-                        RoundedRectangle(cornerRadius: 3).fill(tx.amount >= 0 ? Color(hex: 0x58A6F4) : Color(hex: 0xF28A43))
-                            .frame(maxWidth: .infinity).frame(height: max(6, 52 * abs(tx.amount) / peak))
-                    }
-                }
-                .frame(height: 56, alignment: .bottom)
-                .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.18)).frame(height: 1) }
-                .accessibilityHidden(true)
-                Text("Últimos 7 movimientos").font(.ui(.caption)).foregroundStyle(onNavy)
-            } }
+            if daily.contains(where: { $0 > 0 }) { VStack(alignment: .leading, spacing: 8) {
+                SpendSparkline(values: daily).frame(height: 56).accessibilityHidden(true)
+                Text("Últimos 7 días").font(.ui(.caption)).foregroundStyle(onNavy)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(trf("Gasto de los últimos 7 días, hoy %@", moneyText(daily.last ?? 0))) }
             Rectangle().fill(Color.white.opacity(0.14)).frame(height: 1)
             let pace = VStack(alignment: .leading, spacing: 3) {
                 Text("Ritmo de gasto").font(.ui(.caption)).foregroundStyle(onNavy)
@@ -482,5 +486,31 @@ struct DashboardView: View {
 struct TrailingIcon: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 6) { configuration.title; configuration.icon }
+    }
+}
+
+/// Seven-day spending line on the navy hero: orange stroke over a soft fill, last day marked.
+struct SpendSparkline: View {
+    let values: [Double]
+    var body: some View {
+        GeometryReader { geo in
+            let peak = max(values.max() ?? 1, 1)
+            let step = values.count > 1 ? geo.size.width / CGFloat(values.count - 1) : geo.size.width
+            let points = values.enumerated().map { CGPoint(x: CGFloat($0.offset) * step, y: geo.size.height - 6 - (geo.size.height - 12) * CGFloat($0.element / peak)) }
+            ZStack {
+                Path { p in
+                    guard let first = points.first, let last = points.last else { return }
+                    p.move(to: CGPoint(x: first.x, y: geo.size.height)); p.addLine(to: first)
+                    points.dropFirst().forEach { p.addLine(to: $0) }
+                    p.addLine(to: CGPoint(x: last.x, y: geo.size.height)); p.closeSubpath()
+                }.fill(LinearGradient(colors: [Color(hex: 0xF28A43).opacity(0.35), .clear], startPoint: .top, endPoint: .bottom))
+                Path { p in
+                    guard let first = points.first else { return }
+                    p.move(to: first); points.dropFirst().forEach { p.addLine(to: $0) }
+                }.stroke(Color(hex: 0xF28A43), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                if let last = points.last { Circle().fill(Color(hex: 0xF28A43)).frame(width: 8, height: 8).position(last) }
+            }
+            .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.18)).frame(height: 1) }
+        }
     }
 }

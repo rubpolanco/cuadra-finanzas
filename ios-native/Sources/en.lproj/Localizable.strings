@@ -911,3 +911,5 @@
 "Presupuestos cerca del límite" = "Budgets near the limit";
 "%lld movimientos por revisar" = "%lld transactions to review";
 "Revisa las categorías en Movimientos para mantener tus reportes al día." = "Check the categories in Transactions to keep your reports accurate.";
+"Últimos 7 días" = "Last 7 days";
+"Gasto de los últimos 7 días, hoy %@" = "Spending over the last 7 days, today %@";
