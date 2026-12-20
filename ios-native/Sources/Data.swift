@@ -359,6 +359,8 @@ final class Store: ObservableObject {
     @Published var wealth = NetWorthBook()
     /// Personal, partner and shared labels. Kept only on this device, never uploaded.
     @Published var scopes = ScopeMap()
+    /// Category changes the user made by hand. Kept only on this device.
+    @Published var corrections = CorrectionLog()
     @Published var activeHouseholdId: String?
     @Published var isDemo = false
     /// Local-only mode: real data kept on this iPhone under the fixed id "local", no account, nothing uploaded.
@@ -484,6 +486,7 @@ final class Store: ObservableObject {
         var backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, settlements: settlements, loans: LentAndOwed.enabled ? loans : [], loanRepayments: LentAndOwed.enabled ? loanRepayments : [], netWorth: wealth.isEmpty ? nil : wealth, base: Money.base, country: AppLocale.country, rates: Self.rates)
         backup.reportPresets = ReportPresets.forBackup()
         backup.scopes = scopes.isEmpty ? nil : scopes
+        backup.corrections = corrections.isEmpty ? nil : corrections
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
         let url = directory.appendingPathComponent(name ?? "Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
         do { try data.write(to: url, options: [.atomic, .completeFileProtection]); return url } catch { return nil }
@@ -499,6 +502,7 @@ final class Store: ObservableObject {
         if let incoming = backup.netWorth { mergeWealth(incoming) }
         if let incoming = backup.scopes { mergeScopes(incoming) }
         ReportPresets.merge(backup.reportPresets)
+        if let incoming = backup.corrections { mergeCorrections(incoming) }
         if client.userId == nil {
             transactions = Backup.union(transactions, backup.transactions) { $0.id }
             accounts = Backup.union(accounts, backup.accounts) { $0.id }
@@ -690,6 +694,7 @@ final class Store: ObservableObject {
         var backup = Backup.make(snapshot: snap, households: [], sharedExpenses: [], base: Money.base, country: AppLocale.country, rates: Self.rates)
         backup.netWorth = Persistence.loadWealth(uid: "local")
         backup.scopes = Persistence.loadScopes(uid: "local")
+        backup.corrections = Persistence.loadCorrections(uid: "local")
         let count = await apply(backup, uid: uid)
         // The local file is the only copy until the queued upload is safely on disk; keep it (and the offer) if that failed.
         guard Persistence.saveOutbox(outbox, uid: uid) else { storageFailed = true; return count }
@@ -700,7 +705,7 @@ final class Store: ObservableObject {
     private func clearInMemory() {
         ReportPresets.clear()
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
-        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap()
+        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog()
     }
     func enterDemo() { isDemo = true }
     /// Deletes the cloud account first; local data is wiped only when that succeeds.
@@ -809,7 +814,7 @@ final class Store: ObservableObject {
     /// The account a transaction label ("Institution · Name", a name or an institution) points at. Nil when unknown or ambiguous.
     func account(forLabel label: String) -> Account? { HouseholdView.account(forLabel: label, in: accounts) }
     /// Moves an account balance by a signed amount, converted to the account currency. Writes the absolute balance like transfers do.
-    private func adjustBalance(label: String, signedCents: Int, currency: String) async {
+    func adjustBalance(label: String, signedCents: Int, currency: String) async {
         guard signedCents != 0, let found = account(forLabel: label), let i = accounts.firstIndex(where: { $0.id == found.id }) else { return }
         let accountCurrency = accounts[i].currency
         let delta = currency == accountCurrency ? signedCents : Cents.clamped(Double(signedCents) * (Self.rates[currency] ?? 1) / (Self.rates[accountCurrency] ?? 1))
@@ -1001,6 +1006,7 @@ final class Store: ObservableObject {
     }
     @discardableResult func editTransaction(_ tx: Tx, merchant: String, cents: Int, category: String, account: String, date: String, tags: [String], reviewed: Bool) async -> Bool {
         guard let index = transactions.firstIndex(where: { ($0.id ?? "x") == (tx.id ?? "x") && $0.merchant == tx.merchant && $0.occurredOn == tx.occurredOn }) else { return false }
+        if transactions[index].category != category { recordCorrection(of: transactions[index], to: category) }
         transactions[index] = Tx(id: tx.id, merchant: merchant, category: category, accountName: account, amountCents: cents, currency: tx.currency, occurredOn: date, reviewed: reviewed, tags: tags, splits: transactions[index].splits)
         await adjustBalance(label: tx.accountName, signedCents: -tx.amountCents, currency: tx.currency)
         await adjustBalance(label: account, signedCents: cents, currency: tx.currency)

@@ -34,6 +34,8 @@ struct Backup: Codable, Equatable {
     var netWorth: NetWorthBook? = nil
     /// Personal, partner and shared labels from this device. Absent in older files. Never uploaded.
     var scopes: ScopeMap? = nil
+    /// Category corrections made by hand on this device. Absent in older files.
+    var corrections: CorrectionLog? = nil
 
     /// Rows in the file, all tables together.
     var count: Int {

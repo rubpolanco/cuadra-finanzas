@@ -392,10 +392,21 @@ struct RuleSheet: View {
     @State private var category = "Alimentación"
     @State private var account = ""
     @State private var tagsText = ""
+    @State private var matchKind = "contains"
+    @State private var appliesTo = "any"
+    @State private var minText = ""
+    @State private var maxText = ""
     @State private var gate = SaveGate()
+    private var minCents: Int? { SplitMath.cents(fromText: minText).flatMap { $0 > 0 ? $0 : nil } }
+    private var maxCents: Int? { SplitMath.cents(fromText: maxText).flatMap { $0 > 0 ? $0 : nil } }
+    private var valid: Bool {
+        guard merchant.trimmingCharacters(in: .whitespaces).count >= 2 else { return false }
+        if let low = minCents, let high = maxCents { return low <= high }
+        return true
+    }
     private func saveTapped() {
         let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-                            gate.run { if await store.addRule(merchant: merchant.trimmingCharacters(in: .whitespaces).lowercased(), category: category, account: account, tags: tags) { dismiss() } }
+                            gate.run { if await store.addRule(merchant: merchant.trimmingCharacters(in: .whitespaces).lowercased(), category: category, account: account, tags: tags, matchKind: matchKind == "contains" ? nil : matchKind, minCents: minCents, maxCents: maxCents, appliesTo: appliesTo == "any" ? nil : appliesTo) { dismiss() } }
     }
     var body: some View {
         NavigationStack {
@@ -406,14 +417,24 @@ struct RuleSheet: View {
                     TextField("Cuenta opcional", text: $account)
                     TextField("Etiquetas opcionales", text: $tagsText)
                 } header: { Text("Nueva regla") } footer: { Text("Cada movimiento nuevo de este comercio recibirá esa categoría.") }.listRowBackground(RowGlass())
+                Section {
+                    Picker("Coincidencia", selection: $matchKind) {
+                        Text("Contiene").tag("contains"); Text("Empieza con").tag("startsWith"); Text("Contiene alguna palabra").tag("containsAny")
+                    }
+                    Picker("Tipo", selection: $appliesTo) {
+                        Text("Gastos e ingresos").tag("any"); Text("Solo gastos").tag("expense"); Text("Solo ingresos").tag("income")
+                    }
+                    TextField("Monto mínimo (opcional)", text: $minText).keyboardType(.decimalPad)
+                    TextField("Monto máximo (opcional)", text: $maxText).keyboardType(.decimalPad)
+                } header: { Text("Condiciones") } footer: { Text(LocalizedStringKey(matchKind == "containsAny" ? "Separa las palabras con comas." : "Sin condiciones, la regla aplica a cualquier monto.")) }.listRowBackground(RowGlass())
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Nueva regla")
-            .pinnedAction("Guardar regla", enabled: !(merchant.trimmingCharacters(in: .whitespaces).count < 2)) { saveTapped() }
+            .pinnedAction("Guardar regla", enabled: valid) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar regla") { saveTapped() }.disabled(merchant.trimmingCharacters(in: .whitespaces).count < 2)
+                    Button("Guardar regla") { saveTapped() }.disabled(!valid)
                 }
             }
         }
