@@ -436,13 +436,20 @@ struct PrivacyManifestTests {
         let apis = try #require(plist["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
         #expect(apis.count == 1)
         #expect(apis[0]["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategoryUserDefaults")
-        #expect(apis[0]["NSPrivacyAccessedAPITypeReasons"] as? [String] == ["CA92.1"])
+        #expect(apis[0]["NSPrivacyAccessedAPITypeReasons"] as? [String] == ["CA92.1", "1C8F.1"])
     }
 
     @Test func collectedDataIsNeverUsedForTracking() throws {
         let types = try #require(try manifest()["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
         #expect(!types.isEmpty)
         #expect(types.allSatisfy { $0["NSPrivacyCollectedDataTypeTracking"] as? Bool == false })
+    }
+
+    @Test func deviceIdSentWithDiagnosticsIsDeclaredAndNotLinked() throws {
+        let types = try #require(try manifest()["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
+        let device = try #require(types.first { $0["NSPrivacyCollectedDataType"] as? String == "NSPrivacyCollectedDataTypeDeviceID" })
+        #expect(device["NSPrivacyCollectedDataTypeLinked"] as? Bool == false)
+        #expect(device["NSPrivacyCollectedDataTypePurposes"] as? [String] == ["NSPrivacyCollectedDataTypePurposeAnalytics"])
     }
 
     @Test func appRunsOnIPhoneOnly() {
