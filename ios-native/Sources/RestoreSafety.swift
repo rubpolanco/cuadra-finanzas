@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// What a backup file holds, shown to the user before anything is applied.
 struct RestorePreview: Equatable {
@@ -52,5 +52,36 @@ extension Store {
         let old = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasPrefix(Self.preRestorePrefix) }.sorted(by: >).dropFirst(Self.keptSafetyCopies)
         for name in old { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
         return true
+    }
+}
+
+/// Confirmation shown after a backup file is picked: what it holds, then restore or cancel.
+struct RestoreConfirm: ViewModifier {
+    @EnvironmentObject var store: Store
+    @Binding var pending: PendingRestore?
+    @Binding var isPresented: Bool
+    @Binding var note: String?
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog("¿Restaurar esta copia?", isPresented: $isPresented, titleVisibility: .visible) {
+            Button("Restaurar") {
+                guard let picked = pending else { return }
+                pending = nil
+                Task {
+                    if let count = await store.restore(from: picked.data) {
+                        note = trf(store.isLocal ? "Restauradas %lld filas en este iPhone." : "Restauradas %lld filas. Se sincronizan con tu cuenta.", count)
+                    } else { note = tr("No se pudo restaurar. Tus datos no cambiaron.") }
+                }
+            }
+            Button("Cancelar", role: .cancel) { pending = nil }
+        } message: {
+            Text((pending?.preview.summary ?? "") + "\n\n" + tr("Antes de restaurar se guarda una copia de tus datos actuales en este iPhone."))
+        }
+    }
+}
+
+extension View {
+    func restoreConfirm(pending: Binding<PendingRestore?>, isPresented: Binding<Bool>, note: Binding<String?>) -> some View {
+        modifier(RestoreConfirm(pending: pending, isPresented: isPresented, note: note))
     }
 }

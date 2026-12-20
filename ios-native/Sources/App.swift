@@ -122,6 +122,12 @@ struct SettingsView: View {
         return ([header] + rows).joined(separator: "\n")
     }
     var body: some View {
+        settingsForm
+            .signOutFlow(trigger: $signOutRequest)
+            .restoreConfirm(pending: $pendingRestore, isPresented: $showRestoreConfirm, note: $backupNote)
+    }
+    // Split from body so the compiler can type-check each part in reasonable time.
+    private var settingsForm: some View {
         NavigationStack {
             Form {
                 if !store.isDemo && !store.isLocal {
@@ -257,17 +263,6 @@ struct SettingsView: View {
                     if let data = try? Data(contentsOf: url), let preview = RestorePreview.read(data) { pendingRestore = PendingRestore(data: data, preview: preview); showRestoreConfirm = true } else { backupNote = tr("El archivo no es una copia válida de Cuadra.") }
                 }
             }
-            .confirmationDialog("¿Restaurar esta copia?", isPresented: $showRestoreConfirm, titleVisibility: .visible) {
-                Button("Restaurar") {
-                    guard let pending = pendingRestore else { return }
-                    pendingRestore = nil
-                    Task {
-                        if let count = await store.restore(from: pending.data) { backupNote = trf(store.isLocal ? "Restauradas %lld filas en este iPhone." : "Restauradas %lld filas. Se sincronizan con tu cuenta.", count) } else { backupNote = tr("No se pudo restaurar. Tus datos no cambiaron.") }
-                    }
-                }
-                Button("Cancelar", role: .cancel) { pendingRestore = nil }
-            } message: { Text((pendingRestore?.preview.summary ?? "") + "\n\n" + tr("Antes de restaurar se guarda una copia de tus datos actuales en este iPhone.")) }
-            .signOutFlow(trigger: $signOutRequest)
             .confirmationDialog("¿Borrar los datos de este iPhone?", isPresented: $confirmErase, titleVisibility: .visible) {
                 Button("Borrar para siempre", role: .destructive) { dismiss(); store.eraseLocal() }
                 Button("Cancelar", role: .cancel) {}
