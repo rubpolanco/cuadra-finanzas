@@ -1,13 +1,13 @@
 # Cuadra: App Store listing draft
 
-Primary language: Spanish (Dominican Republic or Latin America). Add English as a second localization.
+Primary language: English, with Spanish as a second localization. The app asks for country and currency on first launch.
 
 ## Spanish
 
 - **Name (30):** Cuadra: Finanzas Personales
 - **Subtitle (30):** Tu dinero, en orden
 - **Promotional text (170):** Registra gastos en segundos, sigue tus presupuestos, metas y deudas, y recibe alertas antes de pasarte. Tus datos viven primero en tu iPhone.
-- **Keywords (100):** presupuesto,gastos,ahorro,finanzas,deudas,metas,suscripciones,dinero,ingresos,cuentas,pesos
+- **Keywords (100):** presupuesto,gastos,ahorro,finanzas,deudas,metas,suscripciones,dinero,ingresos,cuentas,moneda
 - **Description:**
 
 Cuadra es una app de finanzas personales hecha para llevar tu dinero al día sin complicaciones.

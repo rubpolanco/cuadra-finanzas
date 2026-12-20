@@ -12,7 +12,7 @@ delegated: static HTML, CSS, and JavaScript for a fast, portable prototype that 
 
 ## Users
 
-Primary user: the owner, living in the Dominican Republic, managing personal finances across pesos, dollars, cash, bank accounts, and credit cards. Household collaboration remains optional until confirmed.
+Primary user: a person anywhere managing personal finances across one or more currencies, cash, bank accounts, and credit cards. Household collaboration remains optional until confirmed.
 
 ## Product Purpose
 
@@ -20,7 +20,7 @@ Cuadra gives one trustworthy view of daily money, upcoming obligations, budgets,
 
 ## Positioning
 
-The clarity and automation expected from leading global money managers, rebuilt around Dominican financial reality: DOP as the base currency, USD accounts, local payment timing, cash use, credit card cutoffs, and bank imports that may begin manually.
+The clarity and automation expected from leading global money managers, rebuilt for any country: a base currency chosen at first launch, other currencies at their own rate, cash use, credit card cutoffs, and bank imports that begin with statement files.
 
 ## Operating Context
 
@@ -43,7 +43,7 @@ No production financial data, bank credentials, customer claims, or brand assets
 - Show what needs attention before showing analytics.
 - Separate money available to spend from total account balances.
 - Make every number explainable and every alert actionable.
-- Treat DOP, USD, cash, cards, and local due dates as first-class concepts.
+- Treat the user's currency, other currencies, cash, cards, and due dates as first-class concepts.
 - Keep sensitive information private by default and never imply an integration exists before it does.
 
 ## Accessibility & Inclusion

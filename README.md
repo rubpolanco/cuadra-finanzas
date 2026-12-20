@@ -1,6 +1,6 @@
 # Cuadra
 
-A private, installable personal-finance web app designed for a user in the Dominican Republic. It combines unified account visibility, flexible budgeting, recurring obligations, goals, debt, and net worth in one responsive experience.
+A private, installable personal-finance web app for people anywhere. It combines unified account visibility, flexible budgeting, recurring obligations, goals, debt, and net worth in one responsive experience.
 
 ## Live app
 
@@ -26,7 +26,7 @@ Open `http://127.0.0.1:4173`.
 ## Included
 
 - Decision-first dashboard with safe-to-spend and seven-day cash forecast
-- DOP base currency with illustrative USD account support
+- Country and base currency chosen on first launch, with other currencies added at their own exchange rate
 - Unified, searchable transactions with fast manual and natural-language capture
 - Budget categories, auto-assign concept, and plan coaching
 - Savings goals, credit cards, loans, accounts, and net worth
@@ -70,6 +70,6 @@ npx wrangler pages deploy dist --project-name cuadra-finanzas --branch main --co
 - Copilot Money: transaction review, smart categorization patterns, and privacy-forward presentation
 - Mobills: card visibility, budgets, goals, and practical mobile capture
 - Menudo: low-friction natural-language and voice capture, device-first saving, duplicate protection, recurring reminders, and optional shared budgets
-- Dominican context: DOP and USD balances, cash, credit-card cutoff and due dates, local bank imports, and the existing Pagos al Instante ecosystem
+- Multi-currency balances, cash, credit-card cutoff and due dates, and bank statement import (CSV, OFX, QFX)
 
-The prototype deliberately does not claim that Dominican bank aggregation is available. CSV/manual import is the honest first step while bank-specific access and consent requirements are investigated.
+Cuadra does not connect to banks. Statement file import and manual entry are how data gets in.
