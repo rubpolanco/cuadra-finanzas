@@ -1083,3 +1083,4 @@
 "No detecté suscripciones." = "I found no subscriptions.";
 "¿Cuánto pago en suscripciones?" = "How much do I pay in subscriptions?";
 "Ver suscripciones" = "View subscriptions";
+"Tu patrimonio es %@: %@ en cuentas y %@ en activos, menos %@ en deudas." = "Your net worth is %@: %@ in accounts and %@ in assets, minus %@ in debts.";
