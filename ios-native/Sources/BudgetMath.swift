@@ -7,4 +7,12 @@ enum BudgetMath {
         guard rollover, planned > 0 else { return 0 }
         return max(0, planned - spentLastMonth)
     }
+
+    enum AssignState: Equatable { case over, balanced, remaining }
+
+    /// Where the plan stands against income: over-assigned, fully assigned, or money still to give a job. Display only.
+    static func assignState(income: Double, planned: Double) -> AssignState {
+        let left = income - planned
+        return abs(left) < 0.005 ? .balanced : (left < 0 ? .over : .remaining)
+    }
 }

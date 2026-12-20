@@ -416,7 +416,7 @@ struct BudgetsView: View {
                     let plannedTotal = store.budgets.reduce(0.0) { $0 + Double($1.plannedCents) / 100 }
                     let left = income - plannedTotal
                     let incomeCard = summaryCard(title: "Ingresos", value: income)
-                    let leftCard = summaryCard(title: "Por asignar", value: left, tint: abs(left) < 0.005 ? Color(hex: 0x2F9E6E) : (left < 0 ? theme.dangerText : theme.orange))
+                    let leftCard = assignCard(income: income, planned: plannedTotal)
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 12) { incomeCard; leftCard }
                         VStack(spacing: 12) { incomeCard; leftCard }
@@ -471,6 +471,22 @@ struct BudgetsView: View {
             .sheet(isPresented: $showMove) { EnvelopeMoveSheet(rows: moveRows, month: monthKey) }
             .refreshable { await store.load() }
         }
+    }
+    /// Income minus what the envelopes hold, with a plain-words state so a red number does not read as an error screen.
+    private func assignCard(income: Double, planned: Double) -> some View {
+        let left = income - planned
+        let state = BudgetMath.assignState(income: income, planned: planned)
+        let tint = state == .balanced ? theme.incomeText : (state == .over ? theme.dangerText : theme.warnText)
+        let icon = state == .balanced ? "checkmark.circle.fill" : (state == .over ? "exclamationmark.triangle.fill" : "circle.dashed")
+        let note = state == .balanced ? "Todo el ingreso tiene sobre" : (state == .over ? "Asignaste más de lo que entra" : "Aún sin sobre")
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("Por asignar").font(.ui(.caption)).foregroundStyle(theme.muted)
+            Text((left < -0.005 ? "−" : "") + moneyText(abs(left))).font(.ui(.title3, .bold)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.6)
+            Label(LocalizedStringKey(note), systemImage: icon).font(.ui(.caption, .semibold)).foregroundStyle(tint)
+            Text(trf("Presupuestado %@", moneyText(planned))).font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
+        .accessibilityElement(children: .combine)
     }
     private func summaryCard(title: String, value: Double, tint: Color? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text((value < -0.005 ? "−" : "") + moneyText(abs(value))).font(.ui(.title3, .bold)).foregroundStyle(tint ?? theme.ink).lineLimit(1).minimumScaleFactor(0.6) }

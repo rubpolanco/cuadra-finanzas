@@ -14,4 +14,11 @@ import Testing
     @Test func noPlanCarriesNothing() {
         #expect(BudgetMath.carryIn(rollover: true, planned: 0, spentLastMonth: 0) == 0)
     }
+
+    @Test func assignStateFollowsIncomeMinusPlan() {
+        #expect(BudgetMath.assignState(income: 1_000, planned: 1_200) == .over)
+        #expect(BudgetMath.assignState(income: 1_000, planned: 1_000) == .balanced)
+        #expect(BudgetMath.assignState(income: 1_000, planned: 400) == .remaining)
+        #expect(BudgetMath.assignState(income: 0, planned: 0) == .balanced)
+    }
 }

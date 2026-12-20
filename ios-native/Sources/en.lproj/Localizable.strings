@@ -969,3 +969,7 @@
 "Lo que más cambió" = "What changed most";
 "Antes %@" = "Before %@";
 "Nuevo" = "New";
+"Todo el ingreso tiene sobre" = "All income has an envelope";
+"Asignaste más de lo que entra" = "You assigned more than comes in";
+"Aún sin sobre" = "Not in an envelope yet";
+"Presupuestado %@" = "Budgeted %@";
