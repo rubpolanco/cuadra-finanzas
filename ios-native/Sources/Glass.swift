@@ -110,7 +110,7 @@ struct GlassCard: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
             .background(shape.fill(theme.surface))
-            .overlay(shape.stroke(theme.line.opacity(theme.isDark ? 0.9 : 0.7), lineWidth: 0.75))
+            .overlay(shape.stroke(theme.line.opacity(theme.isDark ? 0.9 : 1), lineWidth: theme.isDark ? 0.75 : 1))
             .shadow(color: .black.opacity(theme.isDark ? 0.30 : 0.06), radius: 14, y: 6)
     }
 }
@@ -122,7 +122,7 @@ struct AuroraBackground: View {
         ZStack {
             theme.paper
             RadialGradient(colors: [theme.accent.opacity(theme.isDark ? 0.34 : 0.20), .clear], center: .topLeading, startRadius: 10, endRadius: 420)
-            RadialGradient(colors: [theme.orange.opacity(theme.isDark ? 0.16 : 0.12), .clear], center: .topTrailing, startRadius: 10, endRadius: 320)
+            RadialGradient(colors: [theme.orange.opacity(theme.isDark ? 0.16 : 0.07), .clear], center: .topTrailing, startRadius: 10, endRadius: 320)
             RadialGradient(colors: [theme.accent.opacity(theme.isDark ? 0.18 : 0.10), .clear], center: .bottomTrailing, startRadius: 10, endRadius: 360)
         }
         .ignoresSafeArea()
