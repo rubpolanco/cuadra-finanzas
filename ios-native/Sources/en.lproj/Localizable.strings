@@ -1308,3 +1308,8 @@
 "Compartir con el hogar" = "Share with the household";
 "Ya compartido con el hogar" = "Already shared with the household";
 "Es la única forma de que tu pareja vea un gasto tuyo." = "This is the only way your partner sees one of your expenses.";
+"Regla" = "Rule";
+"Aprendido" = "Learned";
+"Usa esta categoría" = "Use this category";
+"¿Crear regla para %@?" = "Create a rule for %@?";
+"Las próximas veces usará la categoría" = "Next time it will use the category";

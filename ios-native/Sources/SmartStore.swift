@@ -14,6 +14,7 @@ extension Store {
     func recordCorrection(of tx: Tx, to category: String) {
         corrections.record(merchant: tx.merchant, from: tx.category, to: category, txId: tx.id, at: todayString())
         saveCorrections()
+        offerRuleIfRepeated(for: tx, category: category)
     }
 
     func markHandEdited(_ ids: [String]) {
@@ -42,5 +43,32 @@ extension Store {
         guard let from = ids.firstIndex(of: rule.id ?? ""), (0..<ids.count).contains(from + step) else { return }
         ids.swapAt(from, from + step)
         await setRuleOrder(ids)
+    }
+}
+
+/// Offer to turn repeated corrections into a rule.
+struct RuleOffer: Equatable {
+    let merchant: String
+    let category: String
+}
+
+extension Store {
+    func offerRuleIfRepeated(for tx: Tx, category: String) {
+        if let text = Learner.ruleOffer(merchant: tx.merchant, category: category, corrections: corrections, rules: rules) {
+            ruleOffer = RuleOffer(merchant: text, category: category)
+        }
+    }
+
+    func acceptRuleOffer() async {
+        guard let offer = ruleOffer else { return }
+        ruleOffer = nil
+        await addRule(merchant: offer.merchant, category: offer.category, account: "", tags: [])
+    }
+
+    /// A chip in the inbox or a sheet: set the category by hand and mark the row reviewed.
+    func confirmGuess(_ tx: Tx, category: String) async {
+        guard let id = tx.id else { return }
+        if tx.category != category { recordCorrection(of: tx, to: category) }
+        await bulkUpdate(ids: [id], category: category, reviewed: true, markEdited: false)
     }
 }

@@ -143,6 +143,7 @@ struct TransactionsView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 reviewBar
+                RuleOfferBanner()
                 if filtered.isEmpty {
                     ScrollView {
                         if onlyPending { EmptyState(icon: "checkmark.circle", title: "Todo revisado", message: "No tienes movimientos por revisar.") }
@@ -259,12 +260,10 @@ struct AddTransactionSheet: View {
                 Section { AmountHero(title: isIncome ? "Monto del ingreso" : "Monto del gasto", text: $amountText, currency: currency) }
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
-                    if let learned = Learner.suggest(merchant: merchant, income: isIncome, history: store.transactions), learned.category != category {
-                        HStack { SuggestionChip(category: learned.category, caption: tr(learned.confidence >= 0.95 ? "Sugerido" : "Posible"), detail: tr(learned.category), strong: learned.confidence >= 0.95, hint: tr("Usa esta categoría según tu historial")) { category = learned.category }; Spacer(minLength: 0) }
-                            .listRowBackground(RowGlass()).listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                    }
                     Picker("Moneda", selection: $currency) { ForEach(Store.currencyCodes, id: \.self) { Text("\($0) · \(CurrencyInfo.name($0))").tag($0) } }
                     CategoryPicker(title: "Categoría", selection: $category, income: isIncome)
+                    let guesses = Learner.suggestTop(merchant: merchant, income: isIncome, history: store.transactions, corrections: store.corrections, rules: store.rules).filter { $0.category != category }
+                    if !guesses.isEmpty { GuessChips(guesses: guesses) { category = $0 }.listRowBackground(RowGlass()).listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16)) }
                     let frequent = Catalog.frequent(store.transactions, income: isIncome)
                     if !frequent.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {

@@ -361,6 +361,7 @@ final class Store: ObservableObject {
     @Published var scopes = ScopeMap()
     /// Category changes the user made by hand. Kept only on this device.
     @Published var corrections = CorrectionLog()
+    @Published var ruleOffer: RuleOffer?
     @Published var activeHouseholdId: String?
     @Published var isDemo = false
     /// Local-only mode: real data kept on this iPhone under the fixed id "local", no account, nothing uploaded.
@@ -705,7 +706,7 @@ final class Store: ObservableObject {
     private func clearInMemory() {
         ReportPresets.clear()
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
-        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog()
+        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog(); ruleOffer = nil
     }
     func enterDemo() { isDemo = true }
     /// Deletes the cloud account first; local data is wiped only when that succeeds.

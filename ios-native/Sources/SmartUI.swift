@@ -37,3 +37,55 @@ struct UndoBar: View {
         }
     }
 }
+
+/// Up to two category guesses with where each came from.
+struct GuessChips: View {
+    let guesses: [Learner.Guess]
+    let onPick: (String) -> Void
+
+    private func caption(_ source: Learner.Source) -> String {
+        switch source {
+        case .rule: tr("Regla")
+        case .learned: tr("Aprendido")
+        case .history: tr("Historial")
+        }
+    }
+
+    @ViewBuilder private var chips: some View {
+        ForEach(guesses, id: \.category) { guess in
+            SuggestionChip(category: guess.category, caption: caption(guess.source), detail: tr(guess.category), strong: guess.source != .history || guess.confidence >= 0.95, hint: tr("Usa esta categoría")) { onPick(guess.category) }
+        }
+    }
+
+    var body: some View {
+        if !guesses.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { chips; Spacer(minLength: 0) }
+                VStack(alignment: .leading, spacing: 8) { chips }
+            }
+        }
+    }
+}
+
+/// "Create a rule for X?" after the same correction twice. One tap creates it.
+struct RuleOfferBanner: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.cuadraTheme) private var theme
+
+    var body: some View {
+        if let offer = store.ruleOffer {
+            HStack(spacing: 8) {
+                Button { Task { await store.acceptRuleOffer() } } label: {
+                    Text(trf("¿Crear regla para %@?", offer.merchant)).font(.ui(.subheadline, .semibold)).foregroundStyle(.primary).lineLimit(2)
+                        .padding(.horizontal, 14).frame(minHeight: 44)
+                        .glass(Capsule(), tint: theme.accent.opacity(0.35), interactive: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(tr("Las próximas veces usará la categoría") + " " + tr(offer.category))
+                Button("Ahora no") { store.ruleOffer = nil }.font(.ui(.subheadline)).frame(minHeight: 44)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+}

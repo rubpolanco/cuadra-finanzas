@@ -199,6 +199,8 @@ struct EditTransactionSheet: View {
                 Section("Movimiento") {
                     TextField("Descripción", text: $merchant)
                     CategoryPicker(title: "Categoría", selection: $category, income: nil)
+                    let guesses = Learner.suggestTop(merchant: merchant, income: isIncome, history: store.transactions, corrections: store.corrections, rules: store.rules).filter { $0.category != category }
+                    if !guesses.isEmpty { GuessChips(guesses: guesses) { category = $0 }.listRowBackground(RowGlass()).listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16)) }
                     TextField("Cuenta", text: $account)
                     DatePicker("Fecha", selection: $date, displayedComponents: .date)
                     TextField("Etiquetas (separadas por coma)", text: $tagsText)
