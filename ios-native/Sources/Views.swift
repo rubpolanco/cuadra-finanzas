@@ -325,7 +325,7 @@ struct AddTransactionSheet: View {
         errorText = nil
         isIncome = r.isIncome
         amountText = String(format: "%.2f", Double(cents) / 100)
-        if let code = r.currency, store.currencyCodes.contains(code) { currency = code }
+        if let code = r.currency, Store.currencyCodes.contains(code) { currency = code }
         if let name = r.merchant { merchant = name; if let learned = Learner.suggest(merchant: name, income: r.isIncome, history: store.transactions) { category = learned.category } }
         if let iso = r.date, let day = Fmt.day.date(from: iso) { date = day }
         Haptics.success()
