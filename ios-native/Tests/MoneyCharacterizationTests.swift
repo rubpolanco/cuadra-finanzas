@@ -478,7 +478,8 @@ final class FakeRemote: RemoteSource {
         if let hook = duringSend { duringSend = nil; await hook() }
         return sendOutcome
     }
-    func fetchTransactions() async throws -> [Tx] { await duringDownload?(); return transactionsResult }
+    var downloads = 0
+    func fetchTransactions() async throws -> [Tx] { downloads += 1; await duringDownload?(); return transactionsResult }
     func fetchAccounts() async throws -> [Account] { if accountsFail { throw Failure() }; return [] }
     func fetchDebts() async throws -> [Debt] { [] }
     func fetchGoals() async throws -> [Goal] { goalsResult }

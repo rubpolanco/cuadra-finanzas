@@ -526,8 +526,12 @@ final class Store: ObservableObject {
         return String(full.split(separator: " ").first ?? Substring(full))
     }
     var greetingInitial: String { String(greetingName.prefix(1)).uppercased() }
-    func load() async {
-        if loading { return }
+    /// `waitForRunning`: sign in must load the new account even when a download for the previous one is still in flight; that one discards its result.
+    func load(waitForRunning: Bool = false) async {
+        if loading {
+            guard waitForRunning else { return }
+            while loading { try? await Task.sleep(nanoseconds: 50_000_000) }
+        }
         loading = true; defer { loading = false }
         if isDemo {
             // Screenshot hook: demo session with no data, to look at empty states.
@@ -599,7 +603,7 @@ final class Store: ObservableObject {
         // Whatever is on screen belongs to the last session or to the demo, never to the account that just signed in.
         // Writes of the account that was signed in stay on disk for its next sign in; they are never dropped here.
         if let previous, previous != client.userId { Persistence.saveOutbox(outbox, uid: previous); Persistence.saveRejected(rejected, uid: previous) }
-        if previous != client.userId || isDemo { flushTask?.cancel(); flushTask = nil; clearInMemory(); outbox = []; rejected = []; pendingCount = 0 }
+        if previous != client.userId || isDemo { flushTask?.cancel(); flushTask = nil; localEdits += 1; clearInMemory(); outbox = []; rejected = []; pendingCount = 0 }
         if let uid = client.userId, previous != uid, let snap = Persistence.load(uid: uid) {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
             budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []
@@ -608,7 +612,7 @@ final class Store: ObservableObject {
         isDemo = false; signedIn = true; syncFailed = false
         isLocal = false; wantsSignIn = false; UserDefaults.standard.removeObject(forKey: "cuadra.local")
         UserDefaults.standard.set(0, forKey: "cuadra.lastSync")
-        await load()
+        await load(waitForRunning: true)
         refreshLocalOffer()
     }
     func enterLocal() {
