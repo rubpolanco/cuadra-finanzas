@@ -9,8 +9,9 @@ enum CSVWriter {
     /// gets an apostrophe in front. Plain numbers such as -19.99 are left alone.
     static func field(_ value: String, spreadsheetSafe: Bool = false) -> String {
         var text = value
-        if spreadsheetSafe, let first = text.first, "=+-@\t\r".contains(first), !isPlainNumber(text) { text = "'" + text }
-        guard text.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" || $0 == "\r" }) else { return text }
+        if spreadsheetSafe, let first = text.unicodeScalars.first, "=+-@\t\r".unicodeScalars.contains(first), !isPlainNumber(text) { text = "'" + text }
+        // Scalars, not Characters: "\r\n" is a single Character in Swift.
+        guard text.unicodeScalars.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" || $0 == "\r" }) else { return text }
         return "\"" + text.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 
