@@ -123,9 +123,18 @@ struct AccountsView: View {
             .sheet(item: $reconciling) { account in ReconcileSheet(account: account) }
         }
     }
+    /// Mark color by account type, so two accounts at the same bank are told apart at a glance.
+    private func markColors(_ account: Account) -> [Color] {
+        switch account.accountType {
+        case "savings": return [Color(hex: 0x0F7B6C), Color(hex: 0x064E4A)]
+        case "wallet", "cash": return [Color(hex: 0xB45F0E), Color(hex: 0x78350F)]
+        case "credit", "credit_card": return [Color(hex: 0x6D3FD1), Color(hex: 0x3B1A8F)]
+        default: return [theme.navy, theme.accent]
+        }
+    }
     private func accountRow(_ account: Account) -> some View {
         HStack(spacing: 12) {
-            Text(monogram(account.institution)).font(.ui(.caption, .bold)).frame(width: 40, height: 40).background(LinearGradient(colors: [theme.navy, theme.accent], startPoint: .topLeading, endPoint: .bottomTrailing)).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            Text(monogram(account.institution)).font(.ui(.caption, .bold)).frame(width: 40, height: 40).background(LinearGradient(colors: markColors(account), startPoint: .topLeading, endPoint: .bottomTrailing)).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(account.institution).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
                 Text("\(account.name)\(account.lastFour.map { " · \($0)" } ?? "") · \(account.currency)").font(.ui(.caption)).foregroundStyle(theme.muted)
