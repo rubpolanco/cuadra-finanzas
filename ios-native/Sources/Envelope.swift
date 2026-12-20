@@ -50,6 +50,7 @@ struct EnvelopeMoveSheet: View {
             }
             .quickAmounts(quick, text: $amountText)
             .sheetBackdrop().dismissKeyboardOnScroll()
+            .pinnedAction("Mover", enabled: !(cents <= 0 || cents > movable || from == to)) { Task { await save() } }
             .navigationTitle("Mover dinero")
             .onAppear {
                 if from.isEmpty { from = rows.max { $0.availableCents < $1.availableCents }?.category ?? "" }

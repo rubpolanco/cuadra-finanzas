@@ -672,6 +672,11 @@ struct PayDebtSheet: View {
             }
             .quickAmounts(quickOptions, text: $amountText)
             .sheetBackdrop().dismissKeyboardOnScroll()
+            .pinnedAction("Confirmar pago", enabled: amountValue(amountText) > 0) {
+                let amount = amountValue(amountText)
+                guard amount > 0 else { return }
+                Task { await store.payDebt(debt, amount: amount); Haptics.success(); dismiss() }
+            }
             .navigationTitle("Registrar pago")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -962,6 +967,11 @@ struct GoalContributeSheet: View {
             }
             .quickAmounts(quickOptions, text: $amountText)
             .sheetBackdrop().dismissKeyboardOnScroll()
+            .pinnedAction("Guardar", enabled: amountValue(amountText) > 0) {
+                let amount = amountValue(amountText)
+                guard amount > 0 else { return }
+                Task { await store.addToGoal(goal, amount: amount); Haptics.success(); dismiss() }
+            }
             .navigationTitle("Aportar")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }

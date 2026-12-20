@@ -115,3 +115,30 @@ private struct SheetTint: ViewModifier {
     @Environment(\.cuadraTheme) private var theme
     func body(content: Content) -> some View { content.tint(theme.accent) }
 }
+
+/// Full-width primary action pinned above the keyboard. The disabled look stays readable in every theme.
+private struct PinnedAction: ViewModifier {
+    @Environment(\.cuadraTheme) private var theme
+    let title: String
+    let enabled: Bool
+    let action: () -> Void
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            Button(action: action) {
+                Text(LocalizedStringKey(title)).font(.ui(.headline)).lineLimit(1).minimumScaleFactor(0.8)
+                    .foregroundStyle(enabled ? (theme.isDark ? Color(hex: 0x06162F) : Color.white) : theme.muted)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Capsule().fill(enabled ? theme.accent : theme.muted.opacity(0.16)))
+            }
+            .buttonStyle(.plain).disabled(!enabled)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+        }
+    }
+}
+
+extension View {
+    /// Pins the sheet's main action at the bottom as well as in the toolbar.
+    func pinnedAction(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        modifier(PinnedAction(title: title, enabled: enabled, action: action))
+    }
+}
