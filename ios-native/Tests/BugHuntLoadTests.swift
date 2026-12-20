@@ -13,7 +13,8 @@ struct LoadAfterSignInTests {
         var open = false
         remote.duringDownload = { while !open { try? await Task.sleep(nanoseconds: 10_000_000) } }
         let first = Task { await store.load() }
-        try? await Task.sleep(nanoseconds: 150_000_000)
+        // Wait for the download to actually begin; a fixed sleep was too short on a busy CI runner.
+        for _ in 0..<500 where remote.downloads == 0 { try? await Task.sleep(nanoseconds: 10_000_000) }
         #expect(store.loading)
         await store.load() // an ordinary caller is still turned away
         #expect(remote.downloads == 1)
