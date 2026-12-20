@@ -1,9 +1,9 @@
-const CACHE = 'cuadra-shell-finance-v32';
+const CACHE = 'cuadra-shell-finance-v33';
 const SHELL = [
-  '/', '/index.html', '/theme-init.js?v=cuadra-finance-32', '/styles.css?v=cuadra-finance-32', '/finance.css?v=cuadra-finance-32', '/app-demo-pages.js?v=cuadra-finance-32', '/app.js?v=cuadra-finance-32', '/finance-dialogs.js?v=cuadra-finance-32', '/finance-features.js?v=cuadra-finance-32', '/native-bridge.js?v=cuadra-finance-32',
-  '/cloud.js?v=cuadra-finance-32', '/manifest.webmanifest?v=cuadra-finance-32', '/assets/supabase-2.120.1.js?v=cuadra-finance-32',
+  '/', '/index.html', '/theme-init.js?v=cuadra-finance-33', '/styles.css?v=cuadra-finance-33', '/finance.css?v=cuadra-finance-33', '/app-demo-pages.js?v=cuadra-finance-33', '/app.js?v=cuadra-finance-33', '/finance-dialogs.js?v=cuadra-finance-33', '/finance-features.js?v=cuadra-finance-33', '/native-bridge.js?v=cuadra-finance-33',
+  '/offline-queue.js?v=cuadra-finance-33', '/cloud.js?v=cuadra-finance-33', '/manifest.webmanifest?v=cuadra-finance-33', '/assets/supabase-2.120.1.js?v=cuadra-finance-33',
   '/offline.html', '/assets/icon.svg', '/assets/icon-192.png', '/assets/icon-512.png', '/assets/icon-maskable-512.png',
-  '/assets/apple-touch-icon.png?v=cuadra-finance-32', '/assets/fonts/inter-latin.woff2', '/assets/fonts/sora-latin.woff2'
+  '/assets/apple-touch-icon.png?v=cuadra-finance-33', '/assets/fonts/inter-latin.woff2', '/assets/fonts/sora-latin.woff2'
 ];
 
 self.addEventListener('install', event => {

@@ -12,9 +12,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Cuadra">
   <title>Cuadra · Tu dinero, en orden</title>
-  <link rel="manifest" href="manifest.webmanifest?v=cuadra-finance-32">
+  <link rel="manifest" href="manifest.webmanifest?v=cuadra-finance-33">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=cuadra-finance-32">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=cuadra-finance-33">
   <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/splash/splash-1290x2796.png">
   <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/splash/splash-1179x2556.png">
   <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/splash/splash-1170x2532.png">
@@ -23,11 +23,11 @@
   <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/splash/splash-1242x2688.png">
   <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="assets/splash/splash-828x1792.png">
   <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="assets/splash/splash-750x1334.png">
-  <script src="theme-init.js?v=cuadra-finance-32"></script>
+  <script src="theme-init.js?v=cuadra-finance-33"></script>
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=cuadra-finance-32">
-  <link rel="stylesheet" href="finance.css?v=cuadra-finance-32">
+  <link rel="stylesheet" href="styles.css?v=cuadra-finance-33">
+  <link rel="stylesheet" href="finance.css?v=cuadra-finance-33">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -106,7 +106,7 @@
         <button type="button" data-type="ingreso" aria-pressed="false">Ingreso</button>
       </div>
       <label class="smart-entry"><span class="smart-label">Escríbelo como lo dirías</span><span class="smart-control"><input id="quick-text" type="text" placeholder="Ej. Cena 1,250 con Visa" autofocus><button type="button" data-action="voice" aria-label="Dictar movimiento"><span data-icon="mic"></span></button></span><small id="quick-hint">Cuadra completa el monto, la categoría y la cuenta.</small></label>
-      <label class="amount-input"><span>RD$</span><input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+      <label class="amount-input"><span id="amount-symbol">RD$</span><input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
       <div class="form-grid">
         <label><span>Descripción</span><input name="merchant" autocomplete="off" placeholder="Ej. Supermercado Nacional" required></label>
         <label><span>Categoría</span><select name="category"><option value="Alimentación">Alimentación</option><option value="Transporte">Transporte</option><option value="Hogar">Hogar</option><option value="Salud">Salud</option><option value="Entretenimiento">Entretenimiento</option><option value="Ingresos">Ingresos</option></select></label>
@@ -174,13 +174,14 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script defer src="config.js?v=cuadra-finance-32"></script>
-  <script defer src="assets/supabase-2.120.1.js?v=cuadra-finance-32"></script>
-  <script defer src="cloud.js?v=cuadra-finance-32"></script>
-  <script defer src="app-demo-pages.js?v=cuadra-finance-32"></script>
-  <script defer src="app.js?v=cuadra-finance-32"></script>
-  <script defer src="finance-dialogs.js?v=cuadra-finance-32"></script>
-  <script defer src="finance-features.js?v=cuadra-finance-32"></script>
-  <script defer src="native-bridge.js?v=cuadra-finance-32"></script>
+  <script defer src="config.js?v=cuadra-finance-33"></script>
+  <script defer src="assets/supabase-2.120.1.js?v=cuadra-finance-33"></script>
+  <script defer src="offline-queue.js?v=cuadra-finance-33"></script>
+  <script defer src="cloud.js?v=cuadra-finance-33"></script>
+  <script defer src="app-demo-pages.js?v=cuadra-finance-33"></script>
+  <script defer src="app.js?v=cuadra-finance-33"></script>
+  <script defer src="finance-dialogs.js?v=cuadra-finance-33"></script>
+  <script defer src="finance-features.js?v=cuadra-finance-33"></script>
+  <script defer src="native-bridge.js?v=cuadra-finance-33"></script>
 </body>
 </html>
