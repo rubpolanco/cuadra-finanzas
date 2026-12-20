@@ -610,7 +610,7 @@ final class Store: ObservableObject {
         transfers = keep(trfResult, transfers)
         debtPayments = keep(payResult, debtPayments)
         recurringItems = keep(recResult, recurringItems)
-        rules = keep(rlsResult, rules)
+        rules = RuleEngine.keepingLocalConditions(server: keep(rlsResult, rules), local: rules)
         households = keep(hshResult, households)
         if let first = households.first { activeHouseholdId = first.id; householdMembers = members; sharedExpenses = shared; if SettleUpPayments.enabled, let settled { settlements = settled } }
         if LentAndOwed.enabled { if let loanResult { loans = loanResult.loans; loanRepayments = loanResult.repayments } else { failed = true } }
@@ -733,7 +733,7 @@ final class Store: ObservableObject {
         Diagnostics.shared.record("transaction_added", ["income": signedAmount >= 0 ? "1" : "0"])
         let cents = Cents.from(signedAmount)
         var effectiveCategory = category; var effectiveAccount = account; var effectiveTags = tags
-        if let rule = rules.first(where: { merchant.lowercased().contains($0.merchantContains.lowercased()) }) { effectiveCategory = rule.category; if let ruleTags = rule.tags, !ruleTags.isEmpty { effectiveTags = ruleTags }; if let ruleAccount = rule.accountName, !ruleAccount.isEmpty { effectiveAccount = ruleAccount } }
+        if let rule = RuleEngine.firstMatch(merchant: merchant, cents: cents, account: account, rules: rules)?.rule { effectiveCategory = rule.category; if let ruleTags = rule.tags, !ruleTags.isEmpty { effectiveTags = ruleTags }; if let ruleAccount = rule.accountName, !ruleAccount.isEmpty { effectiveAccount = ruleAccount } }
         let id = UUID().uuidString
         transactions.insert(Tx(id: id, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits), at: 0)
         await adjustBalance(label: effectiveAccount, signedCents: cents, currency: currency)
@@ -756,7 +756,7 @@ final class Store: ObservableObject {
             var category = income ? "Otros ingresos" : "Otros gastos"
             if let found = parsed.category, parsed.isIncome ?? income == income { category = found }
             var tags: [String] = []
-            if let rule = rules.first(where: { row.merchant.lowercased().contains($0.merchantContains.lowercased()) }) { category = rule.category; tags = rule.tags ?? [] }
+            if let rule = RuleEngine.firstMatch(merchant: row.merchant, cents: row.cents, account: account, rules: rules)?.rule { category = rule.category; tags = rule.tags ?? [] }
             let id = UUID().uuidString
             added.append(Tx(id: id, merchant: row.merchant, category: category, accountName: account, amountCents: row.cents, currency: currency, occurredOn: row.date, reviewed: false, tags: tags))
             if let uid = activeUid {
@@ -856,12 +856,13 @@ final class Store: ObservableObject {
         recurringItems[index].active.toggle()
         if let id = item.id { await queue("PATCH", "/rest/v1/recurring_items?id=eq.\(id)", ["active": recurringItems[index].active]) }
     }
-    @discardableResult func addRule(merchant: String, category: String, account: String, tags: [String]) async -> Bool {
+    @discardableResult func addRule(merchant: String, category: String, account: String, tags: [String], matchKind: String? = nil, minCents: Int? = nil, maxCents: Int? = nil, appliesTo: String? = nil, priority: Int? = nil) async -> Bool {
         let id = UUID().uuidString
-        rules.append(TxRule(id: id, merchantContains: merchant, category: category, accountName: account.isEmpty ? nil : account, tags: tags.isEmpty ? nil : tags))
+        let rule = TxRule(id: id, merchantContains: merchant, category: category, accountName: account.isEmpty ? nil : account, tags: tags.isEmpty ? nil : tags, matchKind: matchKind, minCents: minCents, maxCents: maxCents, appliesTo: appliesTo, priority: priority)
+        rules.append(rule)
         if isDemo { return true }
         guard let uid = activeUid else { return false }
-        await queue("POST", "/rest/v1/transaction_rules", ["id": id, "user_id": uid, "merchant_contains": merchant, "category": category, "account_name": (account.isEmpty ? NSNull() : account) as Any, "tags": tags], upsert: true)
+        await queue("POST", "/rest/v1/transaction_rules", RuleEngine.payload(rule, uid: uid), upsert: true)
         return true
     }
     func deleteRule(_ rule: TxRule) async {

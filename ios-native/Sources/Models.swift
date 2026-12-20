@@ -188,7 +188,13 @@ struct TxRule: Identifiable, Codable, Hashable {
     var category: String
     var accountName: String?
     var tags: [String]?
-    enum CodingKeys: String, CodingKey { case id, merchantContains = "merchant_contains", category, accountName = "account_name", tags }
+    /// Optional conditions (RuleEngine). Absent in old data and old files, which behave as "contains", any amount, any type, no priority.
+    var matchKind: String? = nil
+    var minCents: Int? = nil
+    var maxCents: Int? = nil
+    var appliesTo: String? = nil
+    var priority: Int? = nil
+    enum CodingKeys: String, CodingKey { case id, merchantContains = "merchant_contains", category, accountName = "account_name", tags, matchKind = "match_kind", minCents = "min_cents", maxCents = "max_cents", appliesTo = "applies_to", priority }
 }
 
 struct Household: Identifiable, Codable, Hashable {

@@ -75,7 +75,7 @@ struct Backup: Codable, Equatable {
     /// Upload batches in dependency order (accounts and debts before the rows that point at them).
     /// Groups you do not own and expenses paid by others are skipped: the server would refuse them.
     /// Settlements go up only when the payer is `uid` and the feature is on, because the table may not exist yet.
-    func uploadBatches(uid: String, settlementsEnabled: Bool = SettleUpPayments.enabled, loansEnabled: Bool = LentAndOwed.enabled) -> [(path: String, rows: [[String: Any]])] {
+    func uploadBatches(uid: String, settlementsEnabled: Bool = SettleUpPayments.enabled, loansEnabled: Bool = LentAndOwed.enabled, ruleConditionsEnabled: Bool = RuleConditions.enabled) -> [(path: String, rows: [[String: Any]])] {
         func rows<T: Encodable>(_ items: [T], _ extra: (inout [String: Any]) -> Void = { _ in }) -> [[String: Any]] {
             items.compactMap { item in
                 guard let data = try? JSONEncoder().encode(item), var dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
@@ -97,7 +97,7 @@ struct Backup: Codable, Equatable {
             ("/rest/v1/transactions", rows(transactions) { $0["fingerprint"] = "native|\($0["id"] as? String ?? UUID().uuidString)" }),
             ("/rest/v1/account_transfers", rows(transfers)),
             ("/rest/v1/recurring_items", rows(recurring)),
-            ("/rest/v1/transaction_rules", rows(rules)),
+            ("/rest/v1/transaction_rules", rows(rules) { dict in if !ruleConditionsEnabled { for key in RuleConditions.keys { dict.removeValue(forKey: key) } } }),
             ("/rest/v1/debt_payments", rows(payments)),
             ("/rest/v1/budgets", rows(budgets) { $0["month"] = month; $0["updated_at"] = stamp }),
             ("/rest/v1/budgets", rows(lastBudgets) { $0["month"] = lastMonth; $0["updated_at"] = stamp }),
