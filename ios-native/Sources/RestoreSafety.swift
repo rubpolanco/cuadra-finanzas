@@ -42,13 +42,25 @@ extension Store {
     static let preRestorePrefix = "Cuadra-antes-de-restaurar-"
     private static let keptSafetyCopies = 3
 
+    /// Removes every safety copy and every shared backup file. Sign out, delete account and erase must not leave financial data behind.
+    static func removeBackupFiles() {
+        let manager = FileManager.default
+        let folders = [manager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first, manager.temporaryDirectory].compactMap { $0 }
+        for dir in folders {
+            for name in (try? manager.contentsOfDirectory(atPath: dir.path)) ?? [] where name.hasPrefix(preRestorePrefix) || name.hasPrefix("Cuadra-respaldo-") { try? manager.removeItem(at: dir.appendingPathComponent(name)) }
+        }
+    }
+
     /// Writes the current data to Application Support before a restore changes it. False when it could not be written.
     func savePreRestoreBackup(now: Date = Date()) -> Bool {
         guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return false }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let stamp = DateFormatter()
         stamp.locale = Locale(identifier: "en_US_POSIX"); stamp.dateFormat = "yyyyMMdd-HHmmss"
-        guard backupFile(to: dir, name: "\(Self.preRestorePrefix)\(stamp.string(from: now)).json") != nil else { return false }
+        let name = "\(Self.preRestorePrefix)\(stamp.string(from: now)).json"
+        guard var copy = backupFile(to: dir, name: name) else { return false }
+        var keepOutOfCloud = URLResourceValues(); keepOutOfCloud.isExcludedFromBackup = true
+        try? copy.setResourceValues(keepOutOfCloud)
         let old = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasPrefix(Self.preRestorePrefix) }.sorted(by: >).dropFirst(Self.keptSafetyCopies)
         for name in old { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
         return true

@@ -73,7 +73,7 @@ enum BudgetAlerts {
             do {
                 try await center.add(UNNotificationRequest(identifier: "cuadra-alert.\(month).\(alert.category).\(alert.level.rawValue)", content: note, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)))
                 sent["\(month)|\(alert.category)"] = alert.level.rawValue
-            } catch { Diagnostics.shared.record("budget_alert_failed", ["category": alert.category]) }
+            } catch { Diagnostics.shared.record("budget_alert_failed") }
         }
         defaults.set(sent, forKey: scopedKey(uid))
     }

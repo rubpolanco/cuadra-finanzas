@@ -651,6 +651,7 @@ final class Store: ObservableObject {
     /// Deletes the data kept on this iPhone and returns to the login screen.
     func eraseLocal() {
         Persistence.clear(uid: "local")
+        Store.removeBackupFiles()
         clearInMemory()
         isLocal = false; wantsSignIn = false
         UserDefaults.standard.removeObject(forKey: "cuadra.local")
@@ -701,6 +702,7 @@ final class Store: ObservableObject {
     /// Screens go through SignOutFlow first, which uploads and asks; call this directly only after the user agreed.
     func signOutAll() {
         if let uid = client.userId { Persistence.clear(uid: uid) }
+        Store.removeBackupFiles()
         Task { await Reminders.clear() }
         // Pending writes belong to the account that made them; they must not reach the next one.
         flushTask?.cancel(); flushTask = nil
