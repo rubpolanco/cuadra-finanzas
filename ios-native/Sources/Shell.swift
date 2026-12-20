@@ -89,7 +89,7 @@ struct AppShell: View {
                 .tabItem { Label("Más", systemImage: "ellipsis.circle.fill") }.tag(99)
         }
         .tint(theme.accent)
-        .tabBarMinimizeBehavior(.onScrollDown)
+        .minimizeTabBarOnScroll()
         .task {
             // Launch arguments arrive as strings, so read the number with integer(forKey:).
             let saved = UserDefaults.standard.integer(forKey: "cuadra.page")

@@ -15,7 +15,7 @@ struct GuideStepCard<Action: View>: View {
                 Text(title).font(.ui(.headline)).foregroundStyle(theme.ink)
             }
             Text(detail).font(.ui(.subheadline)).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
-            action.buttonStyle(.glass).frame(minHeight: 44)
+            action.glassButton().frame(minHeight: 44)
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(18)
         .accessibilityElement(children: .contain)

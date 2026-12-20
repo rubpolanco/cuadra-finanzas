@@ -105,7 +105,7 @@ struct TransactionsView: View {
                 summaryTile("Salió", "−" + moneyText(spent), theme.ink)
                 summaryTile("Por revisar", "\(pendingCount)", theme.warnText)
             }
-            GlassEffectContainer(spacing: 8) {
+            GlassGroup(spacing: 8) {
                 HStack(spacing: 8) {
                     filterChip("Todos", selected: !onlyPending) { onlyPending = false }
                     filterChip("Por revisar", count: pendingCount, selected: onlyPending) { onlyPending = true }
@@ -291,7 +291,7 @@ struct AddTransactionSheet: View {
             }
             // Outside the list rows: glass chips inside a Form row draw a faint band behind them.
             .safeAreaInset(edge: .top, spacing: 0) {
-                GlassEffectContainer(spacing: 8) {
+                GlassGroup(spacing: 8) {
                     HStack(spacing: 8) { typeChip("Gasto", income: false); typeChip("Ingreso", income: true); Spacer(minLength: 0) }
                 }.padding(.horizontal, 16).padding(.vertical, 8)
             }
@@ -407,7 +407,7 @@ struct BudgetsView: View {
                     }
                     if !store.budgets.isEmpty {
                         Button { showMove = true } label: { Label("Mover dinero entre sobres", systemImage: "arrow.left.arrow.right").font(.ui(.subheadline, .semibold)).frame(maxWidth: .infinity, minHeight: 44) }
-                            .buttonStyle(.glass)
+                            .glassButton()
                     }
                     if store.budgets.isEmpty {
                         EmptyState(icon: "chart.pie", title: "Define tu presupuesto", message: "Asigna un monto a cada categoría y mira cuánto te queda en el mes.", action: "Definir presupuesto") { showBudgetEdit = true }
@@ -500,7 +500,7 @@ struct GoalsView: View {
                             }
                             Button { contributing = goal } label: {
                                 Text("Aportar").font(.ui(.subheadline, .semibold)).frame(maxWidth: .infinity, minHeight: 32)
-                            }.buttonStyle(.glassProminent).tint(theme.accent).controlSize(.large)
+                            }.glassButton(prominent: true).tint(theme.accent).controlSize(.large)
                         }.padding(18).glassCard(16).contextMenu { Button("Eliminar meta", role: .destructive) { Task { await store.deleteGoal(goal) } } }
                     }
                     if store.goals.isEmpty { EmptyState(icon: "target", title: "Sin metas todavía", message: "Crea una meta de ahorro con monto y fecha, y sigue tu avance.", action: "Crear meta") { showAddGoal = true } }
@@ -544,7 +544,7 @@ struct DebtsView: View {
                                 if let closing = debt.closingDay { detail(label: "Corte", value: "\(closing)") }
                             }
                             if let info = closingInfo(debt) { Text(info).font(.ui(.caption)).foregroundStyle(theme.muted) }
-                            GlassEffectContainer(spacing: 10) { HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.buttonStyle(.glassProminent).tint(theme.accent); Button("Simular") { simulating = debt }.buttonStyle(.glass); Button("Editar") { editingDebt = debt }.buttonStyle(.glass) } }
+                            GlassGroup(spacing: 10) { HStack(spacing: 10) { Button("Registrar pago") { paying = debt }.glassButton(prominent: true).tint(theme.accent); Button("Simular") { simulating = debt }.glassButton(); Button("Editar") { editingDebt = debt }.glassButton() } }
                         }.padding(18).glassCard(16).contextMenu { Button("Eliminar deuda", role: .destructive) { Task { await store.deleteDebt(debt) } } }
                     }
                     if !store.debtPayments.isEmpty {
@@ -655,7 +655,7 @@ struct ReportsView: View {
                     if store.transactions.isEmpty {
                         EmptyState(icon: "chart.bar.xaxis", title: "Aún no hay reportes", message: "Registra tus gastos e ingresos y aquí verás en qué se va tu dinero.", action: "Agregar movimiento") { showAdd = true }
                     } else {
-                        let chips = GlassEffectContainer(spacing: 8) {
+                        let chips = GlassGroup(spacing: 8) {
                             HStack(spacing: 8) {
                                 ForEach(ReportPeriod.allCases) { p in
                                     Button { period = p } label: {

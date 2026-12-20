@@ -4,6 +4,7 @@ import FoundationModels
 #endif
 
 #if canImport(FoundationModels)
+@available(iOS 26.0, *)
 @Generable
 struct ParsedEntry {
     @Guide(description: "The amount as a positive number. Use 0 when the text has no amount.")
@@ -25,14 +26,14 @@ struct ParsedEntry {
 enum SmartEntryAI {
     static var isAvailable: Bool {
         #if canImport(FoundationModels)
-        if case .available = SystemLanguageModel.default.availability { return true }
+        if #available(iOS 26.0, *), case .available = SystemLanguageModel.default.availability { return true }
         #endif
         return false
     }
 
     static func parse(_ text: String, accounts: [Account], rule: SmartEntry) async -> SmartEntry? {
         #if canImport(FoundationModels)
-        guard isAvailable else { return nil }
+        guard #available(iOS 26.0, *), isAvailable else { return nil }
         let expense = Catalog.expense.map(\.name).joined(separator: ", ")
         let income = Catalog.income.map(\.name).joined(separator: ", ")
         let instructions = "You read one short note about a money movement written in Spanish or English. Extract the amount, merchant, category, direction and account. Expense categories: \(expense). Income categories: \(income). Never invent an amount."

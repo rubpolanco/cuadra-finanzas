@@ -6,10 +6,11 @@ import FoundationModels
 /// Optional friendlier wording from Apple's on-device model. The rules decide what to say and the model only rephrases it.
 /// Everywhere the model is missing, off or unsure, the rule text is used as is.
 enum CoachAI {
-    enum Status: Equatable { case available, notEnabled, notReady, unsupported }
+    enum Status: Equatable { case available, notEnabled, notReady, unsupported, needsNewerSystem }
 
     static var status: Status {
         #if canImport(FoundationModels)
+        guard #available(iOS 26.0, *) else { return .needsNewerSystem }
         switch SystemLanguageModel.default.availability {
         case .available: return .available
         case .unavailable(.appleIntelligenceNotEnabled): return .notEnabled
@@ -30,13 +31,14 @@ enum CoachAI {
         case .notEnabled: return tr("Activa Apple Intelligence en Ajustes.")
         case .notReady: return tr("El modelo se está descargando. Inténtalo en un rato.")
         case .unsupported: return tr("Este iPhone no es compatible con Apple Intelligence.")
+        case .needsNewerSystem: return tr("Necesita iOS 26 y Apple Intelligence.")
         }
     }
 
     /// Rephrased detail line per tip id. Empty when the model is unavailable.
     static func rewrite(_ tips: [Coach.Tip]) async -> [String: String] {
         #if canImport(FoundationModels)
-        guard isAvailable else { return [:] }
+        guard #available(iOS 26.0, *), isAvailable else { return [:] }
         var result: [String: String] = [:]
         for tip in tips {
             if Task.isCancelled { break }

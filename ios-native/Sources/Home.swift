@@ -284,7 +284,7 @@ struct DashboardView: View {
             }
             Text(moneyText(animatedAvailable)).font(.sora(size: 44)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.35).contentTransition(.numericText(value: animatedAvailable))
                 .privacy(privateMode, radius: 8).accessibilityLabel("Disponible hoy \(moneyText(available))")
-            GlassEffectContainer(spacing: 8) {
+            GlassGroup(spacing: 8) {
                 let cells = Group {
                     statCell("Entró", "+" + moneyText(stats.income))
                     statCell("Salió", "−" + moneyText(stats.spent))
@@ -342,7 +342,7 @@ struct DashboardView: View {
     }
 
     private var actionStrip: some View {
-        GlassEffectContainer(spacing: 12) {
+        GlassGroup(spacing: 12) {
             HStack(spacing: 0) {
                 action("plus", "Gasto", filled: true) { addIncome = false; showAdd = true }
                 action("arrow.up.right", "Ingreso") { addIncome = true; showAdd = true }

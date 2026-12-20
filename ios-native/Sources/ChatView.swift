@@ -75,7 +75,7 @@ struct ChatView: View {
     }
 
     private var inputBar: some View {
-        GlassEffectContainer(spacing: 10) {
+        GlassGroup(spacing: 10) {
             HStack(spacing: 10) {
                 TextField("Escribe tu pregunta", text: $draft, axis: .vertical).lineLimit(1...4).focused($focused)
                     .padding(.horizontal, 16).frame(minHeight: 48)

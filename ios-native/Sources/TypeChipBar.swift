@@ -6,7 +6,7 @@ struct TypeChipBar: View {
     @Environment(\.cuadraTheme) private var theme
 
     var body: some View {
-        GlassEffectContainer(spacing: 8) {
+        GlassGroup(spacing: 8) {
             HStack(spacing: 8) { chip("Gasto", income: false); chip("Ingreso", income: true); Spacer(minLength: 0) }
         }
         .padding(.horizontal, 16).padding(.vertical, 8)

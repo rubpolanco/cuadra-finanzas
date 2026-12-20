@@ -76,7 +76,7 @@ struct QuickAmountBar: View {
     @State private var taps = 0
 
     var body: some View {
-        GlassEffectContainer(spacing: 8) {
+        GlassGroup(spacing: 8) {
             HStack(spacing: 8) {
                 ForEach(options, id: \.self) { option in
                     let picked = abs(amountValue(text) - option.value) < 0.005

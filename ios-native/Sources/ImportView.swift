@@ -80,7 +80,7 @@ struct ImportView: View {
         }.listRowBackground(RowGlass())
         Section {
             Button { Task { await save(preview.fresh) } } label: { Text(trf("Importar %lld movimientos", preview.fresh.count)).frame(maxWidth: .infinity) }
-                .buttonStyle(.glassProminent).tint(theme.accent).disabled(preview.fresh.isEmpty || saving)
+                .glassButton(prominent: true).tint(theme.accent).disabled(preview.fresh.isEmpty || saving)
         }.listRowBackground(Color.clear)
     }
 

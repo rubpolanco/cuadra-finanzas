@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Native Liquid Glass (iOS 26 minimum).
+/// Liquid Glass on iOS 26 and later. Older systems get a frosted material with the same layout.
 /// How much glass the app shows: 0 solid, 1 frosted, 2 standard, 3 clear. Bars follow the system setting.
 enum GlassLevel {
     static let key = "cuadra.glassLevel"
@@ -8,6 +8,15 @@ enum GlassLevel {
     static func name(_ level: Int) -> String { ["Sólido", "Esmerilado", "Estándar", "Transparente"][min(max(level, 0), 3)] }
 }
 
+/// True where Liquid Glass can render. `cuadra.legacyUI` forces the older look so it can be checked on an iOS 26 simulator.
+enum GlassSupport {
+    static var enabled: Bool {
+        if #available(iOS 26.0, *) { return !UserDefaults.standard.bool(forKey: "cuadra.legacyUI") }
+        return false
+    }
+}
+
+@available(iOS 26.0, *)
 private func makeGlass(_ tint: Color?, _ interactive: Bool, level: Int, frost: Color) -> Glass {
     var glass = level >= 3 ? Glass.clear : Glass.regular
     let tint = tint ?? (level == 1 ? frost.opacity(0.6) : nil)
@@ -35,7 +44,13 @@ private struct GlassModifier<S: Shape>: ViewModifier {
         }
     }
     @ViewBuilder private func glassy(_ content: Content) -> some View {
-        content.glassEffect(makeGlass(tint, interactive, level: level, frost: theme.surface), in: shape)
+        if #available(iOS 26.0, *), GlassSupport.enabled {
+            content.glassEffect(makeGlass(tint, interactive, level: level, frost: theme.surface), in: shape)
+        } else {
+            content
+                .background { shape.fill(.regularMaterial); if let tint { shape.fill(tint.opacity(0.5)) } }
+                .overlay(shape.stroke(theme.ink.opacity(contrast == .increased ? 0.45 : 0.12), lineWidth: contrast == .increased ? 1.5 : 1))
+        }
     }
 }
 
@@ -45,7 +60,29 @@ extension View {
     func glass<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false, solid: Color? = nil) -> some View {
         modifier(GlassModifier(shape: shape, tint: tint, interactive: interactive, solid: solid))
     }
+    /// Glass button style on iOS 26, the standard bordered style before it.
+    @ViewBuilder func glassButton(prominent: Bool = false) -> some View {
+        if #available(iOS 26.0, *), GlassSupport.enabled {
+            if prominent { buttonStyle(.glassProminent) } else { buttonStyle(.glass) }
+        } else {
+            if prominent { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) }
+        }
+    }
+    /// Collapses the tab bar while scrolling on iOS 26. Earlier systems keep it fixed.
+    @ViewBuilder func minimizeTabBarOnScroll() -> some View {
+        if #available(iOS 26.0, *) { tabBarMinimizeBehavior(.onScrollDown) } else { self }
+    }
     func glassCard(_ radius: CGFloat = 18) -> some View { modifier(GlassCard(radius: radius)) }
+}
+
+/// Lets nearby glass shapes blend on iOS 26. A plain pass-through elsewhere.
+struct GlassGroup<Content: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder let content: Content
+    init(spacing: CGFloat, @ViewBuilder content: () -> Content) { self.spacing = spacing; self.content = content() }
+    var body: some View {
+        if #available(iOS 26.0, *), GlassSupport.enabled { GlassEffectContainer(spacing: spacing) { content } } else { content }
+    }
 }
 
 struct GlassCard: ViewModifier {

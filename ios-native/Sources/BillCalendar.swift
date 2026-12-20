@@ -87,7 +87,7 @@ struct BillCalendarView: View {
         HStack {
             Text(month.formatted(.dateTime.month(.wide).year().locale(AppLanguage.current.locale)).capitalized).font(.sora(size: 22)).foregroundStyle(theme.ink)
             Spacer()
-            GlassEffectContainer(spacing: 8) {
+            GlassGroup(spacing: 8) {
                 HStack(spacing: 8) {
                     step("chevron.left", label: "Mes anterior") { offset -= 1; selected = nil }
                     step("chevron.right", label: "Mes siguiente") { offset += 1; selected = nil }

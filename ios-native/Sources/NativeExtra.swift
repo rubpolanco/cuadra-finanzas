@@ -162,7 +162,7 @@ struct RecurringView: View {
         Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    GlassEffectContainer(spacing: 8) {
+                    GlassGroup(spacing: 8) {
                         HStack(spacing: 8) {
                             filterChip("Todos", "all"); filterChip("Gastos", "expense"); filterChip("Ingresos", "income")
                             Spacer(minLength: 0)
@@ -206,7 +206,7 @@ struct RecurringView: View {
                         VStack(alignment: .leading, spacing: 2) { Text(suggestion.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text(tr(freqLabel(suggestion.frequency)) + " · " + tr(suggestion.category)).font(.ui(.caption)).foregroundStyle(theme.muted) }
                         Spacer()
                         Text(moneyText(suggestion.amount, currency: suggestion.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
-                        Button("Agregar") { Task { _ = await store.saveRecurring(suggestion) } }.buttonStyle(.glass).tint(theme.accent)
+                        Button("Agregar") { Task { _ = await store.saveRecurring(suggestion) } }.glassButton().tint(theme.accent)
                     }.padding(14).glassCard(14)
                 }
             }

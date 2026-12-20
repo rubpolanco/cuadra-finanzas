@@ -19,7 +19,8 @@ final class ChatModel: ObservableObject {
     static var isAvailable: Bool { CoachAI.isAvailable }
 
     #if canImport(FoundationModels)
-    private var session: LanguageModelSession?
+    /// A `LanguageModelSession`, held untyped because the class itself runs on older systems.
+    private var sessionStore: Any?
     #endif
 
     func send(_ text: String, data: @escaping @MainActor @Sendable () -> ChatData) async {
@@ -29,15 +30,15 @@ final class ChatModel: ObservableObject {
         busy = true
         defer { busy = false }
         #if canImport(FoundationModels)
-        guard Self.isAvailable else { messages.append(Message(fromUser: false, text: CoachAI.unavailableMessage)); return }
+        guard #available(iOS 26.0, *), Self.isAvailable else { messages.append(Message(fromUser: false, text: CoachAI.unavailableMessage)); return }
         do {
-            let session = session ?? LanguageModelSession(tools: [SpendingTool(data: data), BalancesTool(data: data), UpcomingTool(data: data), BudgetTool(data: data), SearchTool(data: data)], instructions: Self.instructions)
-            self.session = session
+            let session = (sessionStore as? LanguageModelSession) ?? LanguageModelSession(tools: [SpendingTool(data: data), BalancesTool(data: data), UpcomingTool(data: data), BudgetTool(data: data), SearchTool(data: data)], instructions: Self.instructions)
+            sessionStore = session
             let answer = try await session.respond(to: question).content.trimmingCharacters(in: .whitespacesAndNewlines)
             messages.append(Message(fromUser: false, text: answer.isEmpty ? tr("No encontré una respuesta.") : answer))
         } catch {
             // A long chat can overflow the model's window; start a fresh session next time.
-            session = nil
+            sessionStore = nil
             Diagnostics.shared.record("ai_error", ["feature": "chat", "error": String(describing: type(of: error))])
             messages.append(Message(fromUser: false, text: tr("No pude responder. Inténtalo de nuevo.")))
         }
@@ -49,7 +50,7 @@ final class ChatModel: ObservableObject {
     func reset() {
         messages = []
         #if canImport(FoundationModels)
-        session = nil
+        sessionStore = nil
         #endif
     }
 
@@ -57,6 +58,7 @@ final class ChatModel: ObservableObject {
 }
 
 #if canImport(FoundationModels)
+@available(iOS 26.0, *)
 struct SpendingTool: Tool {
     let name = "spending"
     let description = "Money spent and received in a period, optionally for one category, with the top categories."
@@ -68,6 +70,7 @@ struct SpendingTool: Tool {
     func call(arguments: Arguments) async throws -> String { await data().spendingText(period: arguments.period, category: arguments.category) }
 }
 
+@available(iOS 26.0, *)
 struct BalancesTool: Tool {
     let name = "accountBalances"
     let description = "Current balance of every account and the total."
@@ -78,6 +81,7 @@ struct BalancesTool: Tool {
     func call(arguments: Arguments) async throws -> String { await data().balancesText() }
 }
 
+@available(iOS 26.0, *)
 struct UpcomingTool: Tool {
     let name = "upcomingPayments"
     let description = "Bills, subscriptions and debt payments due soon."
@@ -88,6 +92,7 @@ struct UpcomingTool: Tool {
     func call(arguments: Arguments) async throws -> String { await data().upcomingText(days: arguments.days) }
 }
 
+@available(iOS 26.0, *)
 struct BudgetTool: Tool {
     let name = "budgetStatus"
     let description = "This month's budget: planned, spent and left for each category."
@@ -98,6 +103,7 @@ struct BudgetTool: Tool {
     func call(arguments: Arguments) async throws -> String { await data().budgetText() }
 }
 
+@available(iOS 26.0, *)
 struct SearchTool: Tool {
     let name = "findTransactions"
     let description = "The latest transactions whose merchant contains some text."
