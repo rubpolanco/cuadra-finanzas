@@ -66,3 +66,19 @@ struct LentAndOwedTests {
         #expect(l.amountCents == 500 && l.dueOn == nil && l.isLent)
     }
 }
+
+/// While the flag is off no store method may add a row or queue a write.
+@MainActor @Suite struct LentAndOwedStoreOffTests {
+    @Test func storeMethodsDoNothingWhileOff() async {
+        let store = Store()
+        store.loans = []; store.loanRepayments = []
+        let before = store.pendingCount
+        let added = await store.addLoan(counterparty: "Ana", direction: "lent", amountCents: 1_000, currency: "DOP", date: "2026-12-01", dueOn: nil, note: nil)
+        #expect(added == false && store.loans.isEmpty && store.pendingCount == before)
+        let loan = Loan(id: "l1", counterparty: "Ana", direction: "lent", amountCents: 1_000, currency: "DOP", date: "2026-12-01", dueOn: nil, note: nil, status: "open")
+        store.loans = [loan]
+        #expect(await store.recordLoanRepayment(loan, cents: 500, date: "2026-12-02") == false)
+        await store.markLoanSettled(loan)
+        #expect(store.loans[0].status == "open" && store.loanRepayments.isEmpty && store.pendingCount == before)
+    }
+}
