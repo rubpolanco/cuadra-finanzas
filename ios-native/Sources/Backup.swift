@@ -35,8 +35,9 @@ struct Backup: Codable, Equatable {
     var count: Int {
         let main: Int = transactions.count + accounts.count + debts.count + goals.count + budgets.count + lastBudgets.count + transfers.count
         let more: Int = recurring.count + rules.count + payments.count + households.count + sharedExpenses.count
-        let optional: Int = (settlements?.count ?? 0) + (loans?.count ?? 0) + (loanRepayments?.count ?? 0) + (netWorth?.count ?? 0)
-        return main + more + optional
+        let optional: Int = (settlements?.count ?? 0) + (loans?.count ?? 0) + (loanRepayments?.count ?? 0)
+        let device: Int = netWorth?.count ?? 0
+        return main + more + optional + device
     }
 
     static func make(snapshot s: Snapshot, households: [Household], sharedExpenses: [SharedExpense], settlements: [Settlement] = [], loans: [Loan] = [], loanRepayments: [LoanRepayment] = [], netWorth: NetWorthBook? = nil, base: String, country: String, rates: [String: Double], now: Date = Date()) -> Backup {
