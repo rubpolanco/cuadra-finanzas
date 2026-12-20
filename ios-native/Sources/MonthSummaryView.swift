@@ -68,14 +68,17 @@ struct MonthSummaryView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("A dónde se fue").font(.ui(.headline)).foregroundStyle(theme.ink)
             ForEach(data.topCategories, id: \.name) { item in
-                VStack(alignment: .leading, spacing: 6) {
-                    row(LocalizedStringKey(item.name), moneyText(item.amount))
-                    GeometryReader { proxy in
-                        Capsule().fill(theme.accent.opacity(0.15)).overlay(alignment: .leading) {
-                            Capsule().fill(theme.accent).frame(width: proxy.size.width * CGFloat(item.share) / 100)
-                        }
-                    }.frame(height: 6)
-                    Text(trf("%lld%% de tus gastos", item.share)).font(.ui(.caption)).foregroundStyle(theme.muted)
+                HStack(alignment: .top, spacing: 10) {
+                    CategoryTile(category: item.name, size: 32)
+                    VStack(alignment: .leading, spacing: 6) {
+                        row(LocalizedStringKey(item.name), moneyText(item.amount))
+                        GeometryReader { proxy in
+                            Capsule().fill(categoryColor(item.name).opacity(0.16)).overlay(alignment: .leading) {
+                                Capsule().fill(categoryColor(item.name)).frame(width: proxy.size.width * CGFloat(item.share) / 100)
+                            }
+                        }.frame(height: 8)
+                        Text(trf("%lld%% de tus gastos", item.share)).font(.ui(.caption)).foregroundStyle(theme.muted)
+                    }
                 }.accessibilityElement(children: .combine)
             }
         }
