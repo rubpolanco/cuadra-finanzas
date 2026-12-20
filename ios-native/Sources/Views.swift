@@ -71,6 +71,7 @@ struct TransactionsView: View {
     @State private var showImporter = false
     @State private var importSummary: String?
     @State private var editingTx: Tx?
+    @State private var sharing: Tx?
     @State private var scopeFilter: Scope?
     private var scoped: [Tx] { store.scoped(store.transactions, scopeFilter) }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -157,7 +158,7 @@ struct TransactionsView: View {
                                         .listRowInsets(EdgeInsets()).listRowBackground(RowGlass())
                                         .swipeActions(edge: .leading) { Button { Task { await store.toggleReviewed(tx) } } label: { Label(tx.reviewed ? "Marcar pendiente" : "Marcar revisado", systemImage: "eye") }.tint(.green) }
                                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button { Task { await store.repeatTransaction(tx) } } label: { Label("Repetir hoy", systemImage: "arrow.2.squarepath") }.tint(.blue); Button(role: .destructive) { Task { await store.deleteTransaction(tx) } } label: { Label("Borrar", systemImage: "trash") } }
-                                        .contextMenu { Button("Repetir hoy") { Task { await store.repeatTransaction(tx) } }; Button("Marcar revisado") { Task { await store.toggleReviewed(tx) } }; Button("Copiar monto") { UIPasteboard.general.string = "\(tx.amount)" }; Button("Editar") { editingTx = tx } }
+                                        .contextMenu { Button("Repetir hoy") { Task { await store.repeatTransaction(tx) } }; Button("Marcar revisado") { Task { await store.toggleReviewed(tx) } }; Button("Copiar monto") { UIPasteboard.general.string = "\(tx.amount)" }; Button("Editar") { editingTx = tx }; if store.canShare(tx) && !store.isShared(tx) { Button("Compartir con el hogar") { sharing = tx } } }
                                         .onTapGesture { editingTx = tx }
                                 }
                             } header: {
@@ -174,6 +175,7 @@ struct TransactionsView: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Nuevo movimiento") { showAdd = true }; Button("Importar CSV") { showImporter = true } } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel("Agregar movimiento") } }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
             .sheet(item: $editingTx) { tx in EditTransactionSheet(tx: tx) }
+            .sheet(item: $sharing) { tx in ShareToHouseholdSheet(tx: tx) }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
                 if case .success(let url) = result { Task { await importCsv(url) } }
             }

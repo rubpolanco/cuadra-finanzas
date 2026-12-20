@@ -206,6 +206,7 @@ struct EditTransactionSheet: View {
                     Button { showSplit = true } label: { Label("Dividir", systemImage: "rectangle.split.3x1").frame(minHeight: 44) }
                 }.listRowBackground(RowGlass())
                 ScopePickerSection(selection: $scope, inherit: "Igual que la cuenta")
+                ShareToHouseholdSection(tx: tx)
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .sheetBackdrop().dismissKeyboardOnScroll()

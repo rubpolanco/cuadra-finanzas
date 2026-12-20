@@ -1300,3 +1300,11 @@
 "Condiciones" = "Conditions";
 "Separa las palabras con comas." = "Separate words with commas.";
 "Sin condiciones, la regla aplica a cualquier monto." = "With no conditions, the rule applies to any amount.";
+"Tu pareja verá el comercio, el monto y la categoría de este gasto. No verá tus cuentas, tus etiquetas ni tus otros movimientos." = "Your partner will see the merchant, amount and category of this expense. They will not see your accounts, your labels or your other transactions.";
+"El monto se comparte en %@." = "The amount is shared in %@.";
+"Solo se comparte lo que tú eliges compartir." = "Only what you choose to share is shared.";
+"No pudimos compartir el gasto." = "We could not share the expense.";
+"Compartir este gasto con el hogar" = "Share this expense with the household";
+"Compartir con el hogar" = "Share with the household";
+"Ya compartido con el hogar" = "Already shared with the household";
+"Es la única forma de que tu pareja vea un gasto tuyo." = "This is the only way your partner sees one of your expenses.";

@@ -54,3 +54,27 @@ extension Store {
     /// "Mi parte": shared spending cut to the user's share.
     func myShareView(_ txs: [Tx]) -> [Tx] { HouseholdView.myShare(txs, shareBps: myShareBps, map: scopes, accounts: accounts) }
 }
+
+extension Store {
+    /// Sharing needs a real account and an active household. Nothing is shared in demo or local mode.
+    var canShareWithHousehold: Bool { activeHouseholdId != nil && !isDemo && client.userId != nil }
+
+    /// What the partner would see: the amount in the base currency (shared expenses carry no currency), as a positive number.
+    func sharedAmountCents(_ tx: Tx) -> Int { Cents.clamped(converted(abs(tx.amount), from: tx.currency) * 100) }
+
+    /// Only spending can be shared.
+    func canShare(_ tx: Tx) -> Bool { canShareWithHousehold && tx.amountCents < 0 }
+
+    /// True when the household already has an expense of yours with the same description, amount and day, so one tap cannot post it twice.
+    func isShared(_ tx: Tx) -> Bool {
+        guard let uid = client.userId else { return false }
+        let cents = sharedAmountCents(tx)
+        return sharedExpenses.contains { $0.householdId == activeHouseholdId && $0.paidBy == uid && $0.merchant == tx.merchant && $0.amountCents == cents && $0.date == tx.occurredOn }
+    }
+
+    /// The one path from a personal transaction to the partner: an explicit, confirmed share through the existing shared expense flow.
+    @discardableResult func shareWithHousehold(_ tx: Tx) async -> Bool {
+        guard canShare(tx), !isShared(tx) else { return false }
+        return await addSharedExpense(merchant: tx.merchant, amount: Double(sharedAmountCents(tx)) / 100, category: tx.category, date: tx.occurredOn)
+    }
+}
