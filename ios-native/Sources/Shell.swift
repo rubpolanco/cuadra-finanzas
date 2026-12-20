@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Hashable, Identifiable {
-    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review
+    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review, loans
     /// A form sheet opened by a launch argument, for the screenshot workflow.
     case shot(String)
     var id: Self { self }
@@ -127,6 +127,7 @@ struct AppShell: View {
             case .subscriptions: SubscriptionsView()
             case .summary: MonthSummaryView()
             case .review: WeekReviewView()
+            case .loans: LoansView()
             case .shot(let name): ShotSheet(name: name)
             }
         }
@@ -146,6 +147,9 @@ struct MoreView: View {
         Entry(id: "r", title: "Recurrentes", detail: "Cobros e ingresos programados", icon: "calendar.badge.clock", color: 0x8B5CF6, page: .recurring, sheet: nil),
         Entry(id: "rp", title: "Reportes", detail: "Patrones del mes", icon: "chart.bar.fill", color: 0xE0831F, page: .reports, sheet: nil),
     ]
+    private var loanEntries: [Entry] {
+        LentAndOwed.enabled ? [Entry(id: "ln", title: "Prestado y debido", detail: "Lo que prestaste y lo que debes", icon: "person.2.fill", color: 0x14998C, page: nil, sheet: .loans)] : []
+    }
     private let app = [
         Entry(id: "sum", title: "Resumen del mes", detail: "Cómo te fue y a dónde se fue", icon: "chart.line.uptrend.xyaxis", color: 0x2F7DE1, page: nil, sheet: .summary),
         Entry(id: "wk", title: "Revisión semanal", detail: "Tu semana en dos minutos", icon: "calendar.badge.checkmark", color: 0x2F7DE1, page: nil, sheet: .review),
@@ -173,7 +177,7 @@ struct MoreView: View {
                     }.listRowBackground(RowGlass()).accessibilityLabel("Perfil")
                 }
                 Section("Planificar") { ForEach(planning) { row($0) } }
-                Section("Cuenta y app") { ForEach(app) { row($0) } }
+                Section("Cuenta y app") { ForEach(app + loanEntries) { row($0) } }
                 Section { TechConnectFooter().listRowBackground(Color.clear) }
             }
             .scrollContentBackground(.hidden)
