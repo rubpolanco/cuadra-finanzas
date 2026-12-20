@@ -853,3 +853,5 @@
 "Buscar país" = "Search country";
 "Seleccionado" = "Selected";
 "Define cómo se escriben fechas, números y montos." = "Sets how dates, numbers and amounts are written.";
+"Pegar alerta del banco" = "Paste bank alert";
+"No encontramos un monto en el texto copiado." = "No amount found in the copied text.";

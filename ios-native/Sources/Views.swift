@@ -244,6 +244,7 @@ struct AddTransactionSheet: View {
                     PhotosPicker(selection: $receiptItem, matching: .images) { Label(scanning ? "Leyendo recibo" : "Escanear recibo", systemImage: "doc.viewfinder").font(.ui(.footnote)) }
                         .disabled(scanning)
                         .onChange(of: receiptItem) { _, item in if let item { Task { await scanReceipt(item) } } }
+                    Button { pasteAlert() } label: { Label("Pegar alerta del banco", systemImage: "text.badge.plus").font(.ui(.footnote)) }
                     NavigationLink { BackTapGuideView() } label: { Label("Anota con doble toque", systemImage: "hand.tap.fill").font(.ui(.footnote)) }
                 }.listRowBackground(RowGlass())
                 Section { AmountHero(title: isIncome ? "Monto del ingreso" : "Monto del gasto", text: $amountText, currency: currency) }
@@ -317,6 +318,17 @@ struct AddTransactionSheet: View {
                 }
             }
         }
+    }
+    private func pasteAlert() {
+        let r = AlertParser.parse(UIPasteboard.general.string ?? "")
+        guard let cents = r.cents else { errorText = "No encontramos un monto en el texto copiado."; return }
+        errorText = nil
+        isIncome = r.isIncome
+        amountText = String(format: "%.2f", Double(cents) / 100)
+        if let code = r.currency, store.currencyCodes.contains(code) { currency = code }
+        if let name = r.merchant { merchant = name; if let learned = Learner.suggest(merchant: name, income: r.isIncome, history: store.transactions) { category = learned.category } }
+        if let iso = r.date, let day = Fmt.day.date(from: iso) { date = day }
+        Haptics.success()
     }
     private func scanReceipt(_ item: PhotosPickerItem) async {
         scanning = true; errorText = nil
