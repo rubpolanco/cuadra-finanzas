@@ -72,6 +72,9 @@ struct TransactionsView: View {
     @State private var importSummary: String?
     @State private var editingTx: Tx?
     @State private var sharing: Tx?
+    @State private var selecting = false
+    @State private var selected = Set<String>()
+    @State private var undo: UndoState?
     @State private var scopeFilter: Scope?
     private var scoped: [Tx] { store.scoped(store.transactions, scopeFilter) }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -160,7 +163,7 @@ struct TransactionsView: View {
                                         .swipeActions(edge: .leading) { Button { Task { await store.toggleReviewed(tx) } } label: { Label(tx.reviewed ? "Marcar pendiente" : "Marcar revisado", systemImage: "eye") }.tint(.green) }
                                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button { Task { await store.repeatTransaction(tx) } } label: { Label("Repetir hoy", systemImage: "arrow.2.squarepath") }.tint(.blue); Button(role: .destructive) { Task { await store.deleteTransaction(tx) } } label: { Label("Borrar", systemImage: "trash") } }
                                         .contextMenu { Button("Repetir hoy") { Task { await store.repeatTransaction(tx) } }; Button("Marcar revisado") { Task { await store.toggleReviewed(tx) } }; Button("Copiar monto") { UIPasteboard.general.string = "\(tx.amount)" }; Button("Editar") { editingTx = tx }; if store.canShare(tx) && !store.isShared(tx) { Button("Compartir con el hogar") { sharing = tx } } }
-                                        .onTapGesture { editingTx = tx }
+                                        .modifier(SelectableRow(selecting: selecting, isSelected: selected.contains(tx.id ?? ""), toggle: { if let id = tx.id { if selected.contains(id) { selected.remove(id) } else { selected.insert(id) } } }, open: { editingTx = tx }))
                                 }
                             } header: {
                                 dayHeader(group)
@@ -172,6 +175,7 @@ struct TransactionsView: View {
             .bottomFade()
             .background(AuroraBackground())
             .navigationTitle("Movimientos")
+            .modifier(BulkChrome(selecting: $selecting, selected: $selected, undo: $undo, visible: filtered.compactMap(\.id)))
             .searchable(text: $search, prompt: "Buscar movimientos")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Nuevo movimiento") { showAdd = true }; Button("Importar CSV") { showImporter = true } } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel("Agregar movimiento") } }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
