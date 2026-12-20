@@ -471,8 +471,12 @@ final class Store: ObservableObject {
             accounts = Backup.union(accounts, backup.accounts) { $0.id }
             debts = Backup.union(debts, backup.debts) { $0.id }
             goals = Backup.union(goals, backup.goals) { $0.id }
-            budgets = Backup.union(budgets, backup.budgets) { $0.category }
-            lastMonthBudgets = Backup.union(lastMonthBudgets, backup.lastBudgets) { $0.category }
+            // A plan belongs to its month: an older file must not overwrite this month's plan.
+            let now = Date(), thisMonth = Fmt.month.string(from: now), lastMonth = Fmt.month.string(from: Calendar.current.date(byAdding: .month, value: -1, to: now) ?? now)
+            for (rows, month) in [(backup.budgets, backup.month.isEmpty ? thisMonth : backup.month), (backup.lastBudgets, backup.lastMonth.isEmpty ? lastMonth : backup.lastMonth)] {
+                if month == thisMonth { budgets = Backup.union(budgets, rows) { $0.category } }
+                else if month == lastMonth { lastMonthBudgets = Backup.union(lastMonthBudgets, rows) { $0.category } }
+            }
             transfers = Backup.union(transfers, backup.transfers) { $0.id }
             recurringItems = Backup.union(recurringItems, backup.recurring) { $0.id }
             rules = Backup.union(rules, backup.rules) { $0.id }
@@ -665,6 +669,7 @@ final class Store: ObservableObject {
         Task { await Reminders.clear() }
         // Pending writes belong to the account that made them; they must not reach the next one.
         flushTask?.cancel(); flushTask = nil
+        localEdits += 1 // a download still in flight belongs to the account that just left
         outbox = []; rejected = []; pendingCount = 0; storageFailed = false
         client.signOut(); signedIn = false; isDemo = false; syncFailed = false
         clearInMemory()

@@ -28,14 +28,19 @@ enum ReceiptParser {
 
     /// The largest amount on a "total" line, or the largest amount anywhere when no line says total.
     private static func total(_ lines: [String]) -> Int? {
-        func amounts(_ line: String) -> [Int] { tokens(line).compactMap(BankImport.parseAmount).filter { $0 > 0 } }
+        // A date is not money: its year would otherwise read as 2026.00 when the total sits on its own line.
+        func amounts(_ line: String, centsOnly: Bool = false) -> [Int] {
+            let text = line.replacingOccurrences(of: #"\d{1,4}[/\-.]\d{1,2}[/\-.]\d{1,4}"#, with: " ", options: .regularExpression)
+            return tokens(text).filter { !centsOnly || $0.range(of: #"[.,]\d{2}$"#, options: .regularExpression) != nil }.compactMap(BankImport.parseAmount).filter { $0 > 0 }
+        }
         let labelled = lines.filter { line in
             let l = line.lowercased()
             return totalWords.contains { l.contains($0) } && !notTotal.contains { l.contains($0) }
-        }.flatMap(amounts)
+        }.flatMap { amounts($0) }
         if let best = labelled.max() { return best }
-        let any = lines.filter { l in !["cambio", "recibido", "efectivo", "rnc", "tel", "ncf"].contains { l.lowercased().contains($0) } }.flatMap(amounts)
-        return any.max()
+        let candidates = lines.filter { l in !["cambio", "recibido", "efectivo", "rnc", "tel", "ncf"].contains { l.lowercased().contains($0) } }
+        // Receipts print cents, so an amount with cents beats a bare number such as a quantity or an id.
+        return candidates.flatMap { amounts($0, centsOnly: true) }.max() ?? candidates.flatMap { amounts($0) }.max()
     }
 
     private static func date(_ lines: [String]) -> String? {
