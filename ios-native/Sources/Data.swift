@@ -11,13 +11,18 @@ enum ClientError: LocalizedError {
 
 
 enum Keychain {
-    static func set(_ value: String, for key: String) {
+    /// Returns false when the item could not be saved (the failure is also logged, without the value).
+    @discardableResult static func set(_ value: String, for key: String) -> Bool {
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.techconnectdr.cuadra", kSecAttrAccount as String: key]
-        SecItemDelete(query as CFDictionary)
-        var insert = query
-        insert[kSecValueData as String] = Data(value.utf8)
-        insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(insert as CFDictionary, nil)
+        var status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: Data(value.utf8)] as CFDictionary)
+        if status == errSecItemNotFound {
+            var insert = query
+            insert[kSecValueData as String] = Data(value.utf8)
+            insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            status = SecItemAdd(insert as CFDictionary, nil)
+        }
+        if status != errSecSuccess { Diagnostics.shared.record("keychain_failed", ["status": String(status), "key": key]) }
+        return status == errSecSuccess
     }
     static func get(_ key: String) -> String? {
         var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.techconnectdr.cuadra", kSecAttrAccount as String: key, kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
@@ -447,15 +452,17 @@ final class Store: ObservableObject {
         Persistence.saveRejected([], uid: uid)
     }
     private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules) }
-    func backupFile() -> URL? {
+    func backupFile(to directory: URL = FileManager.default.temporaryDirectory, name: String? = nil) -> URL? {
         let backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, settlements: settlements, base: Money.base, country: AppLocale.country, rates: Self.rates)
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
+        let url = directory.appendingPathComponent(name ?? "Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
         do { try data.write(to: url, options: [.atomic, .completeFileProtection]); return url } catch { return nil }
     }
     /// Puts a backup file back. With an account the rows go up as upserts (existing rows update, missing ones return); in local mode they merge into the data on this iPhone.
     func restore(from data: Data) async -> Int? {
         guard !isDemo, let uid = activeUid, let backup = Backup.decode(data) else { return nil }
+        // A restore changes live data, so keep a copy of what is there now; no copy, no restore.
+        guard savePreRestoreBackup() else { return nil }
         return await apply(backup, uid: uid)
     }
     @discardableResult func apply(_ backup: Backup, uid: String) async -> Int {
@@ -578,6 +585,8 @@ final class Store: ObservableObject {
         if isLocal { try? Persistence.saveNow(currentSnapshot(), uid: "local") }
         try await client.signIn(email: email, password: password, signUp: signUp, name: name)
         // Whatever is on screen belongs to the last session or to the demo, never to the account that just signed in.
+        // Writes of the account that was signed in stay on disk for its next sign in; they are never dropped here.
+        if let previous, previous != client.userId { Persistence.saveOutbox(outbox, uid: previous); Persistence.saveRejected(rejected, uid: previous) }
         if previous != client.userId || isDemo { flushTask?.cancel(); flushTask = nil; clearInMemory(); outbox = []; rejected = []; pendingCount = 0 }
         if let uid = client.userId, previous != uid, let snap = Persistence.load(uid: uid) {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
@@ -620,6 +629,8 @@ final class Store: ObservableObject {
         guard let uid = client.userId, let snap = Persistence.load(uid: "local") else { localOffer = nil; return 0 }
         let backup = Backup.make(snapshot: snap, households: [], sharedExpenses: [], base: Money.base, country: AppLocale.country, rates: Self.rates)
         let count = await apply(backup, uid: uid)
+        // The local file is the only copy until the queued upload is safely on disk; keep it (and the offer) if that failed.
+        guard Persistence.saveOutbox(outbox, uid: uid) else { storageFailed = true; return count }
         Persistence.clear(uid: "local")
         localOffer = nil
         return count
@@ -635,6 +646,15 @@ final class Store: ObservableObject {
         signOutAll()
         return nil
     }
+    /// Writes that have not reached the account: queued ones plus ones the server refused.
+    var unsyncedCount: Int { outbox.count + rejected.count }
+    /// Tries to upload what is queued, then reports how many writes are still only on this phone.
+    func unsyncedAfterFlush() async -> Int {
+        if client.userId != nil, !isDemo { await flushOutbox() }
+        return unsyncedCount
+    }
+    /// Signs out and deletes this account's data from the phone, including writes not yet uploaded.
+    /// Screens go through SignOutFlow first, which uploads and asks; call this directly only after the user agreed.
     func signOutAll() {
         if let uid = client.userId { Persistence.clear(uid: uid) }
         Task { await Reminders.clear() }

@@ -243,4 +243,76 @@ struct RestoreStateTests {
         defer { Persistence.clear(uid: "local") }
         #expect(await store.restore(from: Data("nope".utf8)) == nil)
     }
+
+    private func removeSafetyCopies() {
+        guard let dir = Persistence.fileURL("x")?.deletingLastPathComponent(), let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return }
+        for name in names where name.hasPrefix(Store.preRestorePrefix) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
+    }
+    private func safetyCopyCount() -> Int {
+        guard let dir = Persistence.fileURL("x")?.deletingLastPathComponent(), let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return 0 }
+        return names.filter { $0.hasPrefix(Store.preRestorePrefix) }.count
+    }
+
+    @Test func previewCountsOnlyTablesWithRowsAndRejectsGarbage() throws {
+        let preview = try #require(RestorePreview.read(try JSONEncoder().encode(backup())))
+        #expect(preview.lines.map(\.title) == ["Cuentas", "Metas"])
+        #expect(preview.total == 2)
+        #expect(preview.baseCurrency == "USD")
+        #expect(RestorePreview.read(Data("nope".utf8)) == nil)
+    }
+
+    @Test func restoreKeepsASafetyCopyOfTheCurrentDataFirst() async throws {
+        removeSafetyCopies(); defer { removeSafetyCopies(); Persistence.clear(uid: "local") }
+        let store = Store()
+        store.client.userId = nil; store.isLocal = true; store.isDemo = false
+        store.accounts = [Account(id: "mine", name: "Mine", institution: "I", accountType: "checking", currency: "USD", balanceCents: 5, lastFour: nil, origin: "manual")]
+        let count = await store.restore(from: try JSONEncoder().encode(backup()))
+        #expect(count == backup().count)
+        #expect(safetyCopyCount() == 1)
+        #expect(Set(store.accounts.map(\.id)) == ["mine", "a1"])
+    }
+
+    @Test func onlyTheNewestSafetyCopiesAreKept() {
+        removeSafetyCopies(); defer { removeSafetyCopies() }
+        let store = Store()
+        for step in 0..<5 { #expect(store.savePreRestoreBackup(now: Date(timeIntervalSince1970: 1_800_000_000 + Double(step) * 10))) }
+        #expect(safetyCopyCount() == 3)
+    }
+
+    @Test func unsyncedCountIncludesRefusedWritesAndFlushUploadsWhatItCan() async {
+        let uid = "unit-test-signout-1"
+        let remote = FakeRemote()
+        let store = Store()
+        store.client.userId = uid; store.client.accessToken = "unit-test-token"; store.signedIn = true; store.remote = remote
+        defer { store.signOutAll() }
+        store.outbox = (1...2).map { makeOp("POST", "/rest/v1/goals", ["id": "g\($0)"], upsert: true) }
+        remote.sendOutcome = .retry
+        #expect(await store.unsyncedAfterFlush() == 2)
+        remote.sendOutcome = .rejected("400: no")
+        #expect(await store.unsyncedAfterFlush() == 2)
+        #expect(store.rejected.count == 2 && store.pendingCount == 0)
+        remote.sendOutcome = .done
+        await store.retryRejected()
+        #expect(await store.unsyncedAfterFlush() == 0)
+    }
+
+    @Test func uploadKeepsLocalFileOnlyUntilTheQueueIsOnDisk() async throws {
+        let uid = "unit-test-upload-1"
+        let store = Store()
+        store.client.userId = uid; store.client.accessToken = "unit-test-token"; store.signedIn = true; store.remote = FakeRemote()
+        defer { store.signOutAll(); Persistence.clear(uid: "local") }
+        try Persistence.saveNow(Snapshot(transactions: [], accounts: backup().accounts, debts: [], goals: [], budgets: [], transfers: [], recurring: [], rules: []), uid: "local")
+        #expect(store.hasPendingLocalData)
+        let count = await store.uploadLocalData()
+        #expect(count > 0)
+        #expect(!store.storageFailed)
+        #expect(Persistence.loadOutbox(uid: uid).count == store.pendingCount)
+        #expect(!store.hasPendingLocalData)
+    }
+
+    @Test func backgroundTimeRunsTheWorkAndReturns() async {
+        var ran = false
+        await withBackgroundTime("unit-test") { ran = true }
+        #expect(ran)
+    }
 }

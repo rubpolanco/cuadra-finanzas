@@ -75,7 +75,7 @@ struct RootView: View {
             Diagnostics.shared.sessionActive(newPhase != .background)
             // Files are encrypted once the phone locks, so save before that, not after the 1.5 s debounce.
             if newPhase == .inactive { store.persist() }
-            if newPhase == .background { lock.didLeave(); Task { await store.flushOutbox(); await Diagnostics.shared.flushIfDue() } }
+            if newPhase == .background { lock.didLeave(); Task { await withBackgroundTime("cuadra.flush") { await store.flushOutbox(); await Diagnostics.shared.flushIfDue() } } }
             if newPhase == .active, oldPhase == .background { lock.lockOnReturn() }
             if newPhase == .active, lock.locked { Task { await lock.unlock() } }
             if newPhase == .active, store.signedIn { Task { await store.syncIfDue() } }
@@ -100,6 +100,9 @@ struct SettingsView: View {
     @State private var backupURL: URL?
     @State private var showRestore = false
     @State private var backupNote: String?
+    @State private var pendingRestore: PendingRestore?
+    @State private var showRestoreConfirm = false
+    @State private var signOutRequest = false
     @State private var confirmDelete = false
     @State private var confirmErase = false
     @State private var deleteError: String?
@@ -232,7 +235,7 @@ struct SettingsView: View {
                         LabeledContent("Correo", value: store.client.userEmail ?? tr("Sin correo"))
                     }
                 }.listRowBackground(RowGlass())
-                if !store.isLocal { Section { Button("Cerrar sesión", role: .destructive) { store.signOutAll() } }.listRowBackground(RowGlass()) }
+                if !store.isLocal { Section { Button("Cerrar sesión", role: .destructive) { signOutRequest = true } }.listRowBackground(RowGlass()) }
                 if !store.isDemo && !store.isLocal {
                     Section { Button("Eliminar cuenta", role: .destructive) { confirmDelete = true } } footer: { Text("Borra tu cuenta y todos tus datos en la nube de forma permanente.") }.listRowBackground(RowGlass())
                 }
@@ -251,9 +254,20 @@ struct SettingsView: View {
                 Task {
                     let scoped = url.startAccessingSecurityScopedResource()
                     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    if let data = try? Data(contentsOf: url), let count = await store.restore(from: data) { backupNote = trf(store.isLocal ? "Restauradas %lld filas en este iPhone." : "Restauradas %lld filas. Se sincronizan con tu cuenta.", count) } else { backupNote = tr("El archivo no es una copia válida de Cuadra.") }
+                    if let data = try? Data(contentsOf: url), let preview = RestorePreview.read(data) { pendingRestore = PendingRestore(data: data, preview: preview); showRestoreConfirm = true } else { backupNote = tr("El archivo no es una copia válida de Cuadra.") }
                 }
             }
+            .confirmationDialog("¿Restaurar esta copia?", isPresented: $showRestoreConfirm, titleVisibility: .visible) {
+                Button("Restaurar") {
+                    guard let pending = pendingRestore else { return }
+                    pendingRestore = nil
+                    Task {
+                        if let count = await store.restore(from: pending.data) { backupNote = trf(store.isLocal ? "Restauradas %lld filas en este iPhone." : "Restauradas %lld filas. Se sincronizan con tu cuenta.", count) } else { backupNote = tr("No se pudo restaurar. Tus datos no cambiaron.") }
+                    }
+                }
+                Button("Cancelar", role: .cancel) { pendingRestore = nil }
+            } message: { Text((pendingRestore?.preview.summary ?? "") + "\n\n" + tr("Antes de restaurar se guarda una copia de tus datos actuales en este iPhone.")) }
+            .signOutFlow(trigger: $signOutRequest)
             .confirmationDialog("¿Borrar los datos de este iPhone?", isPresented: $confirmErase, titleVisibility: .visible) {
                 Button("Borrar para siempre", role: .destructive) { dismiss(); store.eraseLocal() }
                 Button("Cancelar", role: .cancel) {}

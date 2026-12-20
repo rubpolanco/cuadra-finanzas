@@ -109,6 +109,7 @@ struct ProfileView: View {
     @State private var showPassword = false
     @State private var showSettings = false
     @State private var confirmSignOut = false
+    @State private var signOutRequest = false
 
     private var nameChanged: Bool { name.trimmingCharacters(in: .whitespaces) != (store.client.fullName ?? "") }
 
@@ -150,9 +151,10 @@ struct ProfileView: View {
             .sheet(isPresented: $showPassword) { ChangePasswordSheet() }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .confirmationDialog(LocalizedStringKey(store.isDemo ? "¿Salir de la demostración?" : "¿Cerrar sesión?"), isPresented: $confirmSignOut, titleVisibility: .visible) {
-                Button(LocalizedStringKey(store.isDemo ? "Salir" : "Cerrar sesión"), role: .destructive) { dismiss(); store.signOutAll() }
+                Button(LocalizedStringKey(store.isDemo ? "Salir" : "Cerrar sesión"), role: .destructive) { signOutRequest = true }
                 Button("Cancelar", role: .cancel) {}
             }
+            .signOutFlow(trigger: $signOutRequest) { dismiss() }
         }
     }
 
