@@ -913,3 +913,8 @@
 "Revisa las categorías en Movimientos para mantener tus reportes al día." = "Check the categories in Transactions to keep your reports accurate.";
 "Últimos 7 días" = "Last 7 days";
 "Gasto de los últimos 7 días, hoy %@" = "Spending over the last 7 days, today %@";
+
+"Entradas y salidas de los últimos 6 meses. Este mes entró %@ y salió %@." = "Money in and out over the last 6 months. This month %@ came in and %@ went out.";
+"Gasto por categoría. Total %@. La mayor es %@." = "Spending by category. Total %@. The largest is %@.";
+"Día %lld: %@" = "Day %lld: %@";
+"Día %lld: sin gasto" = "Day %lld: no spending";

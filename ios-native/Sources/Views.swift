@@ -499,7 +499,7 @@ struct GoalsView: View {
                     let totalTarget = store.goals.reduce(0.0) { $0 + store.converted(Double($1.targetCents) / 100, from: $1.currency) }
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Metas de ahorro").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xA9BBD6))
-                        Text(moneyText(totalCurrent)).font(.sora(size: 38, .bold)).foregroundStyle(.white)
+                        Text(moneyText(totalCurrent)).font(.sora(size: 38, .bold)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.white)
                         Text("\(moneyText(totalTarget)) · \(totalTarget > 0 ? Int(totalCurrent / totalTarget * 100) : 0)%").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xA9BBD6))
                     }.padding(22).frame(maxWidth: .infinity, alignment: .leading).heroSurface()
                     ForEach(store.goals) { goal in
@@ -553,13 +553,13 @@ struct DebtsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Saldo pendiente").font(.ui(.caption)).foregroundStyle(Color(hex: 0xAABBD2))
-                        Text(moneyText(store.debtsTotalDOP)).font(.sora(size: 36, .bold)).foregroundStyle(.white)
+                        Text(moneyText(store.debtsTotalDOP)).font(.sora(size: 36, .bold)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.white)
                         Text("\(store.debts.count) deudas · \(moneyText(store.debts.reduce(0) { $0 + store.converted($1.minimum, from: $1.currency) })) / mes").font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xAABBD2))
                     }.padding(22).frame(maxWidth: .infinity, alignment: .leading).heroSurface()
                     ForEach(store.debts) { debt in
                         VStack(alignment: .leading, spacing: 10) {
                             HStack { Text(LocalizedStringKey(debt.debtType == "credit_card" ? "Tarjeta de crédito" : "Préstamo")).font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text(debt.name).font(.ui(.caption, .semibold)).foregroundStyle(theme.accent) }
-                            Text(moneyText(debt.balance, currency: debt.currency)).font(.sora(size: 28, .bold)).foregroundStyle(theme.ink)
+                            Text(moneyText(debt.balance, currency: debt.currency)).font(.sora(size: 28, .bold)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(theme.ink)
                             ProgressView(value: debt.paidRatio).tint(theme.accent)
                             HStack { Text("\(Int(debt.paidRatio * 100))% pagado").font(.ui(.caption)).foregroundStyle(theme.muted); Spacer(); Text("APR \(String(format: "%.2f", debt.apr))%").font(.ui(.caption)).foregroundStyle(theme.muted) }
                             HStack(spacing: 16) {
@@ -794,6 +794,7 @@ struct ReportsView: View {
                         .foregroundStyle(by: .value("Categoría", slice.name))
                 }
                 .frame(height: 210)
+                .accessibilityLabel(trf("Gasto por categoría. Total %@. La mayor es %@.", moneyText(total), tr(slices.max(by: { $0.value < $1.value })?.name ?? "")))
                 .chartForegroundStyleScale(domain: slices.map(\.name), range: slices.map { categoryColor($0.name) })
                 .overlay { VStack { Text(moneyText(total)).font(.ui(.headline)).foregroundStyle(theme.ink); Text("este período").font(.ui(.caption)).foregroundStyle(theme.muted) } }
                 if let top = slices.max(by: { $0.value < $1.value }), total > 0 {
@@ -840,6 +841,7 @@ struct ReportsView: View {
                         .foregroundStyle(ratio > 0.55 ? .white : theme.ink)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.line))
+                        .accessibilityElement().accessibilityLabel(value > 0 ? trf("Día %lld: %@", day, moneyText(value)) : trf("Día %lld: sin gasto", day))
                 }
             }
             HStack(spacing: 6) {

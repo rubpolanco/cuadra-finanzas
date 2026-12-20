@@ -26,7 +26,7 @@ struct WeekReviewView: View {
                     } else {
                         card {
                             Text("Gastaste esta semana").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted)
-                            Text(money(r.spentCents)).font(.sora(size: 30, .bold)).foregroundStyle(theme.ink)
+                            Text(money(r.spentCents)).font(.sora(size: 30, .bold)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(theme.ink)
                             Text(trf("Semana anterior: %@", money(r.previousCents))).font(.ui(.footnote)).foregroundStyle(theme.muted)
                             if let change = Aggregates.spendingChange(spent: Double(r.spentCents), previous: Double(r.previousCents)) {
                                 Text(trf("%lld%% frente a la semana anterior", change)).font(.ui(.footnote, .semibold)).foregroundStyle(change > 0 ? theme.warnText : theme.accent)

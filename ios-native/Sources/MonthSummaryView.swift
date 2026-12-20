@@ -43,7 +43,7 @@ struct MonthSummaryView: View {
     private func headline(_ data: MonthSummary.Summary) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(data.saved >= 0 ? "Ahorraste" : "Gastaste de más").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted)
-            Text(moneyText(abs(data.saved))).font(.sora(size: 32)).foregroundStyle(data.saved >= 0 ? theme.ink : theme.dangerText)
+            Text(moneyText(abs(data.saved))).font(.sora(size: 32)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(data.saved >= 0 ? theme.ink : theme.dangerText)
                 .lineLimit(1).minimumScaleFactor(0.5).privacy(privateMode)
             if let rate = data.savingsRate { Text(trf("%lld%% de lo que entró", rate)).font(.ui(.subheadline)).foregroundStyle(theme.muted) }
             Divider()

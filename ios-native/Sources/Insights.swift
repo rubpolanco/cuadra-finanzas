@@ -74,6 +74,7 @@ struct CashFlowCard: View {
                 .chartForegroundStyleScale(["Entró": Color(hex: 0x2F9E6E), "Salió": theme.orange])
                 .chartYAxis { AxisMarks(position: .leading) { value in AxisGridLine(); AxisValueLabel { if let amount = value.as(Double.self) { Text(amount.formatted(.number.notation(.compactName))) } } } }
                 .frame(height: 200)
+                .accessibilityLabel(trf("Entradas y salidas de los últimos 6 meses. Este mes entró %@ y salió %@.", moneyText(points.suffix(2).first?.value ?? 0), moneyText(points.last?.value ?? 0)))
             }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)

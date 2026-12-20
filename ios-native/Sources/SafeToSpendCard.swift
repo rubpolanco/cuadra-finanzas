@@ -64,7 +64,7 @@ struct SafeToSpendSheet: View {
                         HStack {
                             Text("Libre para gastar").font(.ui(.headline)).foregroundStyle(theme.ink)
                             Spacer()
-                            Text(moneyText(Double(breakdown.safeCents) / 100)).font(.sora(size: 20, .bold)).foregroundStyle(breakdown.safeCents < 0 ? theme.warnText : theme.accent)
+                            Text(moneyText(Double(breakdown.safeCents) / 100)).font(.sora(size: 20, .bold)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(breakdown.safeCents < 0 ? theme.warnText : theme.accent)
                         }
                     }.padding(16).glassCard(16)
                     Text("Los pagos pendientes incluyen gastos recurrentes y mínimos de deudas que vencen de hoy a fin de mes. Las metas con fecha límite aportan su parte mensual menos lo que ya aportaste este mes.").font(.ui(.footnote)).foregroundStyle(theme.muted)

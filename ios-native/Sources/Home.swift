@@ -203,7 +203,7 @@ struct DashboardView: View {
     }
     private var syncBanner: some View {
         HStack(spacing: 10) {
-            Image(systemName: store.pendingCount > 0 ? "arrow.triangle.2.circlepath" : "wifi.slash").foregroundStyle(theme.orange)
+            Image(systemName: store.pendingCount > 0 ? "arrow.triangle.2.circlepath" : "wifi.slash").foregroundStyle(theme.orange).accessibilityHidden(true)
             Group {
                 if store.pendingCount > 0 { Text("\(store.pendingCount) cambios pendientes de subir. Se sincronizan al volver la conexión.") } else { Text("Sin conexión. Mostrando tus últimos datos guardados.") }
             }.font(.ui(.footnote)).foregroundStyle(theme.ink)
@@ -403,7 +403,7 @@ struct DashboardView: View {
                                 Spacer(minLength: 0)
                                 Text(account.currency).font(.ui(.caption2, .semibold)).foregroundStyle(.white.opacity(0.85)).padding(.horizontal, 7).padding(.vertical, 3).background(Color.white.opacity(0.16), in: Capsule())
                             }
-                            Text(moneyText(account.balance, currency: account.currency)).font(.sora(size: 24)).foregroundStyle(.white).privacy(privateMode, radius: 6)
+                            Text(moneyText(account.balance, currency: account.currency)).font(.sora(size: 24)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.white).privacy(privateMode, radius: 6)
                             Text(account.name + (account.lastFour.map { " · \($0)" } ?? "")).font(.ui(.caption)).foregroundStyle(.white.opacity(0.78)).lineLimit(1)
                         }
                         .padding(16).frame(width: 232, alignment: .leading)
@@ -422,7 +422,7 @@ struct DashboardView: View {
 
     private func nextPayment(_ event: Upcoming) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: "arrow.up.right").font(.system(size: 16, weight: .bold)).foregroundStyle(theme.orange).frame(width: 40, height: 40).background(theme.orange.opacity(0.16)).clipShape(RoundedRectangle(cornerRadius: 12))
+            Image(systemName: "arrow.up.right").font(.system(size: 16, weight: .bold)).foregroundStyle(theme.orange).frame(width: 40, height: 40).accessibilityHidden(true).background(theme.orange.opacity(0.16)).clipShape(RoundedRectangle(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 4) {
                 Text("Próximo pago").font(.ui(.caption, .medium)).foregroundStyle(theme.muted)
                 Text(event.title).font(.ui(.headline)).foregroundStyle(theme.ink)
