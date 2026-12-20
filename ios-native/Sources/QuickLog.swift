@@ -13,7 +13,7 @@ enum QuickLog {
     static func record(amount: Double, description: String, account: String?, income: Bool, in store: Store) async -> Outcome {
         let text = description.trimmingCharacters(in: .whitespacesAndNewlines)
         guard amount.isFinite, amount > 0, !text.isEmpty else { return .invalid }
-        guard store.signedIn || store.isDemo else { return .notReady }
+        guard store.isActive || store.isDemo else { return .notReady }
         let parsed = SmartEntry.parse(text, accounts: store.accounts, isIncome: income, history: store.transactions)
         var category = income ? "Otros ingresos" : "Otros gastos"
         // A keyword for the other direction ("cobré" on an expense) must not decide the category.

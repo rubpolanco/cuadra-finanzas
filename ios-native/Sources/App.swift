@@ -43,9 +43,10 @@ struct RootView: View {
     @AppStorage(AppLocale.setupKey) private var setupDone = false
     @AppStorage(AppLocale.countryKey) private var countryRaw = AppLocale.country
     /// Anyone who already has an account, demo data or a chosen currency skips the first-run screen.
-    private var hasHistory: Bool { store.signedIn || store.isDemo || UserDefaults.standard.object(forKey: "cuadra.base") != nil }
+    private var hasHistory: Bool { store.signedIn || store.isDemo || store.isLocal || UserDefaults.standard.object(forKey: "cuadra.base") != nil }
     var body: some View {
-        let loginShown = !(store.isDemo || store.signedIn)
+        let inApp = store.isDemo || store.signedIn || (store.isLocal && !store.wantsSignIn)
+        let loginShown = !inApp
         let themeChoice = loginShown ? AppTheme.dark : (AppTheme(rawValue: themeRaw) ?? .system)
         let resolved = CuadraTheme.resolve(themeChoice, system: systemScheme)
         // 0 follow the system, 1 light, 2 dark. Sheets do not always inherit preferredColorScheme, so the window itself is set too.
@@ -53,7 +54,7 @@ struct RootView: View {
         Group {
             if !setupDone && !hasHistory {
                 RegionSetupView { setupDone = true }
-            } else if store.isDemo || store.signedIn {
+            } else if inApp {
                 AppShell()
             } else {
                 LoginView()
@@ -61,6 +62,7 @@ struct RootView: View {
         }
         .onAppear { if hasHistory && !setupDone { setupDone = true } }
         .task(id: styleCode) { Self.applyWindowStyle(styleCode) }
+        .sheet(item: $store.localOffer) { offer in LocalOfferSheet(offer: offer).environment(\.cuadraTheme, resolved) }
         .onOpenURL { url in if let income = QuickActions.isIncome(url: url) { QuickAddRouter.shared.request(income: income) } }
         .environment(\.cuadraTheme, resolved)
         .environment(\.locale, AppLocale.locale(language: AppLanguage(rawValue: langRaw) ?? .english, country: countryRaw))
@@ -78,6 +80,7 @@ struct RootView: View {
             if newPhase == .active, lock.locked { Task { await lock.unlock() } }
             if newPhase == .active, store.signedIn { Task { await store.syncIfDue() } }
             if newPhase == .active { Task { await MonthSummaryReminder.schedule() } }
+            if newPhase == .active, store.isActive { Task { await store.refreshRatesIfDue() } }
         }
         .task { if store.isDemo { await store.load() } else { await store.syncIfDue() } }
         .task { await lock.unlock() }
@@ -97,6 +100,7 @@ struct SettingsView: View {
     @State private var showRestore = false
     @State private var backupNote: String?
     @State private var confirmDelete = false
+    @State private var confirmErase = false
     @State private var deleteError: String?
     @AppStorage("cuadra.lastSync") private var lastSync = 0.0
     @AppStorage("cuadra.lock") private var lockOn = false
@@ -115,7 +119,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if !store.isDemo {
+                if !store.isDemo && !store.isLocal {
                     Section {
                         HStack(spacing: 14) {
                             AvatarBadge(name: store.displayName, size: 52)
@@ -207,15 +211,26 @@ struct SettingsView: View {
                     Button("Nueva regla") { showRuleSheet = true }
                 }.listRowBackground(RowGlass())
                 Section { NavigationLink { AboutContent() } label: { Label("Acerca de Cuadra", systemImage: "info.circle.fill").labelStyle(.tile(0x1D9BD1)) } }.listRowBackground(RowGlass())
+                if store.isLocal {
+                    Section {
+                        Button { store.wantsSignIn = true; dismiss() } label: { Label("Crear cuenta o iniciar sesión", systemImage: "person.crop.circle.badge.plus") }
+                        Button("Borrar datos de este iPhone", role: .destructive) { confirmErase = true }
+                    } header: { Text("Datos en este iPhone") } footer: { Text("Sin cuenta, tus datos no salen de este iPhone. Si borras la app se pierden: guarda una copia completa de vez en cuando.") }.listRowBackground(RowGlass())
+                }
+                if store.hasPendingLocalData {
+                    Section { Button("Subir datos locales a mi cuenta") { store.refreshLocalOffer(); dismiss() } } footer: { Text("Datos guardados en este iPhone antes de crear tu cuenta.") }.listRowBackground(RowGlass())
+                }
                 Section("Cuenta") {
                     if store.isDemo {
                         Text("Modo demostración").foregroundStyle(theme.muted)
+                    } else if store.isLocal {
+                        Text("Sin cuenta").foregroundStyle(theme.muted)
                     } else {
                         LabeledContent("Correo", value: store.client.userEmail ?? tr("Sin correo"))
                     }
                 }.listRowBackground(RowGlass())
-                Section { Button("Cerrar sesión", role: .destructive) { store.signOutAll() } }.listRowBackground(RowGlass())
-                if !store.isDemo {
+                if !store.isLocal { Section { Button("Cerrar sesión", role: .destructive) { store.signOutAll() } }.listRowBackground(RowGlass()) }
+                if !store.isDemo && !store.isLocal {
                     Section { Button("Eliminar cuenta", role: .destructive) { confirmDelete = true } } footer: { Text("Borra tu cuenta y todos tus datos en la nube de forma permanente.") }.listRowBackground(RowGlass())
                 }
                 Section { TechConnectFooter().listRowBackground(Color.clear) }
@@ -233,9 +248,13 @@ struct SettingsView: View {
                 Task {
                     let scoped = url.startAccessingSecurityScopedResource()
                     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    if let data = try? Data(contentsOf: url), let count = await store.restore(from: data) { backupNote = trf("Restauradas %lld filas. Se sincronizan con tu cuenta.", count) } else { backupNote = tr("El archivo no es una copia válida de Cuadra.") }
+                    if let data = try? Data(contentsOf: url), let count = await store.restore(from: data) { backupNote = trf(store.isLocal ? "Restauradas %lld filas en este iPhone." : "Restauradas %lld filas. Se sincronizan con tu cuenta.", count) } else { backupNote = tr("El archivo no es una copia válida de Cuadra.") }
                 }
             }
+            .confirmationDialog("¿Borrar los datos de este iPhone?", isPresented: $confirmErase, titleVisibility: .visible) {
+                Button("Borrar para siempre", role: .destructive) { dismiss(); store.eraseLocal() }
+                Button("Cancelar", role: .cancel) {}
+            } message: { Text("Se borran tus cuentas, movimientos, deudas y metas de este iPhone. No se puede deshacer.") }
             .confirmationDialog("¿Eliminar tu cuenta?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Eliminar para siempre", role: .destructive) { Task { deleteError = await store.deleteAccount() } }
                 Button("Cancelar", role: .cancel) {}

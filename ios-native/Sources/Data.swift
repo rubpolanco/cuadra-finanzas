@@ -310,6 +310,13 @@ final class SupabaseClient: RemoteSource {
     }
 }
 
+struct LocalOffer: Identifiable {
+    let id = UUID()
+    let transactions: Int
+    let accounts: Int
+    let total: Int
+}
+
 @MainActor
 final class Store: ObservableObject {
     @Published var transactions: [Tx] = []
@@ -327,12 +334,20 @@ final class Store: ObservableObject {
     @Published var sharedExpenses: [SharedExpense] = []
     @Published var activeHouseholdId: String?
     @Published var isDemo = false
+    /// Local-only mode: real data kept on this iPhone under the fixed id "local", no account, nothing uploaded.
+    @Published var isLocal = UserDefaults.standard.bool(forKey: "cuadra.local")
+    /// The login screen is wanted while in local mode (to create an account and move the data).
+    @Published var wantsSignIn = false
+    @Published var localOffer: LocalOffer?
     @Published var signedIn = false
     @Published var loading = false
     @Published var syncFailed = false
     @Published var storageFailed = false
     @Published var pendingCount = 0
     private var outbox: [PendingOp] = []
+    var activeUid: String? { client.userId ?? (isLocal ? "local" : nil) }
+    /// True once the app has somewhere to keep data: an account or local mode.
+    var isActive: Bool { signedIn || isLocal }
     @Published private(set) var rejected: [RejectedOp] = []
     private var flushing = false
     private var flushTask: Task<Void, Never>?
@@ -341,7 +356,7 @@ final class Store: ObservableObject {
     init() {
         signedIn = client.isSignedIn
         if UserDefaults.standard.bool(forKey: "cuadra.demo") { isDemo = true }
-        if let uid = client.userId, let snap = Persistence.load(uid: uid) {
+        if let uid = activeUid, let snap = Persistence.load(uid: uid) {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
             budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []
         }
@@ -425,30 +440,39 @@ final class Store: ObservableObject {
     }
     private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules) }
     func backupFile() -> URL? {
-        guard let data = try? JSONEncoder().encode(currentSnapshot()) else { return nil }
+        let backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, base: Money.base, country: AppLocale.country, rates: Self.rates)
+        guard let data = try? JSONEncoder().encode(backup) else { return nil }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
-        do { try data.write(to: url, options: .atomic); return url } catch { return nil }
+        do { try data.write(to: url, options: [.atomic, .completeFileProtection]); return url } catch { return nil }
     }
-    /// Re-uploads a backup file as upserts, so existing rows are updated and missing ones come back.
+    /// Puts a backup file back. With an account the rows go up as upserts (existing rows update, missing ones return); in local mode they merge into the data on this iPhone.
     func restore(from data: Data) async -> Int? {
-        guard !isDemo, let uid = client.userId, let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else { return nil }
-        func rows<T: Encodable>(_ items: [T], fingerprinted: Bool = false) -> [[String: Any]] {
-            items.compactMap { item in
-                guard let encoded = try? JSONEncoder().encode(item), var dict = (try? JSONSerialization.jsonObject(with: encoded)) as? [String: Any] else { return nil }
-                dict["user_id"] = uid
-                if fingerprinted { dict["fingerprint"] = "native|\(dict["id"] as? String ?? UUID().uuidString)" }
-                return dict
-            }
+        guard !isDemo, let uid = activeUid, let backup = Backup.decode(data) else { return nil }
+        return await apply(backup, uid: uid)
+    }
+    @discardableResult func apply(_ backup: Backup, uid: String) async -> Int {
+        if client.userId == nil {
+            transactions = Backup.union(transactions, backup.transactions) { $0.id }
+            accounts = Backup.union(accounts, backup.accounts) { $0.id }
+            debts = Backup.union(debts, backup.debts) { $0.id }
+            goals = Backup.union(goals, backup.goals) { $0.id }
+            budgets = Backup.union(budgets, backup.budgets) { $0.category }
+            lastMonthBudgets = Backup.union(lastMonthBudgets, backup.lastBudgets) { $0.category }
+            transfers = Backup.union(transfers, backup.transfers) { $0.id }
+            recurringItems = Backup.union(recurringItems, backup.recurring) { $0.id }
+            rules = Backup.union(rules, backup.rules) { $0.id }
+            debtPayments = Backup.union(debtPayments, backup.payments) { $0.id }
+            persist()
+            return backup.count
         }
-        let batches: [(String, [[String: Any]])] = [("/rest/v1/financial_accounts", rows(snap.accounts)), ("/rest/v1/debts", rows(snap.debts)), ("/rest/v1/savings_goals", rows(snap.goals)), ("/rest/v1/transactions", rows(snap.transactions, fingerprinted: true))]
-        for (path, list) in batches {
+        for (path, list) in backup.uploadBatches(uid: uid) {
             for start in stride(from: 0, to: list.count, by: 200) { await queue("POST", path, Array(list[start..<min(start + 200, list.count)]), upsert: true) }
         }
         await load()
-        return snap.accounts.count + snap.debts.count + snap.goals.count + snap.transactions.count
+        return backup.count
     }
     func persist() {
-        guard !isDemo, let uid = client.userId else { return }
+        guard !isDemo, let uid = activeUid else { return }
         Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments, lastBudgets: lastMonthBudgets), uid: uid)
         WidgetSync.publish(self)
     }
@@ -540,6 +564,7 @@ final class Store: ObservableObject {
     }
     func signIn(email: String, password: String, signUp: Bool, name: String? = nil) async throws {
         let previous = client.userId
+        if isLocal { try? Persistence.saveNow(currentSnapshot(), uid: "local") }
         try await client.signIn(email: email, password: password, signUp: signUp, name: name)
         // Whatever is on screen belongs to the last session or to the demo, never to the account that just signed in.
         if previous != client.userId || isDemo { flushTask?.cancel(); flushTask = nil; clearInMemory(); outbox = []; rejected = []; pendingCount = 0 }
@@ -549,8 +574,44 @@ final class Store: ObservableObject {
             outbox = Persistence.loadOutbox(uid: uid); rejected = Persistence.loadRejected(uid: uid); pendingCount = outbox.count
         }
         isDemo = false; signedIn = true; syncFailed = false
+        isLocal = false; wantsSignIn = false; UserDefaults.standard.removeObject(forKey: "cuadra.local")
         UserDefaults.standard.set(0, forKey: "cuadra.lastSync")
         await load()
+        refreshLocalOffer()
+    }
+    func enterLocal() {
+        isLocal = true; wantsSignIn = false
+        UserDefaults.standard.set(true, forKey: "cuadra.local")
+        Diagnostics.shared.record("local_mode")
+    }
+    /// Deletes the data kept on this iPhone and returns to the login screen.
+    func eraseLocal() {
+        Persistence.clear(uid: "local")
+        clearInMemory()
+        isLocal = false; wantsSignIn = false
+        UserDefaults.standard.removeObject(forKey: "cuadra.local")
+        Task { await Reminders.clear() }
+        WidgetSync.clear()
+    }
+    /// Data written in local mode that was never moved to an account.
+    var hasPendingLocalData: Bool {
+        guard client.userId != nil, let url = Persistence.fileURL("snapshot-local") else { return false }
+        return FileManager.default.fileExists(atPath: url.path)
+    }
+    func refreshLocalOffer() {
+        guard hasPendingLocalData, let snap = Persistence.load(uid: "local") else { return }
+        let backup = Backup.make(snapshot: snap, households: [], sharedExpenses: [], base: Money.base, country: AppLocale.country, rates: Self.rates)
+        guard backup.count > 0 else { return }
+        localOffer = LocalOffer(transactions: backup.transactions.count, accounts: backup.accounts.count, total: backup.count)
+    }
+    /// Moves the local data into the signed-in account. The local file is removed once its rows are queued for upload.
+    @discardableResult func uploadLocalData() async -> Int {
+        guard let uid = client.userId, let snap = Persistence.load(uid: "local") else { localOffer = nil; return 0 }
+        let backup = Backup.make(snapshot: snap, households: [], sharedExpenses: [], base: Money.base, country: AppLocale.country, rates: Self.rates)
+        let count = await apply(backup, uid: uid)
+        Persistence.clear(uid: "local")
+        localOffer = nil
+        return count
     }
     private func clearInMemory() {
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
@@ -588,7 +649,7 @@ final class Store: ObservableObject {
         if roundUp, cents < 0, currency == Money.base { await applyRoundUp(expenseCents: -cents) }
         if cents < 0 { await BudgetAlerts.check(store: self) }
         if isDemo { return true }
-        guard let uid = client.userId else { return false }
+        guard let uid = activeUid else { return false }
         let payload: [String: Any] = ["id": id, "user_id": uid, "merchant": merchant, "category": effectiveCategory, "account_name": effectiveAccount, "amount_cents": cents, "currency": currency, "occurred_on": date, "reviewed": false, "fingerprint": "native|\(id)", "tags": effectiveTags, "splits": splits.map { ["category": $0.category, "amount": $0.amount] }]
         await queue("POST", "/rest/v1/transactions", payload, upsert: true)
         return true
@@ -596,7 +657,7 @@ final class Store: ObservableObject {
     /// Adds rows read from a bank file as one upload. Account balances are left alone: a statement describes money already in them.
     /// The unique key on the fingerprint makes the server skip a row sent twice.
     @discardableResult func importTransactions(_ rows: [BankImport.Row], account: String, currency: String) async -> Int {
-        guard !rows.isEmpty, isDemo || client.userId != nil else { return 0 }
+        guard !rows.isEmpty, isDemo || activeUid != nil else { return 0 }
         var added: [Tx] = []; var payload: [[String: Any]] = []
         for row in rows {
             let income = row.cents > 0
@@ -607,7 +668,7 @@ final class Store: ObservableObject {
             if let rule = rules.first(where: { row.merchant.lowercased().contains($0.merchantContains.lowercased()) }) { category = rule.category; tags = rule.tags ?? [] }
             let id = UUID().uuidString
             added.append(Tx(id: id, merchant: row.merchant, category: category, accountName: account, amountCents: row.cents, currency: currency, occurredOn: row.date, reviewed: false, tags: tags))
-            if let uid = client.userId {
+            if let uid = activeUid {
                 payload.append(["id": id, "user_id": uid, "merchant": row.merchant, "category": category, "account_name": account, "amount_cents": row.cents, "currency": currency, "occurred_on": row.date, "reviewed": false, "fingerprint": row.fingerprint, "tags": tags, "splits": [Any]()])
             }
         }
@@ -645,7 +706,7 @@ final class Store: ObservableObject {
         let id = UUID().uuidString
         goals.append(Goal(id: id, name: name, targetCents: Cents.from(target), currentCents: Cents.from(current), currency: Money.base, deadline: nil, photoUrl: photo))
         if isDemo { return true }
-        guard let uid = client.userId else { return false }
+        guard let uid = activeUid else { return false }
         await queue("POST", "/rest/v1/savings_goals", ["id": id, "user_id": uid, "name": name, "target_cents": Cents.from(target), "current_cents": Cents.from(current), "currency": Money.base, "photo_url": photo ?? NSNull()], upsert: true)
         return true
     }
@@ -677,7 +738,7 @@ final class Store: ObservableObject {
         let fromBalance = accounts[fi].balanceCents, toBalance = accounts[ti].balanceCents
         transfers.insert(Transfer(id: id, fromId: from.id ?? "", toId: to.id ?? "", sourceCents: sourceCents, destCents: destCents, sourceCurrency: from.currency, destCurrency: to.currency, date: day, note: note), at: 0)
         if isDemo { return true }
-        guard let uid = client.userId, let fid = from.id, let tid = to.id else { return false }
+        guard let uid = activeUid, let fid = from.id, let tid = to.id else { return false }
         // Replay-safe: the transfer row has a client id and balances are written as absolute values.
         await queue("POST", "/rest/v1/account_transfers", ["id": id, "user_id": uid, "from_account_id": fid, "to_account_id": tid, "source_amount_cents": sourceCents, "destination_amount_cents": destCents, "source_currency": from.currency, "destination_currency": to.currency, "transferred_on": day, "note": note ?? NSNull()], upsert: true)
         await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(fid)", ["balance_cents": fromBalance])
@@ -690,7 +751,7 @@ final class Store: ObservableObject {
         if saved.id == nil { saved.id = UUID().uuidString }
         if let i = recurringItems.firstIndex(where: { $0.id == saved.id }) { recurringItems[i] = saved } else { recurringItems.append(saved) }
         if isDemo { return true }
-        guard let uid = client.userId, let id = saved.id else { return false }
+        guard let uid = activeUid, let id = saved.id else { return false }
         var payload: [String: Any] = ["name": saved.name, "amount_cents": saved.amountCents, "currency": saved.currency, "category": saved.category, "item_type": saved.type, "frequency": saved.frequency, "next_on": saved.nextOn, "active": saved.active, "account_id": saved.accountId ?? NSNull()]
         if existed { await queue("PATCH", "/rest/v1/recurring_items?id=eq.\(id)", payload) } else { payload["id"] = id; payload["user_id"] = uid; await queue("POST", "/rest/v1/recurring_items", payload, upsert: true) }
         return true
@@ -708,7 +769,7 @@ final class Store: ObservableObject {
         let id = UUID().uuidString
         rules.append(TxRule(id: id, merchantContains: merchant, category: category, accountName: account.isEmpty ? nil : account, tags: tags.isEmpty ? nil : tags))
         if isDemo { return true }
-        guard let uid = client.userId else { return false }
+        guard let uid = activeUid else { return false }
         await queue("POST", "/rest/v1/transaction_rules", ["id": id, "user_id": uid, "merchant_contains": merchant, "category": category, "account_name": (account.isEmpty ? NSNull() : account) as Any, "tags": tags], upsert: true)
         return true
     }
@@ -758,7 +819,7 @@ final class Store: ObservableObject {
         let id = UUID().uuidString
         accounts.append(Account(id: id, name: name, institution: institution, accountType: type, currency: currency, balanceCents: cents, lastFour: last4.isEmpty ? nil : last4, origin: origin))
         if isDemo { return true }
-        guard let uid = client.userId else { return false }
+        guard let uid = activeUid else { return false }
         await queue("POST", "/rest/v1/financial_accounts", ["id": id, "user_id": uid, "name": name, "institution": institution, "account_type": type, "currency": currency, "balance_cents": cents, "last_four": (last4.isEmpty ? NSNull() : last4) as Any, "origin": origin], upsert: true)
         return true
     }
@@ -777,7 +838,7 @@ final class Store: ObservableObject {
         if saved.id == nil { saved.id = UUID().uuidString }
         if let i = debts.firstIndex(where: { $0.id == saved.id }) { debts[i] = saved } else { debts.append(saved) }
         if isDemo { return true }
-        guard let uid = client.userId, let id = saved.id else { return false }
+        guard let uid = activeUid, let id = saved.id else { return false }
         var payload: [String: Any] = ["name": saved.name, "debt_type": saved.debtType, "currency": saved.currency, "original_balance_cents": saved.originalCents, "current_balance_cents": saved.currentCents, "apr": saved.apr, "minimum_payment_cents": saved.minimumCents, "due_day": saved.dueDay ?? NSNull(), "closing_day": saved.closingDay ?? NSNull()]
         if existed { await queue("PATCH", "/rest/v1/debts?id=eq.\(id)", payload) } else { payload["id"] = id; payload["user_id"] = uid; await queue("POST", "/rest/v1/debts", payload, upsert: true) }
         return true
@@ -785,7 +846,7 @@ final class Store: ObservableObject {
     func saveBudgets(month: String, items: [(category: String, cents: Int, rollover: Bool)]) async -> Bool {
         budgets = items.map { BudgetRow(category: $0.category, plannedCents: $0.cents, rollover: $0.rollover) }
         if isDemo { return true }
-        guard let uid = client.userId else { return false }
+        guard let uid = activeUid else { return false }
         let stamp = ISO8601DateFormatter().string(from: Date())
         for item in items {
             await queue("POST", "/rest/v1/budgets", ["user_id": uid, "month": month, "category": item.category, "planned_cents": item.cents, "rollover": item.rollover, "updated_at": stamp], upsert: true)
@@ -816,7 +877,7 @@ final class Store: ObservableObject {
         let paymentId = UUID().uuidString
         if let id = debt.id { debtPayments.insert(DebtPayment(id: paymentId, debtId: id, amountCents: cents, paidOn: todayString()), at: 0) }
         if isDemo { return }
-        guard let uid = client.userId, let id = debt.id else { return }
+        guard let uid = activeUid, let id = debt.id else { return }
         await queue("POST", "/rest/v1/debt_payments", ["id": paymentId, "user_id": uid, "debt_id": id, "amount_cents": cents, "paid_on": todayString()], upsert: true)
         await queue("PATCH", "/rest/v1/debts?id=eq.\(id)", ["current_balance_cents": newBalance])
     }

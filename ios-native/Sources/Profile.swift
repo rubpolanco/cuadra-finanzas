@@ -116,7 +116,7 @@ struct ProfileView: View {
         NavigationStack {
             List {
                 hero.listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0)).listRowBackground(Color.clear)
-                Section("Perfil") {
+                if !store.isLocal { Section("Perfil") {
                     TextField("Nombre", text: $name).textContentType(.name).textInputAutocapitalization(.words).listRowBackground(RowGlass())
                     if !store.isDemo { LabeledContent("Correo", value: store.client.userEmail ?? "").listRowBackground(RowGlass()) }
                     if nameChanged {
@@ -125,18 +125,22 @@ struct ProfileView: View {
                         }.listRowBackground(RowGlass())
                     }
                     if let savedNote { Text(LocalizedStringKey(savedNote)).font(.ui(.footnote)).foregroundStyle(theme.muted).listRowBackground(RowGlass()) }
-                }
+                } }
                 Section("Finanzas") {
                     NavigationLink { CurrencySettingsView() } label: {
                         LabeledContent("Moneda y tasas", value: "\(base) · \(Money.symbol)")
                     }.listRowBackground(RowGlass())
                 }
                 Section("Cuenta") {
-                    if !store.isDemo { Button("Cambiar contraseña") { showPassword = true }.listRowBackground(RowGlass()) }
+                    if !store.isDemo && !store.isLocal { Button("Cambiar contraseña") { showPassword = true }.listRowBackground(RowGlass()) }
                     Button("Ajustes de la app") { showSettings = true }.listRowBackground(RowGlass())
                 }
                 Section {
-                    Button(LocalizedStringKey(store.isDemo ? "Salir de la demostración" : "Cerrar sesión"), role: .destructive) { confirmSignOut = true }.listRowBackground(RowGlass())
+                    if store.isLocal {
+                        Button("Crear cuenta o iniciar sesión") { dismiss(); store.wantsSignIn = true }.listRowBackground(RowGlass())
+                    } else {
+                        Button(LocalizedStringKey(store.isDemo ? "Salir de la demostración" : "Cerrar sesión"), role: .destructive) { confirmSignOut = true }.listRowBackground(RowGlass())
+                    }
                 }
             }
             .scrollContentBackground(.hidden).background(AuroraBackground())
@@ -209,6 +213,13 @@ struct CurrencySettingsView: View {
     @State private var showCountry = false
     @State private var showAdd = false
     @State private var note: String?
+    @State private var refreshing = false
+    @State private var refreshFailed = false
+    @AppStorage(Store.ratesAutoKey) private var ratesAuto = true
+    private var updatedText: String {
+        guard let date = Store.ratesUpdated else { return tr("Nunca") }
+        return date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(AppLanguage.current.locale))
+    }
 
     private var others: [String] { Store.currencyCodes.filter { $0 != base } }
     private func inUse(_ code: String) -> Bool {
@@ -221,7 +232,7 @@ struct CurrencySettingsView: View {
         Binding(get: { rateText[code] ?? "" }, set: { text in
             rateText[code] = text
             if let value = Double(text.replacingOccurrences(of: ",", with: ".")), value > 0 {
-                Store.rates[code] = value; Store.persistRates(); store.objectWillChange.send()
+                Store.rates[code] = value; Store.markManual(code); Store.persistRates(); store.objectWillChange.send()
             }
         })
     }
@@ -266,7 +277,18 @@ struct CurrencySettingsView: View {
                     load()
                 }
                 Button { showAdd = true } label: { Label("Agregar moneda", systemImage: "plus.circle.fill") }.listRowBackground(RowGlass())
-            } header: { Text("Tasas de cambio") } footer: { Text("Escribe cuánto vale 1 unidad de cada moneda. Las tasas son manuales.") }
+            } header: { Text("Tasas de cambio") } footer: { Text("Escribe cuánto vale 1 unidad de cada moneda. Una tasa que escribes tú no se reemplaza al actualizar.") }
+            Section {
+                LabeledContent("Última actualización", value: updatedText)
+                Button { Task { refreshing = true; refreshFailed = !(await store.refreshRates()); refreshing = false; load() } } label: {
+                    HStack { Text(refreshing ? "Actualizando" : "Actualizar ahora"); if refreshing { Spacer(); ProgressView() } }
+                }.disabled(refreshing)
+                if !Store.manualRates.isEmpty {
+                    Button("Volver a tasas automáticas") { Store.manualRates = []; Task { refreshing = true; refreshFailed = !(await store.refreshRates()); refreshing = false; load() } }.disabled(refreshing)
+                }
+                Toggle("Actualizar cada día", isOn: $ratesAuto)
+                if refreshFailed { Text("No pudimos actualizar. Revisa tu conexión.").font(.ui(.footnote)).foregroundStyle(theme.dangerText) }
+            } header: { Text("Actualización automática") } footer: { Text("Tasas de referencia de ExchangeRate-API (open.er-api.com). Solo se envía el código de tu moneda principal, ningún dato tuyo.") }.listRowBackground(RowGlass())
         }
         .scrollContentBackground(.hidden).background(AuroraBackground())
         .dismissKeyboardOnScroll()
@@ -300,7 +322,7 @@ struct AddCurrencySheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { Store.rates[code] = rate; Store.persistRates(); store.objectWillChange.send(); dismiss() }.disabled(code.isEmpty || rate <= 0)
+                    Button("Guardar") { Store.rates[code] = rate; Store.markManual(code); Store.persistRates(); store.objectWillChange.send(); dismiss() }.disabled(code.isEmpty || rate <= 0)
                 }
             }
         }

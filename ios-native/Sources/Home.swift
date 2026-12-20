@@ -103,7 +103,7 @@ struct DashboardView: View {
                     if !store.rejected.isEmpty { rejectedCard }
                     if store.syncFailed || store.pendingCount > 0 { syncBanner }
                     if store.storageFailed || !store.currenciesMissingRate.isEmpty { noticeCard }
-                    if store.signedIn && !store.isDemo && (store.accounts.isEmpty || store.transactions.isEmpty) { onboardingCard }
+                    if store.isActive && !store.isDemo && (store.accounts.isEmpty || store.transactions.isEmpty) { onboardingCard }
                     hero(stats: stats, next: upcoming.first).stagger(1)
                     actionStrip.stagger(2)
                     if let allowance = dailyAllowance { allowanceCard(allowance).stagger(2) }

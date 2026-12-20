@@ -148,6 +148,22 @@ struct LoginView: View {
                     .frame(maxWidth: .infinity).frame(height: 52)
                     .glass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
             }.buttonStyle(.plain)
+            if store.isLocal {
+                Button { store.wantsSignIn = false } label: {
+                    Label("Volver a mis datos en este iPhone", systemImage: "chevron.left")
+                        .font(.ui(.body, .semibold)).foregroundStyle(theme.accent)
+                        .frame(maxWidth: .infinity).frame(height: 52)
+                        .glass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+                }.buttonStyle(.plain)
+            } else {
+                Button { store.enterLocal() } label: {
+                    Label("Usar sin cuenta", systemImage: "iphone")
+                        .font(.ui(.body, .semibold)).foregroundStyle(theme.accent)
+                        .frame(maxWidth: .infinity).frame(height: 52)
+                        .glass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
+                }.buttonStyle(.plain)
+                Text("Tus datos se guardan solo en este iPhone. Puedes crear una cuenta después y subirlos.").font(.ui(.caption)).foregroundStyle(theme.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            }
             HStack(spacing: 8) {
                 Image("TechConnectMark").resizable().scaledToFit().frame(width: 18, height: 18)
                 Text("Cuadra by Tech Connect").font(.ui(.caption)).foregroundStyle(theme.muted)

@@ -104,7 +104,7 @@ struct AppShell: View {
         }
         .sensoryFeedback(.selection, trigger: tab)
         .onReceive(QuickAddRouter.shared.$pendingIncome) { income in
-            guard let income, store.signedIn || store.isDemo else { return }
+            guard let income, store.isActive || store.isDemo else { return }
             sheet = income ? .addIncome : .add
             QuickAddRouter.shared.pendingIncome = nil
         }

@@ -1,0 +1,94 @@
+import Foundation
+
+/// Everything the app stores, in one file. Files written before this format hold only a Snapshot and still restore.
+struct Backup: Codable, Equatable {
+    static let formatName = "cuadra-backup"
+    var format = Backup.formatName
+    var version = 2
+    var createdAt = ""
+    var baseCurrency = ""
+    var country = ""
+    var rates: [String: Double] = [:]
+    var month = ""
+    var lastMonth = ""
+    var transactions: [Tx] = []
+    var accounts: [Account] = []
+    var debts: [Debt] = []
+    var goals: [Goal] = []
+    var budgets: [BudgetRow] = []
+    var lastBudgets: [BudgetRow] = []
+    var transfers: [Transfer] = []
+    var recurring: [RecurringItem] = []
+    var rules: [TxRule] = []
+    var payments: [DebtPayment] = []
+    var households: [Household] = []
+    var sharedExpenses: [SharedExpense] = []
+
+    /// Rows in the file, all tables together.
+    var count: Int {
+        transactions.count + accounts.count + debts.count + goals.count + budgets.count + lastBudgets.count + transfers.count
+            + recurring.count + rules.count + payments.count + households.count + sharedExpenses.count
+    }
+
+    static func make(snapshot s: Snapshot, households: [Household], sharedExpenses: [SharedExpense], base: String, country: String, rates: [String: Double], now: Date = Date()) -> Backup {
+        let calendar = Calendar.current
+        let previous = calendar.date(byAdding: .month, value: -1, to: now) ?? now
+        return Backup(createdAt: ISO8601DateFormatter().string(from: now), baseCurrency: base, country: country, rates: rates,
+                      month: Fmt.month.string(from: now), lastMonth: Fmt.month.string(from: previous),
+                      transactions: s.transactions, accounts: s.accounts, debts: s.debts, goals: s.goals, budgets: s.budgets,
+                      lastBudgets: s.lastBudgets ?? [], transfers: s.transfers, recurring: s.recurring, rules: s.rules,
+                      payments: s.payments ?? [], households: households, sharedExpenses: sharedExpenses)
+    }
+
+    /// Reads a current backup or an older Snapshot file. Nil when the data is neither.
+    static func decode(_ data: Data, now: Date = Date()) -> Backup? {
+        let decoder = JSONDecoder()
+        if let backup = try? decoder.decode(Backup.self, from: data), backup.format == formatName { return backup }
+        guard let snapshot = try? decoder.decode(Snapshot.self, from: data) else { return nil }
+        return make(snapshot: snapshot, households: [], sharedExpenses: [], base: "", country: "", rates: [:], now: now)
+    }
+
+    /// Upload batches in dependency order (accounts and debts before the rows that point at them).
+    /// Groups you do not own and expenses paid by others are skipped: the server would refuse them.
+    func uploadBatches(uid: String) -> [(path: String, rows: [[String: Any]])] {
+        func rows<T: Encodable>(_ items: [T], _ extra: (inout [String: Any]) -> Void = { _ in }) -> [[String: Any]] {
+            items.compactMap { item in
+                guard let data = try? JSONEncoder().encode(item), var dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+                dict["user_id"] = uid
+                extra(&dict)
+                return dict
+            }
+        }
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        let owned = households.filter { $0.ownerId == uid }
+        let ownedIds = Set(owned.compactMap(\.id))
+        let myShared = sharedExpenses.filter { $0.paidBy == uid && ownedIds.contains($0.householdId) }
+        let members: [[String: Any]] = owned.compactMap { h in h.id.map { id -> [String: Any] in ["household_id": id, "user_id": uid, "role": "owner"] } }
+        let owner: ([String: Any]) -> [String: Any] = { var d = $0; d["owner_id"] = uid; d.removeValue(forKey: "user_id"); return d }
+        let all: [(path: String, rows: [[String: Any]])] = [
+            ("/rest/v1/financial_accounts", rows(accounts)),
+            ("/rest/v1/debts", rows(debts)),
+            ("/rest/v1/savings_goals", rows(goals)),
+            ("/rest/v1/transactions", rows(transactions) { $0["fingerprint"] = "native|\($0["id"] as? String ?? UUID().uuidString)" }),
+            ("/rest/v1/account_transfers", rows(transfers)),
+            ("/rest/v1/recurring_items", rows(recurring)),
+            ("/rest/v1/transaction_rules", rows(rules)),
+            ("/rest/v1/debt_payments", rows(payments)),
+            ("/rest/v1/budgets", rows(budgets) { $0["month"] = month; $0["updated_at"] = stamp }),
+            ("/rest/v1/budgets", rows(lastBudgets) { $0["month"] = lastMonth; $0["updated_at"] = stamp }),
+            ("/rest/v1/households", rows(owned).map(owner)),
+            ("/rest/v1/household_members", members),
+            ("/rest/v1/shared_expenses", rows(myShared)),
+        ]
+        return all.filter { !$0.rows.isEmpty }
+    }
+
+    /// New items replace old ones with the same key; the rest are kept.
+    static func union<T>(_ old: [T], _ new: [T], key: (T) -> String?) -> [T] {
+        var result = old
+        for item in new {
+            if let k = key(item), let i = result.firstIndex(where: { key($0) == k }) { result[i] = item } else { result.append(item) }
+        }
+        return result
+    }
+}
