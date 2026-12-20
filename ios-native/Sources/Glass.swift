@@ -137,11 +137,13 @@ extension View {
 struct AuroraBackground: View {
     @Environment(\.cuadraTheme) private var theme
     var body: some View {
+        // AMOLED keeps the page black, so the glow is only a hint.
+        let k: Double = theme.paper == .black ? 0.3 : 1
         ZStack {
             theme.paper
-            RadialGradient(colors: [theme.accent.opacity(theme.isDark ? 0.34 : 0.20), .clear], center: .topLeading, startRadius: 10, endRadius: 420)
-            RadialGradient(colors: [theme.orange.opacity(theme.isDark ? 0.16 : 0.07), .clear], center: .topTrailing, startRadius: 10, endRadius: 320)
-            RadialGradient(colors: [theme.accent.opacity(theme.isDark ? 0.18 : 0.10), .clear], center: .bottomTrailing, startRadius: 10, endRadius: 360)
+            RadialGradient(colors: [theme.accent.opacity((theme.isDark ? 0.34 : 0.20) * k), .clear], center: .topLeading, startRadius: 10, endRadius: 420)
+            RadialGradient(colors: [theme.orange.opacity((theme.isDark ? 0.16 : 0.07) * k), .clear], center: .topTrailing, startRadius: 10, endRadius: 320)
+            RadialGradient(colors: [theme.accent.opacity((theme.isDark ? 0.18 : 0.10) * k), .clear], center: .bottomTrailing, startRadius: 10, endRadius: 360)
         }
         .ignoresSafeArea()
     }
@@ -187,12 +189,18 @@ struct HeroBackground: View {
 
 extension View {
     /// The navy summary card used at the top of each page.
-    func heroSurface(_ radius: CGFloat = 24) -> some View {
+    func heroSurface(_ radius: CGFloat = 24, shadow: Bool = true) -> some View {
         background { HeroBackground() }
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
-            .elevation(.hero)
+            .modifier(OptionalHeroShadow(on: shadow))
     }
+}
+
+/// A list row clips its own shadow into a grey slab, so rows can opt out.
+private struct OptionalHeroShadow: ViewModifier {
+    let on: Bool
+    @ViewBuilder func body(content: Content) -> some View { if on { content.elevation(.hero) } else { content } }
 }
 
 struct ProgressRing: View {

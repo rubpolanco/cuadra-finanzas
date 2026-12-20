@@ -113,7 +113,7 @@ extension View {
 /// Pickers, sliders and links in sheets follow the brand blue instead of the system blue.
 private struct SheetTint: ViewModifier {
     @Environment(\.cuadraTheme) private var theme
-    func body(content: Content) -> some View { content.tint(theme.accent) }
+    func body(content: Content) -> some View { content.tint(theme.accent).foregroundStyle(theme.ink) }
 }
 
 /// Full-width primary action pinned above the keyboard. The disabled look stays readable in every theme.

@@ -83,8 +83,8 @@ struct AccountsView: View {
                         Text(trf("%lld cuentas, convertido a %@", store.accounts.count, Money.symbol)).font(.ui(.caption)).foregroundStyle(Color(hex: 0xA9BBD6))
                     }
                     .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-                    .heroSurface()
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 32, trailing: 0)).listRowBackground(Color.clear)
+                    .heroSurface(shadow: false)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 20, trailing: 0)).listRowBackground(Color.clear)
                 }
                 if store.accounts.contains(where: { !digitalOrigins.contains($0.origin) }) {
                     Section("Bancos y efectivo") {
@@ -112,7 +112,7 @@ struct AccountsView: View {
                 }
                 if store.accounts.isEmpty { EmptyState(icon: "building.columns", title: "Sin cuentas todavía", message: "Agrega tus cuentas bancarias, tarjetas y efectivo para ver tu saldo total.", action: "Agregar cuenta") { showAdd = true }.listRowBackground(Color.clear).listRowSeparator(.hidden) }
             }
-            .scrollContentBackground(.hidden).bottomFade().background(AuroraBackground())
+            .scrollContentBackground(.hidden).foregroundStyle(theme.ink).bottomFade().background(AuroraBackground())
             .navigationTitle("Cuentas")
             .toolbar {
                 if !embedded { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
