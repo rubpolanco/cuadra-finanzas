@@ -134,7 +134,7 @@ struct LoginView: View {
                 }
                 .frame(maxWidth: .infinity).frame(height: 54)
                 .foregroundStyle(.white)
-                .glass(RoundedRectangle(cornerRadius: 16, style: .continuous), tint: canSubmit || busy ? theme.accent : theme.accent.opacity(0.35), interactive: true)
+                .glass(RoundedRectangle(cornerRadius: 16, style: .continuous), tint: canSubmit || busy ? theme.accent : theme.accent.opacity(0.6), interactive: true)
             }
             .buttonStyle(Pressable(scale: 0.97)).disabled(!canSubmit)
             HStack { Rectangle().fill(theme.line).frame(height: 1); Text("o").font(.ui(.footnote)).foregroundStyle(theme.muted); Rectangle().fill(theme.line).frame(height: 1) }

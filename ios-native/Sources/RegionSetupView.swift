@@ -14,8 +14,10 @@ struct RegionSetupView: View {
     var body: some View {
         ZStack {
             HeroBackground().ignoresSafeArea()
+            GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 24) {
+                    Spacer(minLength: 0)
                     CuadraMark(size: 72, tile: true).padding(.top, 32)
                     VStack(spacing: 8) {
                         Text("Bienvenido a Cuadra").font(.sora(size: 30)).foregroundStyle(.white).multilineTextAlignment(.center)
@@ -51,8 +53,11 @@ struct RegionSetupView: View {
                         .font(.ui(.footnote)).foregroundStyle(Color(hex: 0xA9BBD6)).multilineTextAlignment(.center)
                     Button { finish() } label: { Text("Continuar").font(.ui(.headline)).frame(maxWidth: .infinity, minHeight: 48) }
                         .glassButton(prominent: true).tint(theme.orange)
+                    Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 24).padding(.bottom, 32).frame(maxWidth: 520)
+                // Centers the form on tall screens instead of leaving the lower third empty.
+                .padding(.horizontal, 24).padding(.bottom, 32).frame(maxWidth: 520).frame(minHeight: geo.size.height).frame(maxWidth: .infinity)
+            }
             }
         }
         .sheet(isPresented: $picking) {
