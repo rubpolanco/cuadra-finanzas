@@ -798,3 +798,11 @@
 "Resumen mensual" = "Monthly summary";
 "Cómo te fue y a dónde se fue" = "How it went and where it went";
 "Metas" = "Goals";
+"A tu ritmo llegas en %@, a tiempo" = "At this pace you reach it in %@, on time";
+"A tu ritmo llegas en %@" = "At this pace you reach it in %@";
+"A tu ritmo llegas en %@, %@ tarde" = "At this pace you reach it in %1$@, %2$@ late";
+"%lld días" = "%lld days";
+"Volver a pedir" = "Ask again";
+"Al salir de la app" = "When leaving the app";
+"Después de 1 minuto" = "After 1 minute";
+"Después de 5 minutos" = "After 5 minutes";

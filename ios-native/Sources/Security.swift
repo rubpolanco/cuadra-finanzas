@@ -17,7 +17,14 @@ final class AppLock: ObservableObject {
         return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true
     }
 
-    func lockIfNeeded() { if enabled { locked = true } }
+    private var leftAt: Date?
+
+    func didLeave() { leftAt = Date() }
+    /// Back from the background: lock unless the grace time chosen in Settings has not run out.
+    func lockOnReturn() {
+        guard enabled else { return }
+        if LockGrace.shouldLock(leftAt: leftAt, now: Date(), grace: UserDefaults.standard.integer(forKey: LockGrace.key)) { locked = true }
+    }
 
     func unlock() async {
         guard locked, !prompting else { return }

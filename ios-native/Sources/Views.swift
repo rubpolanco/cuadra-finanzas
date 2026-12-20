@@ -447,6 +447,15 @@ struct GoalsView: View {
     @Environment(\.cuadraTheme) var theme
     @State private var contributing: Goal?
     @State private var showAddGoal = false
+    private func late(_ outlook: GoalPace.Outlook) -> Bool { if case .late = outlook { true } else { false } }
+    private func outlookText(_ outlook: GoalPace.Outlook) -> String {
+        func month(_ date: Date) -> String { Spanish.monthYear.string(from: date) }
+        switch outlook {
+        case .onTrack(let finish): return trf("A tu ritmo llegas en %@, a tiempo", month(finish))
+        case .noDeadline(let finish): return trf("A tu ritmo llegas en %@", month(finish))
+        case .late(let finish, let days): return trf("A tu ritmo llegas en %@, %@ tarde", month(finish), days < 45 ? trf("%lld días", days) : monthsText(days / 30))
+        }
+    }
     var body: some View {
         Group {
             ScrollView {
@@ -467,6 +476,7 @@ struct GoalsView: View {
                                     Text(goal.name).font(.ui(.headline)).foregroundStyle(theme.ink)
                                     Text("\(moneyText(Double(goal.currentCents) / 100, currency: goal.currency)) / \(moneyText(Double(goal.targetCents) / 100, currency: goal.currency))").font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
                                     if let deadline = goal.deadline, !deadline.isEmpty { Text("Fecha límite: \(deadline)").font(.ui(.caption)).foregroundStyle(theme.muted) }
+                                    if let outlook = GoalPace.outlook(for: goal, entries: GoalPaceLog.entries(goalId: goal.id ?? ""), now: Date()) { Text(outlookText(outlook)).font(.ui(.caption, .semibold)).foregroundStyle(late(outlook) ? theme.warnText : theme.accent) }
                                     if let need = goal.monthlyNeeded() { Text(trf("Necesitas %@ al mes", moneyText(need, currency: goal.currency))).font(.ui(.caption, .semibold)).foregroundStyle(theme.accent) }
                                 }
                                 Spacer(minLength: 0)

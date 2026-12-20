@@ -602,6 +602,7 @@ final class Store: ObservableObject {
     func addToGoal(_ goal: Goal, amount: Double) async {
         guard amount > 0, let index = goals.firstIndex(where: { $0.id == goal.id }) else { return }
         goals[index].currentCents += Int((amount * 100).rounded())
+        GoalPaceLog.record(goalId: goal.id ?? "", cents: Int((amount * 100).rounded()))
         if let id = goal.id { await queue("PATCH", "/rest/v1/savings_goals?id=eq.\(id)", ["current_cents": goals[index].currentCents]) }
     }
     func toggleReviewed(_ tx: Tx) async {

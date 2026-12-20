@@ -52,11 +52,12 @@ struct RootView: View {
         .overlay { if showSplash { SplashView().transition(.opacity) } }
         .task { try? await Task.sleep(nanoseconds: 2_000_000_000); withAnimation(.easeOut(duration: 0.45)) { showSplash = false } }
         .overlay { if lock.locked || (lock.enabled && phase != .active) { LockView { Task { await lock.unlock() } }.environment(\.cuadraTheme, resolved).transition(.opacity) } }
-        .onChange(of: phase) { _, newPhase in
+        .onChange(of: phase) { oldPhase, newPhase in
             Diagnostics.shared.sessionActive(newPhase != .background)
             // Files are encrypted once the phone locks, so save before that, not after the 1.5 s debounce.
             if newPhase == .inactive { store.persist() }
-            if newPhase == .background { lock.lockIfNeeded(); Task { await store.flushOutbox(); await Diagnostics.shared.flushIfDue() } }
+            if newPhase == .background { lock.didLeave(); Task { await store.flushOutbox(); await Diagnostics.shared.flushIfDue() } }
+            if newPhase == .active, oldPhase == .background { lock.lockOnReturn() }
             if newPhase == .active, lock.locked { Task { await lock.unlock() } }
             if newPhase == .active, store.signedIn { Task { await store.syncIfDue() } }
             if newPhase == .active { Task { await MonthSummaryReminder.schedule() } }
@@ -82,6 +83,7 @@ struct SettingsView: View {
     @State private var deleteError: String?
     @AppStorage("cuadra.lastSync") private var lastSync = 0.0
     @AppStorage("cuadra.lock") private var lockOn = false
+    @AppStorage(LockGrace.key) private var lockGrace = 0
     @AppStorage(RoundUp.onKey) private var roundOn = false
     @AppStorage(RoundUp.goalKey) private var roundGoal = ""
     @AppStorage("cuadra.reminders") private var remindersOn = false
@@ -158,6 +160,19 @@ struct SettingsView: View {
                             WidgetSync.publish(store)
                         }
                     })) { Label("Bloqueo con Face ID", systemImage: "faceid").labelStyle(.tile(0x2F7DE1)) }
+                    if lockOn {
+                        // A longer grace weakens the lock, so it asks for Face ID like the switch does.
+                        Picker("Volver a pedir", selection: Binding(get: { lockGrace }, set: { want in
+                            Task {
+                                guard want <= lockGrace || await AppLock.confirm(tr("Confirma para cambiar el bloqueo")) else { return }
+                                lockGrace = want
+                            }
+                        })) {
+                            Text("Al salir de la app").tag(0)
+                            Text("Después de 1 minuto").tag(60)
+                            Text("Después de 5 minutos").tag(300)
+                        }
+                    }
                     Toggle(isOn: $remindersOn) { Label("Recordatorios de pagos", systemImage: "bell.fill").labelStyle(.tile(0xE0831F)) }.onChange(of: remindersOn) { _, on in Task { await Reminders.toggle(on, store: store) } }
                     Toggle(isOn: $budgetAlertsOn) { Label("Alertas de presupuesto", systemImage: "chart.pie.fill").labelStyle(.tile(0xDB2F5F)) }.onChange(of: budgetAlertsOn) { _, on in Task { await BudgetAlerts.toggle(on) } }
                     Toggle(isOn: $monthSummaryOn) { Label("Resumen mensual", systemImage: "chart.line.uptrend.xyaxis").labelStyle(.tile(0x2F7DE1)) }.onChange(of: monthSummaryOn) { _, on in Task { await MonthSummaryReminder.toggle(on) } }
