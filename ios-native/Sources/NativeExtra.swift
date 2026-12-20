@@ -474,6 +474,7 @@ struct SharedView: View {
                 statBox(title: "Total compartido", value: total)
                 statBox(title: "Por persona", value: share)
             }
+            settleCard
             VStack(alignment: .leading, spacing: 10) {
                 Text("Registrar gasto").font(.ui(.headline)).foregroundStyle(theme.ink)
                 TextField("Descripción", text: $merchant).textFieldStyle(.roundedBorder)
@@ -500,6 +501,20 @@ struct SharedView: View {
                 if store.sharedExpenses.isEmpty { Text("Sin gastos compartidos todavía.").foregroundStyle(theme.muted).padding(16) }
             }.glassCard(16)
         }
+    }
+    private var settleCard: some View {
+        let me = store.client.userId ?? ""
+        let balances = SettleUp.balances(paid: store.sharedExpenses.map { ($0.paidBy, $0.amountCents) }, members: store.householdMembers.map(\.userId))
+        let payments = SettleUp.payments(balances)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Cuentas claras").font(.ui(.headline)).foregroundStyle(theme.ink)
+            if payments.isEmpty { Text("Todo está al día.").font(.ui(.subheadline)).foregroundStyle(theme.muted) }
+            ForEach(Array(payments.enumerated()), id: \.offset) { _, p in
+                let amount = moneyText(Double(p.cents) / 100)
+                Text(p.from == me ? trf("Le debes %@ a otro miembro.", amount) : p.to == me ? trf("Otro miembro te debe %@.", amount) : trf("Un miembro debe %@ a otro.", amount))
+                    .font(.ui(.subheadline)).foregroundStyle(theme.ink)
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(18).glassCard(16)
     }
     private func statBox(title: String, value: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.headline)).foregroundStyle(theme.ink) }

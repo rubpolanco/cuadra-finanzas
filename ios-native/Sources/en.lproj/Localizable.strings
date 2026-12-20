@@ -828,3 +828,8 @@
 "Importar %lld movimientos" = "Import %lld transactions";
 "No pudimos abrir el archivo." = "We could not open the file.";
 "No pudimos guardar los movimientos. Revisa tu conexión e inténtalo otra vez." = "We could not save the transactions. Check your connection and try again.";
+"Cuentas claras" = "Settle up";
+"Todo está al día." = "All settled.";
+"Le debes %@ a otro miembro." = "You owe another member %@.";
+"Otro miembro te debe %@." = "Another member owes you %@.";
+"Un miembro debe %@ a otro." = "A member owes another %@.";
