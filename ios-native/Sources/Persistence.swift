@@ -15,6 +15,9 @@ struct Snapshot: Codable {
     var lastBudgets: [BudgetRow]? = nil
     /// nil means a file written before versioning existed (treated as version 1).
     var version: Int? = nil
+    /// Lent and owed rows kept on this phone. nil while that feature is off and in older files.
+    var loans: [Loan]? = nil
+    var loanRepayments: [LoanRepayment]? = nil
 }
 
 /// A write the server refused. It stays on the device, with the server's reason, until the user retries or discards it.

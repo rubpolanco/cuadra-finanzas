@@ -25,21 +25,24 @@ struct Backup: Codable, Equatable {
     var sharedExpenses: [SharedExpense] = []
     /// Absent in older files and while payments between members are switched off.
     var settlements: [Settlement]? = nil
+    /// Absent in older files and while lent and owed is switched off.
+    var loans: [Loan]? = nil
+    var loanRepayments: [LoanRepayment]? = nil
 
     /// Rows in the file, all tables together.
     var count: Int {
         transactions.count + accounts.count + debts.count + goals.count + budgets.count + lastBudgets.count + transfers.count
-            + recurring.count + rules.count + payments.count + households.count + sharedExpenses.count + (settlements?.count ?? 0)
+            + recurring.count + rules.count + payments.count + households.count + sharedExpenses.count + (settlements?.count ?? 0) + (loans?.count ?? 0) + (loanRepayments?.count ?? 0)
     }
 
-    static func make(snapshot s: Snapshot, households: [Household], sharedExpenses: [SharedExpense], settlements: [Settlement] = [], base: String, country: String, rates: [String: Double], now: Date = Date()) -> Backup {
+    static func make(snapshot s: Snapshot, households: [Household], sharedExpenses: [SharedExpense], settlements: [Settlement] = [], loans: [Loan] = [], loanRepayments: [LoanRepayment] = [], base: String, country: String, rates: [String: Double], now: Date = Date()) -> Backup {
         let calendar = Calendar.current
         let previous = calendar.date(byAdding: .month, value: -1, to: now) ?? now
         return Backup(createdAt: ISO8601DateFormatter().string(from: now), baseCurrency: base, country: country, rates: rates,
                       month: Fmt.month.string(from: now), lastMonth: Fmt.month.string(from: previous),
                       transactions: s.transactions, accounts: s.accounts, debts: s.debts, goals: s.goals, budgets: s.budgets,
                       lastBudgets: s.lastBudgets ?? [], transfers: s.transfers, recurring: s.recurring, rules: s.rules,
-                      payments: s.payments ?? [], households: households, sharedExpenses: sharedExpenses, settlements: settlements.isEmpty ? nil : settlements)
+                      payments: s.payments ?? [], households: households, sharedExpenses: sharedExpenses, settlements: settlements.isEmpty ? nil : settlements, loans: loans.isEmpty ? nil : loans, loanRepayments: loanRepayments.isEmpty ? nil : loanRepayments)
     }
 
     /// Reads a current backup or an older Snapshot file. Nil when the data is neither.
@@ -53,7 +56,7 @@ struct Backup: Codable, Equatable {
     /// Upload batches in dependency order (accounts and debts before the rows that point at them).
     /// Groups you do not own and expenses paid by others are skipped: the server would refuse them.
     /// Settlements go up only when the payer is `uid` and the feature is on, because the table may not exist yet.
-    func uploadBatches(uid: String, settlementsEnabled: Bool = SettleUpPayments.enabled) -> [(path: String, rows: [[String: Any]])] {
+    func uploadBatches(uid: String, settlementsEnabled: Bool = SettleUpPayments.enabled, loansEnabled: Bool = LentAndOwed.enabled) -> [(path: String, rows: [[String: Any]])] {
         func rows<T: Encodable>(_ items: [T], _ extra: (inout [String: Any]) -> Void = { _ in }) -> [[String: Any]] {
             items.compactMap { item in
                 guard let data = try? JSONEncoder().encode(item), var dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
@@ -84,7 +87,9 @@ struct Backup: Codable, Equatable {
             ("/rest/v1/shared_expenses", rows(myShared)),
             ("/rest/v1/household_settlements", settlementsEnabled ? rows((settlements ?? []).filter { $0.from == uid }) { $0.removeValue(forKey: "user_id") } : []),
         ]
-        return all.filter { !$0.rows.isEmpty }
+        // Loans go first, then the repayments that point at them.
+        let lent: [(path: String, rows: [[String: Any]])] = loansEnabled ? [("/rest/v1/loans", rows(loans ?? [])), ("/rest/v1/loan_repayments", rows(loanRepayments ?? []))] : []
+        return (all + lent).filter { !$0.rows.isEmpty }
     }
 
     /// New items replace old ones with the same key; the rest are kept.

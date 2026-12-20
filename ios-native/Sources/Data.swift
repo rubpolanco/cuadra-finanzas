@@ -55,6 +55,8 @@ protocol RemoteSource {
     func fetchMembers(householdId: String) async throws -> [HouseholdMember]
     func fetchSharedExpenses(householdId: String) async throws -> [SharedExpense]
     func fetchSettlements(householdId: String) async throws -> [Settlement]
+    func fetchLoans() async throws -> [Loan]
+    func fetchLoanRepayments() async throws -> [LoanRepayment]
 }
 
 @MainActor
@@ -299,6 +301,12 @@ final class SupabaseClient: RemoteSource {
         let data = try await request("/rest/v1/shared_expenses?select=*&household_id=eq.\(householdId)&order=occurred_on.desc&limit=100")
         return try JSONDecoder().decode([SharedExpense].self, from: data)
     }
+    func fetchLoans() async throws -> [Loan] {
+        try JSONDecoder().decode([Loan].self, from: try await request("/rest/v1/loans?select=*&order=loan_date.desc&limit=500"))
+    }
+    func fetchLoanRepayments() async throws -> [LoanRepayment] {
+        try JSONDecoder().decode([LoanRepayment].self, from: try await request("/rest/v1/loan_repayments?select=*&order=repaid_on.desc&limit=2000"))
+    }
     func fetchSettlements(householdId: String) async throws -> [Settlement] {
         let data = try await request("/rest/v1/household_settlements?select=*&household_id=eq.\(householdId)&order=paid_on.desc&limit=200")
         return try JSONDecoder().decode([Settlement].self, from: data)
@@ -344,6 +352,9 @@ final class Store: ObservableObject {
     @Published var sharedExpenses: [SharedExpense] = []
     /// Recorded payments between members. Stays empty while SettleUpPayments.enabled is false.
     @Published var settlements: [Settlement] = []
+    /// Money lent and owed. Both stay empty while LentAndOwed.enabled is false.
+    @Published var loans: [Loan] = []
+    @Published var loanRepayments: [LoanRepayment] = []
     @Published var activeHouseholdId: String?
     @Published var isDemo = false
     /// Local-only mode: real data kept on this iPhone under the fixed id "local", no account, nothing uploaded.
@@ -371,7 +382,7 @@ final class Store: ObservableObject {
         if UserDefaults.standard.bool(forKey: "cuadra.demo") { isDemo = true }
         if let uid = activeUid, let snap = Persistence.load(uid: uid) {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
-            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []
+            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []; applyLoans(snap)
         }
         if let uid = client.userId { outbox = Persistence.loadOutbox(uid: uid); rejected = Persistence.loadRejected(uid: uid); pendingCount = outbox.count }
         monitor = Self.watchNetwork { [weak self] in Task { @MainActor in await self?.flushOutbox() } }
@@ -459,9 +470,13 @@ final class Store: ObservableObject {
         rejected = []
         Persistence.saveRejected([], uid: uid)
     }
-    private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments, lastBudgets: lastMonthBudgets) }
+    private func applyLoans(_ snap: Snapshot) {
+        guard LentAndOwed.enabled else { return }
+        loans = snap.loans ?? []; loanRepayments = snap.loanRepayments ?? []
+    }
+    private func currentSnapshot() -> Snapshot { Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments, lastBudgets: lastMonthBudgets, loans: LentAndOwed.enabled ? loans : nil, loanRepayments: LentAndOwed.enabled ? loanRepayments : nil) }
     func backupFile(to directory: URL = FileManager.default.temporaryDirectory, name: String? = nil) -> URL? {
-        let backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, settlements: settlements, base: Money.base, country: AppLocale.country, rates: Self.rates)
+        let backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, settlements: settlements, loans: LentAndOwed.enabled ? loans : [], loanRepayments: LentAndOwed.enabled ? loanRepayments : [], base: Money.base, country: AppLocale.country, rates: Self.rates)
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
         let url = directory.appendingPathComponent(name ?? "Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
         do { try data.write(to: url, options: [.atomic, .completeFileProtection]); return url } catch { return nil }
@@ -489,6 +504,10 @@ final class Store: ObservableObject {
             recurringItems = Backup.union(recurringItems, backup.recurring) { $0.id }
             rules = Backup.union(rules, backup.rules) { $0.id }
             debtPayments = Backup.union(debtPayments, backup.payments) { $0.id }
+            if LentAndOwed.enabled {
+                loans = Backup.union(loans, backup.loans ?? []) { $0.id }
+                loanRepayments = Backup.union(loanRepayments, backup.loanRepayments ?? []) { $0.id }
+            }
             persist()
             return backup.count
         }
@@ -500,7 +519,7 @@ final class Store: ObservableObject {
     }
     func persist() {
         guard !isDemo, let uid = activeUid else { return }
-        Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments, lastBudgets: lastMonthBudgets), uid: uid)
+        Persistence.save(Snapshot(transactions: transactions, accounts: accounts, debts: debts, goals: goals, budgets: budgets, transfers: transfers, recurring: recurringItems, rules: rules, payments: debtPayments, lastBudgets: lastMonthBudgets, loans: LentAndOwed.enabled ? loans : nil, loanRepayments: LentAndOwed.enabled ? loanRepayments : nil), uid: uid)
         WidgetSync.publish(self)
     }
     let client = SupabaseClient()
@@ -561,6 +580,8 @@ final class Store: ObservableObject {
         let txResult = try? await tx, accResult = try? await acc, dbtResult = try? await dbt, glsResult = try? await gls
         let bdgResult = try? await bdg, lbdResult = try? await lbd, trfResult = try? await trf, payResult = try? await pay
         let recResult = try? await rec, rlsResult = try? await rls, hshResult = try? await hsh
+        var loanResult: (loans: [Loan], repayments: [LoanRepayment])? = nil
+        if LentAndOwed.enabled, let l = try? await remote.fetchLoans(), let r = try? await remote.fetchLoanRepayments() { loanResult = (l, r) }
         var members: [HouseholdMember] = [], shared: [SharedExpense] = [], settled: [Settlement]? = nil
         if let first = hshResult?.first {
             members = (try? await remote.fetchMembers(householdId: first.id ?? "")) ?? []
@@ -584,8 +605,10 @@ final class Store: ObservableObject {
         rules = keep(rlsResult, rules)
         households = keep(hshResult, households)
         if let first = households.first { activeHouseholdId = first.id; householdMembers = members; sharedExpenses = shared; if SettleUpPayments.enabled, let settled { settlements = settled } }
+        if LentAndOwed.enabled { if let loanResult { loans = loanResult.loans; loanRepayments = loanResult.repayments } else { failed = true } }
         syncFailed = failed
         if !failed { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "cuadra.lastSync") }
+        if LentAndOwed.enabled { await LoanReminders.reschedule(loans: loans, repayments: loanRepayments) }
         await Reminders.reschedule(recurring: recurringItems, debts: debts)
     }
     /// Local data is the source of truth. Uploads batch up; a full download happens when the app opens and the last one is over two minutes old (or the cache is empty), so changes made on the web show up.
@@ -606,7 +629,7 @@ final class Store: ObservableObject {
         if previous != client.userId || isDemo { flushTask?.cancel(); flushTask = nil; localEdits += 1; clearInMemory(); outbox = []; rejected = []; pendingCount = 0 }
         if let uid = client.userId, previous != uid, let snap = Persistence.load(uid: uid) {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
-            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []
+            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []; applyLoans(snap)
             outbox = Persistence.loadOutbox(uid: uid); rejected = Persistence.loadRejected(uid: uid); pendingCount = outbox.count
         }
         isDemo = false; signedIn = true; syncFailed = false
@@ -619,7 +642,7 @@ final class Store: ObservableObject {
         // Data kept from an earlier local session must come back on screen, or the next save would overwrite it with an empty snapshot.
         if transactions.isEmpty, accounts.isEmpty, debts.isEmpty, goals.isEmpty, let snap = Persistence.load(uid: "local") {
             transactions = snap.transactions; accounts = snap.accounts; debts = snap.debts; goals = snap.goals
-            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []
+            budgets = snap.budgets; transfers = snap.transfers; recurringItems = snap.recurring; rules = snap.rules; debtPayments = snap.payments ?? []; lastMonthBudgets = snap.lastBudgets ?? []; applyLoans(snap)
         }
         isLocal = true; wantsSignIn = false
         UserDefaults.standard.set(true, forKey: "cuadra.local")
@@ -658,7 +681,7 @@ final class Store: ObservableObject {
     }
     private func clearInMemory() {
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
-        households = []; householdMembers = []; sharedExpenses = []; settlements = []; activeHouseholdId = nil
+        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil
     }
     func enterDemo() { isDemo = true }
     /// Deletes the cloud account first; local data is wiped only when that succeeds.
@@ -869,6 +892,44 @@ final class Store: ObservableObject {
         settlements.insert(Settlement(id: id, householdId: householdId, from: uid, to: to, amountCents: cents, date: date), at: 0)
         await queue("POST", "/rest/v1/household_settlements", ["id": id, "household_id": householdId, "from_user": uid, "to_user": to, "amount_cents": cents, "paid_on": date], upsert: true)
         return true
+    }
+    // MARK: Lent and owed. Every method does nothing while LentAndOwed.enabled is false.
+    @discardableResult func addLoan(counterparty: String, direction: String, amountCents: Int, currency: String, date: String, dueOn: String?, note: String?) async -> Bool {
+        guard LentAndOwed.enabled, !isDemo, LentAndOwed.problem(counterparty: counterparty, direction: direction, cents: amountCents, date: date, dueOn: dueOn) == nil else { return false }
+        let id = UUID().uuidString
+        let clean = counterparty.trimmingCharacters(in: .whitespaces), due = (dueOn?.isEmpty ?? true) ? nil : dueOn, text = (note?.isEmpty ?? true) ? nil : note
+        loans.insert(Loan(id: id, counterparty: clean, direction: direction, amountCents: amountCents, currency: currency, date: date, dueOn: due, note: text, status: "open"), at: 0)
+        if let uid = client.userId {
+            await queue("POST", "/rest/v1/loans", ["id": id, "user_id": uid, "counterparty": clean, "direction": direction, "amount_cents": amountCents, "currency": currency, "loan_date": date, "due_on": due ?? NSNull(), "note": text ?? NSNull(), "status": "open"], upsert: true)
+        }
+        await LoanReminders.reschedule(loans: loans, repayments: loanRepayments)
+        return true
+    }
+    /// A payment above what is left only closes the loan.
+    @discardableResult func recordLoanRepayment(_ loan: Loan, cents: Int, date: String) async -> Bool {
+        guard LentAndOwed.enabled, !isDemo, let loanId = loan.id, let index = loans.firstIndex(where: { $0.id == loanId }) else { return false }
+        let applied = LentAndOwed.appliedCents(cents, remaining: LentAndOwed.remainingCents(loans[index], loanRepayments))
+        guard applied > 0 else { return false }
+        let id = UUID().uuidString
+        loanRepayments.insert(LoanRepayment(id: id, loanId: loanId, amountCents: applied, date: date), at: 0)
+        if let uid = client.userId {
+            await queue("POST", "/rest/v1/loan_repayments", ["id": id, "user_id": uid, "loan_id": loanId, "amount_cents": applied, "repaid_on": date], upsert: true)
+        }
+        if LentAndOwed.remainingCents(loans[index], loanRepayments) == 0 { await markLoanSettled(loans[index]) } else { await LoanReminders.reschedule(loans: loans, repayments: loanRepayments) }
+        return true
+    }
+    func markLoanSettled(_ loan: Loan) async {
+        guard LentAndOwed.enabled, let id = loan.id, let index = loans.firstIndex(where: { $0.id == id }) else { return }
+        loans[index].status = "settled"
+        if client.userId != nil { await queue("PATCH", "/rest/v1/loans?id=eq.\(id)", ["status": "settled"]) }
+        await LoanReminders.reschedule(loans: loans, repayments: loanRepayments)
+    }
+    func deleteLoan(_ loan: Loan) async {
+        guard LentAndOwed.enabled, let id = loan.id else { return }
+        loans.removeAll { $0.id == id }
+        loanRepayments.removeAll { $0.loanId == id }
+        if client.userId != nil { await queue("DELETE", "/rest/v1/loans?id=eq.\(id)") }
+        await LoanReminders.reschedule(loans: loans, repayments: loanRepayments)
     }
     @discardableResult func deleteSettlement(_ settlement: Settlement) async -> Bool {
         guard SettleUpPayments.enabled, let id = settlement.id, settlement.from == client.userId else { return false }

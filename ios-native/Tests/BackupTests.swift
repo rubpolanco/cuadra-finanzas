@@ -98,3 +98,38 @@ import Foundation
         #expect(merged.map(\.1) == [1, 9, 3])
     }
 }
+
+@Suite struct BackupLoanTests {
+    private func base() -> Backup { Backup(createdAt: "2026-12-20T10:00:00Z", baseCurrency: "DOP", country: "DO", month: "2026-12", lastMonth: "2026-11") }
+    private let loan = Loan(id: "l1", counterparty: "Ana", direction: "lent", amountCents: 5_000, currency: "DOP", date: "2026-12-01", dueOn: "2026-12-31", note: "gracias", status: "open")
+    private let repayment = LoanRepayment(id: "r1", loanId: "l1", amountCents: 1_000, date: "2026-12-05")
+
+    @Test func loansRoundTripAndOldFilesDecode() throws {
+        var b = base(); b.loans = [loan]; b.loanRepayments = [repayment]
+        let back = try #require(Backup.decode(try JSONEncoder().encode(b)))
+        #expect(back == b)
+        #expect(back.count == 2)
+        let plain = try JSONEncoder().encode(base())
+        #expect(!String(decoding: plain, as: UTF8.self).contains("loan"))
+        #expect(try #require(Backup.decode(plain)).loans == nil)
+    }
+    @Test func uploadsLoansBeforeRepaymentsOnlyWhenEnabled() {
+        var b = base(); b.loans = [loan]; b.loanRepayments = [repayment]
+        #expect(b.uploadBatches(uid: "me", loansEnabled: false).contains { $0.path.contains("loan") } == false)
+        let paths = b.uploadBatches(uid: "me", loansEnabled: true).map(\.path).filter { $0.contains("loan") }
+        #expect(paths == ["/rest/v1/loans", "/rest/v1/loan_repayments"])
+        let batches = b.uploadBatches(uid: "me", loansEnabled: true)
+        #expect(batches.first { $0.path == "/rest/v1/loans" }?.rows[0]["user_id"] as? String == "me")
+        #expect(batches.first { $0.path == "/rest/v1/loans" }?.rows[0]["loan_date"] as? String == "2026-12-01")
+        #expect(batches.first { $0.path == "/rest/v1/loan_repayments" }?.rows[0]["loan_id"] as? String == "l1")
+    }
+    @Test func makeOmitsLoansWhenEmpty() {
+        let snap = Snapshot(transactions: [], accounts: [], debts: [], goals: [], budgets: [], transfers: [], recurring: [], rules: [], payments: nil)
+        #expect(Backup.make(snapshot: snap, households: [], sharedExpenses: [], base: "DOP", country: "DO", rates: [:]).loans == nil)
+    }
+    @Test func snapshotsFromBeforeLoansStillDecode() throws {
+        let snap = Snapshot(transactions: [], accounts: [], debts: [], goals: [], budgets: [], transfers: [], recurring: [], rules: [], payments: nil)
+        let back = try JSONDecoder().decode(Snapshot.self, from: JSONEncoder().encode(snap))
+        #expect(back.loans == nil && back.loanRepayments == nil)
+    }
+}
