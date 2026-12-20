@@ -31,8 +31,5 @@ Integer cents for money. iOS 18 stays supported (Liquid Glass and Apple Intellig
 15. **Settle up payments** in shared spaces. Risk note: new table or column, migration. Needs your OK.
 16. **Accessibility pass.** VoiceOver on charts and icons, contrast check of hard coded colors in light, dark and AMOLED.
 
-## Phase 5: business (write only)
-17. One page proposal: free core plus a paid tier, priced per region, compared with YNAB, Monarch and Copilot. No StoreKit code until you approve.
-
 ## Migrations and data changes awaiting your OK
 Items 1, 2 (iCloud entitlement), 7 (network), 8, 9 and 15.

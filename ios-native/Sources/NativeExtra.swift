@@ -114,6 +114,39 @@ func advanceDateString(_ dateString: String, frequency: String) -> String {
     recurrenceDate(from: dateString, frequency: frequency, step: 1)
 }
 
+func detectRecurringSuggestions(transactions: [Tx], existing: [RecurringItem]) -> [RecurringItem] {
+    var groups: [String: [Tx]] = [:]
+    for tx in transactions where tx.amount < 0 && !tx.occurredOn.isEmpty {
+        let key = "\(tx.merchant.trimmingCharacters(in: .whitespaces).lowercased())|\(tx.currency)"
+        groups[key, default: []].append(tx)
+    }
+    let formatter = Fmt.day
+    var suggestions: [RecurringItem] = []
+    for items in groups.values {
+        let dates = items.map(\.occurredOn).sorted()
+        guard let first = dates.first, let last = dates.last, let firstDate = formatter.date(from: first), let lastDate = formatter.date(from: last) else { continue }
+        let distinctMonths = Set(dates.map { String($0.prefix(7)) }).count
+        let spanDays = Calendar.current.dateComponents([.day], from: firstDate, to: lastDate).day ?? 0
+        guard distinctMonths >= 3 || (items.count >= 4 && spanDays >= 20) else { continue }
+        let merchant = items[0].merchant
+        if existing.contains(where: { $0.name.trimmingCharacters(in: .whitespaces).lowercased() == merchant.trimmingCharacters(in: .whitespaces).lowercased() }) { continue }
+        let amounts = items.map { abs($0.amount) }.sorted()
+        let median = amounts[amounts.count / 2]
+        var gaps: [Int] = []
+        for index in 1..<dates.count {
+            if let a = formatter.date(from: dates[index - 1]), let b = formatter.date(from: dates[index]) { gaps.append(Calendar.current.dateComponents([.day], from: a, to: b).day ?? 0) }
+        }
+        let averageGap = gaps.isEmpty ? 30 : gaps.reduce(0, +) / gaps.count
+        let frequency = averageGap <= 10 ? "weekly" : "monthly"
+        var categoryCounts: [String: Int] = [:]
+        for item in items { categoryCounts[item.category, default: 0] += 1 }
+        let category = categoryCounts.max(by: { $0.value < $1.value })?.key ?? "Servicios"
+        suggestions.append(RecurringItem(id: nil, name: merchant, amountCents: Int((median * 100).rounded()), currency: items[0].currency, category: category, accountId: nil, type: "expense", frequency: frequency, nextOn: advanceDateString(last, frequency: frequency), active: true))
+        if suggestions.count >= 5 { break }
+    }
+    return suggestions
+}
+
 func freqLabel(_ frequency: String) -> String { frequency == "weekly" ? "Semanal" : frequency == "yearly" ? "Anual" : "Mensual" }
 
 struct RecurringView: View {
@@ -139,6 +172,7 @@ struct RecurringView: View {
                         summaryCard(title: "Costo mensual", value: monthlyCost)
                         summaryCard(title: "Costo anual", value: monthlyCost * 12)
                     }
+                    suggestionsSection
                     itemsList
                 }.padding(16)
             }
@@ -162,9 +196,25 @@ struct RecurringView: View {
         VStack(alignment: .leading, spacing: 4) { Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted); Text(moneyText(value)).font(.ui(.title3, .bold)).foregroundStyle(theme.ink) }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
     }
+    @ViewBuilder private var suggestionsSection: some View {
+        let suggestions = detectRecurringSuggestions(transactions: store.transactions, existing: store.recurringItems)
+        if !suggestions.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Suscripciones detectadas").font(.ui(.headline)).foregroundStyle(theme.ink)
+                ForEach(Array(suggestions.enumerated()), id: \.offset) { _, suggestion in
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) { Text(suggestion.name).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text(tr(freqLabel(suggestion.frequency)) + " · " + tr(suggestion.category)).font(.ui(.caption)).foregroundStyle(theme.muted) }
+                        Spacer()
+                        Text(moneyText(suggestion.amount, currency: suggestion.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                        Button("Agregar") { Task { _ = await store.saveRecurring(suggestion) } }.glassButton().tint(theme.accent)
+                    }.padding(14).glassCard(14)
+                }
+            }
+        }
+    }
     @ViewBuilder private var itemsList: some View {
         if filtered.isEmpty {
-            EmptyState(icon: "calendar.badge.clock", title: "Sin recurrentes", message: "Programa tu renta o salario y Cuadra te avisa antes de cada fecha.", action: "Agregar recurrente") { showAdd = true }
+            EmptyState(icon: "calendar.badge.clock", title: "Sin recurrentes", message: "Programa tu renta, suscripciones o salario y Cuadra te avisa antes de cada fecha.", action: "Agregar recurrente") { showAdd = true }
         } else {
             VStack(spacing: 0) {
                 ForEach(filtered) { item in

@@ -1,5 +1,0 @@
-    private static func subscriptions(_ data: AskData) -> AskAnswer {
-        if data.subscriptionCount == 0 { return AskAnswer(text: tr("No detecté suscripciones."), destination: .subscriptions) }
-        let text = trf("Tus %lld suscripciones suman %@ al mes.", data.subscriptionCount, money(data.subscriptionsMonthlyCents))
-        return AskAnswer(text: text, figures: [data.subscriptionsMonthlyCents], destination: .subscriptions)
-    }

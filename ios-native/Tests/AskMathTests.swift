@@ -219,7 +219,7 @@ struct AskMathTests {
 
     @Test func emptyPeriodsAnswerWithoutNumbers() {
         let d = data()
-        for intent in [AskIntent.spending(.thisMonth, category: nil, merchant: nil), .income(.thisMonth), .biggestCategory(.thisMonth), .largestExpense(.thisMonth), .compare(.thisMonth, category: nil, merchant: nil), .budgetLeft(category: nil), .upcoming(days: 7), .debts, .netWorth, .balances, .safeToSpend, .goals(name: nil)] {
+        for intent in [AskIntent.spending(.thisMonth, category: nil, merchant: nil), .income(.thisMonth), .biggestCategory(.thisMonth), .largestExpense(.thisMonth), .compare(.thisMonth, category: nil, merchant: nil), .budgetLeft(category: nil), .upcoming(days: 7), .subscriptions, .debts, .netWorth, .balances, .safeToSpend, .goals(name: nil)] {
             let answer = AskEngine.answer(intent, d)
             #expect(answer.figures.isEmpty)
             #expect(answer.understood)

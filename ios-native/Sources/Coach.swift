@@ -2,7 +2,7 @@ import Foundation
 
 /// On-device money coach. Plain rules over the user's own data: no network, nothing leaves the phone.
 enum Coach {
-    enum Kind: String, Equatable { case overBudget, nearBudget, billSoon, debtRate, spendingUp, lowSavings, trimIdea, goodSavings }
+    enum Kind: String, Equatable { case overBudget, nearBudget, billSoon, debtRate, spendingUp, subscriptions, lowSavings, trimIdea, goodSavings }
 
     struct Tip: Identifiable, Equatable {
         let kind: Kind
@@ -17,7 +17,7 @@ enum Coach {
             switch kind {
             case .overBudget, .billSoon: return 3
             case .nearBudget, .debtRate, .spendingUp, .lowSavings: return 2
-            case .trimIdea, .goodSavings: return 1
+            case .subscriptions, .trimIdea, .goodSavings: return 1
             }
         }
     }
@@ -64,6 +64,12 @@ enum Coach {
         }.max { $0.2 < $1.2 }
         if let rising { out.append(Tip(kind: .spendingUp, subject: rising.0, amount: rising.1, extra: rising.2)) }
 
+        let found = detectRecurringSuggestions(transactions: transactions, existing: recurring)
+        if !found.isEmpty {
+            let monthly = found.reduce(0.0) { $0 + convert($1.amount * ($1.frequency == "weekly" ? 52.0 / 12.0 : $1.frequency == "yearly" ? 1.0 / 12.0 : 1), $1.currency) }
+            out.append(Tip(kind: .subscriptions, subject: "", amount: monthly, extra: Double(found.count)))
+        }
+
         let totals = Aggregates.totals(thisMonth, convert: convert)
         if day >= 10, let rate = Aggregates.savingsRate(totals) {
             if rate < 10 { out.append(Tip(kind: .lowSavings, subject: "", amount: Double(rate))) }
@@ -87,6 +93,7 @@ extension Coach.Tip {
         case .billSoon: return "bell.badge.fill"
         case .debtRate: return "percent"
         case .spendingUp: return "chart.line.uptrend.xyaxis"
+        case .subscriptions: return "arrow.triangle.2.circlepath"
         case .lowSavings: return "banknote.fill"
         case .goodSavings: return "leaf.fill"
         case .trimIdea: return "scissors"
@@ -103,6 +110,7 @@ extension Coach.Tip {
             return trf("%@ vence en %lld días", subject, Int(extra))
         case .debtRate: return trf("%@ cuesta mucho en intereses", subject)
         case .spendingUp: return trf("%@ subió %lld%%", tr(subject), Int(amount))
+        case .subscriptions: return trf("%lld cobros repetidos sin programar", Int(extra))
         case .lowSavings: return tr("Ahorro bajo este mes")
         case .goodSavings: return tr("Buen ritmo de ahorro")
         case .trimIdea: return trf("Recorta 10%% en %@", tr(subject))
@@ -116,6 +124,7 @@ extension Coach.Tip {
         case .billSoon: return trf("Ten %@ disponible.", moneyText(amount))
         case .debtRate: return trf("Con APR de %lld%% pagas cerca de %@ al mes. Un pago extra la baja más rápido.", Int(extra.rounded()), moneyText(amount))
         case .spendingUp: return trf("Gastaste %@ más que el mes pasado.", moneyText(extra))
+        case .subscriptions: return trf("Suman cerca de %@ al mes. Agrégalos en Recurrentes.", moneyText(amount))
         case .lowSavings: return trf("Estás guardando %lld%% de tus ingresos. Una meta común es 20%%.", Int(amount))
         case .goodSavings: return trf("Guardas %lld%% de tus ingresos, unos %@. Considera moverlo a una meta.", Int(amount), moneyText(extra))
         case .trimIdea: return trf("Si repites este mes, ahorras cerca de %@ al año.", moneyText(amount))

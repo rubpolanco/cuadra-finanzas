@@ -1,11 +1,11 @@
 # Cuadra Pro features: investigation and build plan
 
-Status: investigation only. No app code was changed. Date: 2026-12-20. Source read: `ios-native/Sources` at origin/main, `docs/PLUS_PROPOSAL.md`, `docs/NEXT_LEVEL_PLAN.md`, `docs/options/FEATURES.md`, `docs/migrations/*`, `supabase/migrations/*`.
+Status: investigation only. No app code was changed. Date: 2026-12-20. Source read: `ios-native/Sources` at origin/main, `docs/NEXT_LEVEL_PLAN.md`, `docs/options/FEATURES.md`, `docs/migrations/*`, `supabase/migrations/*`.
 
 ## 0. Ground rules that apply to every feature
 
 - Money is integer cents. Note the real state: stored fields are cents (`Tx.amountCents`, `Account.balanceCents`, `Debt.currentCents`), but `Aggregates`, `BillCalendar`, `SubscriptionDetector`, `payoff()` and `Coach` compute in `Double` through `Aggregates.Convert` (`Store.converted`, which multiplies by `Store.rates`). New pure code must take and return `Int` cents and convert once at the edge with a cents-based converter (`convertCents: (Int, String) -> Int`, rounded with `Cents.clamped`). Do not widen the Double paths; wrap them.
-- Plus gate: `PlusAccess.enabled` stays `false`. Every feature below ships unlocked. Each one may add a `PlusFeature` case and call `PlusAccess.isUnlocked(.x)` at its entry point so the later gate is one line, but there is no StoreKit, product, paywall or purchase code. `PlusAccessTests` iterates `PlusFeature.allCases` and keeps passing with new cases.
+- No paid tier: the app does not charge for features. Every feature below ships unlocked for everyone, with no gate, StoreKit, product, paywall or purchase code.
 - Feature flags for anything that needs a table: follow the existing precedent `LentAndOwed.enabled` and `SettleUpPayments.enabled` (`static let enabled = false`, SQL in `docs/migrations/`, user runs it, flag flipped after). Nothing is fetched, queued, uploaded or shown while the flag is false. Migrations are NOT run by us.
 - No third-party SDK, no new network call, no entitlement change without approval. No UI, copy or screenshot may suggest a bank connection (Feature 1 is memo only).
 - Writes: local first, then `Store.queue(method, path, payload, upsert:)` into the outbox. Rows get a client UUID and use upsert so replays are safe. Backup: `Backup` struct gets new optional arrays (nil when empty), `count` and `uploadBatches` extended, `Store.apply` union-merges in local mode. Local-only mode (`activeUid == "local"`) must work for every feature (no `client.userId` means no outbox).
@@ -36,23 +36,9 @@ Existing hazards found while reading (fix or respect, they affect the plan):
 | 9 | Smart categorization | partial (`TxRule`, `Learner`, split field) | optional (rule columns) | M |
 | 10 | Receipts, local | partial (OCR parse, photo discarded) | no (local only) | M |
 
-## 2. Free versus Plus candidate limits (proposal only, nothing enforced)
+## 2. No paid tier
 
-Principle from `PLUS_PROPOSAL.md`: everything free today stays free. Plus candidates are things that cost money to run, or power-user depth. Limits below are proposals for you to approve; none are coded, `PlusAccess.enabled` stays false.
-
-| Feature | Free | Plus candidate |
-|---|---|---|
-| Ask Cuadra | rule-based answers (spending, balances, bills, budget) | Foundation Models free-form answers (on-device, so no marginal cost; candidate for Plus only as a differentiator, your call) |
-| Forecast | 30 days (as today) | 90 days, low-balance alert, what-if |
-| Reports | built-in periods, CSV of transactions | custom report builder, saved reports, PDF, year-end summary |
-| Net worth | accounts minus debts (as today) | manual assets, valuation timeline |
-| Households | shared expenses and settle-up (as today) | personal/partner/shared labels, household budget, filtered dashboards |
-| Debt planner | single-debt simulator (as today) | multi-debt snowball and avalanche comparison, payoff schedule export |
-| Categorization | 1 rule engine with up to 20 rules, learner | unlimited rules, bulk edit, split into more than 2 |
-| Receipts | scan to fill a form (as today) | keep photos, search by receipt |
-| History | all history stays | (do not limit history; see 10) |
-
-"Unlimited-history behavior": the only limit that is easy to justify is a cap on stored receipt photos or saved reports, never on transactions. Mobills free plan syncs once a day (section 13; other free limits unverified); copying a transaction cap would break the "free core stays free" promise, so this plan does not propose one.
+The app does not charge for features. Every feature in this plan ships unlocked for everyone: no gate, no limits by plan, no StoreKit or purchase code.
 
 ---
 
@@ -65,7 +51,7 @@ What the app would need (all outside the app's current architecture):
 - Consent and link UI (SDK or web view hosted by the aggregator; Plaid Link and Belvo widgets are SDKs, which breaks the no-third-party-SDK rule unless a hosted web flow is used).
 - Data model: `connections`, `connection_accounts`, cursors, and `Account.origin` (currently constrained to manual, paypal, wise, revolut, local_bank, international_bank in `202612170001_accounts_debts.sql`) would need a new value, a migration and a sync of balances that does not fight manual reconcile (`Store.reconcile`).
 - Compliance: privacy policy, DPA with the aggregator, data residency, LGPD (Brazil), GDPR (EU), and user-initiated deletion (`delete_account` migration exists, would have to cascade to connections).
-- Cost: per-connected-account or per-request pricing, so a free tier is not free to run. This is the strongest reason bank sync would be a Plus candidate.
+- Cost: per-connected-account or per-request pricing, so a free tier is not free to run.
 
 Options (markets assumed: Latin America including Dominican Republic, Brazil, Mexico, Colombia; US/Canada; EU/UK. Tell me your real target markets, that decides everything):
 
@@ -129,7 +115,7 @@ Risks: model hallucination (mitigated by tools plus guard); 4k-token window on l
 
 Slices: (a) `AskParser` + `answer` for existing five intents, fallback wired (S); (b) compare, income, merchants, largest, subscriptions (S); (c) forecast, net worth, debts tools after Features 4, 6, 8 (S); (d) privacy mask and guard (S).
 
-Constraints called out: no network (on-device only), no entitlement (Foundation Models needs none), Plus: candidate for `.aiAssistant` already in `PlusFeature`; the rule fallback should stay free.
+Constraints called out: no network (on-device only), no entitlement (Foundation Models needs none); the rule fallback stays available to everyone.
 
 ---
 
@@ -181,7 +167,7 @@ Risks: false confidence (a forecast looks authoritative; label as estimate and s
 
 Slices: (a) pure `project` with recurring and debts, replace `forecastSummary` internals, 30 day parity test against old function (S); (b) pace and budgets (M); (c) 90 day UI and chart (S); (d) low-balance setting and notification (S).
 
-Constraints: no network; no entitlement; Plus candidate: 90 days and low-balance alert (new `PlusFeature.forecast`), 30 day card stays free.
+Constraints: no network; no entitlement.
 
 ---
 
@@ -231,7 +217,7 @@ Risks: money in the PDF must equal the on-screen figures: one shared `ReportResu
 
 Slices: (a) CSV writer + replace Settings export + tests (S, also a bug fix); (b) `ReportSpec` and `run` with UI (M); (c) saved reports + backup (S); (d) year-end and PDF (M).
 
-Constraints: no network; no entitlement; Plus candidate: builder, saved reports, PDF, year-end (`PlusFeature.advancedReports` exists). Basic CSV stays free.
+Constraints: no network; no entitlement.
 
 ---
 
@@ -270,7 +256,7 @@ Risks: a timeline with one point is empty (say so); stale valuations look like p
 
 Slices: (a) `NetWorth.breakdown` + local snapshots + timeline from accounts and debts only, no migration (M-small, ships value alone); (b) migration + assets + valuations + backup + UI (M); (c) sparkline on Home and Coach hooks (S).
 
-Constraints: migration needs your approval and manual run; no network; no entitlement; Plus candidate: assets and timeline (`PlusFeature.netWorth`), today's value stays free.
+Constraints: migration needs your approval and manual run; no network; no entitlement.
 
 ---
 
@@ -304,7 +290,7 @@ Risks: confusing mental model ("is my partner seeing this?"), mitigated by copy 
 
 Slices: (a) labels + filters, local (M); (b) "share this expense" action (S, no migration); (c) household budget + migration (M); (d) my-share report toggle (S).
 
-Constraints: level 2 migration needs your approval and manual run; no network beyond existing Supabase; no entitlement; Plus candidate: labels, household budget (`PlusFeature.sharedGroups` exists; settle-up basics stay free).
+Constraints: level 2 migration needs your approval and manual run; no network beyond existing Supabase; no entitlement.
 
 ---
 
@@ -348,7 +334,7 @@ Risks: rounding drift across months (use integer balances, no Double balances), 
 
 Slices: (a) `DebtPlanner.plan` + tests (M); (b) plan UI on Debts (S); (c) `LoanCalculator` + UI (S); (d) CSV export (S, after Feature 5a).
 
-Constraints: no migration, network or entitlement; Plus candidate: multi-debt comparison (`PlusFeature.debtPlanner`), single-debt simulator stays free.
+Constraints: no migration, network or entitlement.
 
 ---
 
@@ -396,7 +382,7 @@ Risks: retro-apply silently re-categorizing history changes past reports and bud
 
 Slices: (a) `Tx.parts` + aggregates fix + characterization tests (M, highest value, a bug fix); (b) split editor (S); (c) `RuleEngine` + priority without schema (S); (d) corrections + two guesses + provenance (M); (e) bulk edit (M); (f) rule conditions + migration (S, after approval).
 
-Constraints: no network; no entitlement; Plus candidate: unlimited rules (`PlusFeature.extraRules` exists; proposal: 20 free), bulk edit and more than two splits.
+Constraints: no network; no entitlement.
 
 ---
 
@@ -423,7 +409,7 @@ Plan: local only, no migration, no network.
 - Lifecycle: `Store.deleteTransaction` removes its receipt files; orphan sweep on launch; storage screen in Settings shows count and size and "Borrar recibos de más de N años" (user choice, never automatic).
 - Backup decision (needs you): (A) default recommended: JSON backup contains only `ReceiptRef` metadata (no images) so backups stay small, and receipts are covered by the user's iPhone backup (Application Support is included in iCloud and Finder device backups by default). A restore on a new phone from the JSON alone loses the photos but keeps the text. (B) "Include receipt photos" toggle writes a second file `Cuadra-recibos-<date>.cuadrareceipts`, a `FileWrapper` directory package shared via `ShareLink`, no third-party zip needed, not part of the JSON. (C) embed base64 in the JSON: rejected (a 300 KB photo times 1,000 receipts is hundreds of MB, and `JSONEncoder` memory spikes). Also decide `isExcludedFromBackup` (exclude to keep the user's iCloud quota small) or not; default recommended: not excluded, because losing receipts on a phone swap is worse than a few MB.
 - Search: Movimientos search field extends to `ReceiptIndex.search`; a "Con recibo" filter chip; the transaction row shows a paperclip icon with `accessibilityLabel`.
-- Unlimited-history behavior: transactions never expire. If Plus later limits anything, limit stored photos (e.g., a count), never transaction history, and never delete existing receipts when a user falls out of Plus: existing receipts stay viewable, only adding new ones is limited. This is a proposal, not coded.
+- Unlimited-history behavior: transactions never expire and nothing is limited by plan.
 - Tax lines: `ReceiptParser` already ignores `tax`/`itbis` for the total; a generic tax-amount extraction was in NEXT_LEVEL item 6; optional slice, not required here.
 
 UI: `AddTransactionSheet` after a scan shows "Guardar foto del recibo" toggle (default on only after an explicit first-time prompt explaining local storage and size). `EditTransactionSheet` and a transaction detail show a thumbnail, tap to view full screen with share and delete. Empty state in the storage screen. Accessibility: images get a label ("Recibo de {merchant}, {date}"), zoomable viewer, delete confirm.
@@ -436,7 +422,7 @@ Risks: storage growth (cap long edge and quality, show usage); privacy (receipts
 
 Slices: (a) `ReceiptStore` + `ReceiptRef` + attach on scan + viewer (M); (b) search and filter chip (S); (c) cleanup, storage screen, wipe paths (S); (d) backup option B (S, after your decision); (e) camera capture (S, after approval of the usage string).
 
-Constraints: no network, no entitlement, no migration; Plus candidate: keeping photos (`PlusFeature.receiptScan` exists), scan-to-fill stays free.
+Constraints: no network, no entitlement, no migration.
 
 ---
 
@@ -466,7 +452,6 @@ Migrations to request, all optional and gated behind flags defaulting to false: 
 5. Rule conditions: additive columns on `transaction_rules` (recommended) or local sidecar.
 6. Forecast: which account types count (default checking, cash, wallet) and whether savings are included.
 7. Household: confirm personal labels never upload and nothing auto-shares; confirm "Compartir este gasto" as the only path to the partner.
-8. Free versus Plus split in section 2 (proposal only, flag stays false), and the 20-rule free cap.
 9. Optional camera capture and its `NSCameraUsageDescription` (Info.plist, no entitlement).
 
 ## 13. Competitor facts

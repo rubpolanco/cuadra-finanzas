@@ -9,14 +9,14 @@ enum AskIntent: Equatable {
     case compare(AskPeriod, category: String?, merchant: String?)
     case budgetLeft(category: String?)
     case upcoming(days: Int)
-    case debts, netWorth, balances, safeToSpend
+    case subscriptions, debts, netWorth, balances, safeToSpend
     case goals(name: String?)
     case unknown
 }
 
 /// The screen an answer can open.
 enum AskDestination: Equatable {
-    case transactions, budget, goals, debts, recurring, calendar, accounts, reports, safeToSpend, summary
+    case transactions, budget, goals, debts, recurring, subscriptions, calendar, accounts, reports, safeToSpend, summary
 }
 
 struct AskAnswer: Equatable {
@@ -35,7 +35,7 @@ enum AskEngine {
     static let suggestedQuestions = [
         "¿Cuánto gasté este mes?", "¿Cuál es mi mayor categoría?", "¿Cuánto me queda por gastar?",
         "¿Cuánto puedo gastar hoy?", "Compara con el mes pasado", "¿Qué pagos vienen pronto?",
-        "¿Cuánto debo?", "¿Cómo van mis metas?", "¿Cuál es mi patrimonio?",
+        "¿Cuánto pago en suscripciones?", "¿Cuánto debo?", "¿Cómo van mis metas?", "¿Cuál es mi patrimonio?",
     ]
 
     static func answer(_ intent: AskIntent, _ data: AskData) -> AskAnswer {
@@ -47,6 +47,7 @@ enum AskEngine {
         case .compare(let period, let category, let merchant): return compare(period, category, merchant, data)
         case .budgetLeft(let category): return budgetLeft(category, data)
         case .upcoming(let days): return upcoming(days, data)
+        case .subscriptions: return subscriptions(data)
         case .debts: return debts(data)
         case .netWorth: return netWorth(data)
         case .balances: return balances(data)
@@ -193,6 +194,11 @@ enum AskEngine {
         return AskAnswer(text: lines.joined(separator: "\n"), figures: figures, destination: .calendar)
     }
 
+    private static func subscriptions(_ data: AskData) -> AskAnswer {
+        if data.subscriptionCount == 0 { return AskAnswer(text: tr("No detecté suscripciones."), destination: .subscriptions) }
+        let text = trf("Tus %lld suscripciones suman %@ al mes.", data.subscriptionCount, money(data.subscriptionsMonthlyCents))
+        return AskAnswer(text: text, figures: [data.subscriptionsMonthlyCents], destination: .subscriptions)
+    }
 
     private static func debts(_ data: AskData) -> AskAnswer {
         let open = data.debts.filter { $0.currentCents > 0 }

@@ -77,16 +77,19 @@ jobs:
             shoot apple-pay $mode -cuadra.demo 1 -cuadra.sheet applepay
             shoot simular $mode -cuadra.demo 1 -cuadra.sheet simular
             shoot comandos $mode -cuadra.demo 1 -cuadra.sheet comandos
+            shoot suscripciones $mode -cuadra.demo 1 -cuadra.sheet suscripciones
             shoot resumen $mode -cuadra.demo 1 -cuadra.sheet resumen
             shoot xxl-resumen $mode -cuadra.demo 1 -cuadra.sheet resumen -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot importar $mode -cuadra.demo 1 -cuadra.sheet importar -cuadra.importSample 1
             shoot xxl-importar $mode -cuadra.demo 1 -cuadra.sheet importar -cuadra.importSample 1 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot nombre $mode -cuadra.demo 1 -cuadra.sheet nombre
             shoot clave $mode -cuadra.demo 1 -cuadra.sheet clave
+            shoot solido-suscripciones $mode -cuadra.demo 1 -cuadra.sheet suscripciones -cuadra.glassLevel 0
             shoot solido-apple-pay $mode -cuadra.demo 1 -cuadra.sheet applepay -cuadra.glassLevel 0
             shoot solido-comandos $mode -cuadra.demo 1 -cuadra.sheet comandos -cuadra.glassLevel 0
             shoot solido-nombre $mode -cuadra.demo 1 -cuadra.sheet nombre -cuadra.glassLevel 0
             shoot solido-clave $mode -cuadra.demo 1 -cuadra.sheet clave -cuadra.glassLevel 0
+            shoot xxl-suscripciones $mode -cuadra.demo 1 -cuadra.sheet suscripciones -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-apple-pay $mode -cuadra.demo 1 -cuadra.sheet applepay -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-nombre $mode -cuadra.demo 1 -cuadra.sheet nombre -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-inicio $mode -cuadra.demo 1 -cuadra.page 0 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL

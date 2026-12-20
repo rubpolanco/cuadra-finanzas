@@ -1,9 +1,11 @@
+Shelved: the app will not charge for features. Kept only as a record.
+
 # Cuadra Plus: proposal
 
 Status: proposal only. Nothing in the app charges, gates or sells anything. `PlusAccess.enabled` is `false` and stays so until the approvals below.
 
 ## Free core (stays free)
-Accounts, transactions, budgets, goals, debts and card cycle, recurring bills and calendar, week review and month summary, local-only mode, backup and restore, widgets, reminders, quick log, bank file import, manual entry, privacy mode and Face ID lock, English and Spanish.
+Accounts, transactions, budgets, goals, debts and card cycle, recurring bills and calendar, subscriptions finder, week review and month summary, local-only mode, backup and restore, widgets, reminders, quick log, bank file import, manual entry, privacy mode and Face ID lock, English and Spanish.
 
 ## Paid candidates (Plus)
 Chosen because they cost money to run or serve power users, not because they were free before.
@@ -12,7 +14,6 @@ Chosen because they cost money to run or serve power users, not because they wer
 - **Shared groups and settle-up** (households): more than one member, more support.
 - **Advanced reports and exports** (CSV and PDF, custom ranges, year view).
 - **Extra history and rules** (unlimited rules, goal pace projections across all goals).
-- **Subscription tracker** (future candidate, removed from the app for now; the code is archived in `docs/archive/subscriptions`).
 
 Everything in the free list above must keep working with Plus off. Moving a current free feature behind Plus is a separate decision, not part of this proposal.
 
