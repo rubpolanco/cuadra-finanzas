@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Hashable, Identifiable {
-    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review, loans, cashFlow
+    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review, loans, cashFlow, netWorth
     /// A form sheet opened by a launch argument, for the screenshot workflow.
     case shot(String)
     var id: Self { self }
@@ -67,6 +67,7 @@ struct AppShell: View {
         case "review": return .review
         case "loans": return .loans
         case "flujo": return .cashFlow
+        case "patrimonio": return .netWorth
         case "shared": return .shared
         case "profile": return .profile
         case let name? where ShotSheet.names.contains(name): return .shot(name)
@@ -147,6 +148,7 @@ struct AppShell: View {
             case .review: WeekReviewView()
             case .loans: LoansView()
             case .cashFlow: CashFlowView()
+            case .netWorth: NetWorthView()
             case .shot(let name): ShotSheet(name: name)
             }
         }
@@ -163,6 +165,7 @@ struct MoreView: View {
         Entry(id: "p", title: "Presupuesto", detail: "Planifica tu dinero", icon: "chart.pie.fill", color: 0x2F7DE1, page: .budgets, sheet: nil),
         Entry(id: "g", title: "Plan y metas", detail: "Ahorro con fecha", icon: "target", color: 0x2F9E6E, page: .goals, sheet: nil),
         Entry(id: "d", title: "Deudas", detail: "Plan de pagos y progreso", icon: "creditcard.fill", color: 0xDB2F5F, page: .debts, sheet: nil),
+        Entry(id: "nw", title: "Patrimonio", detail: "Activos, deudas e historial", icon: "chart.xyaxis.line", color: 0x2F7DE1, page: nil, sheet: .netWorth),
         Entry(id: "r", title: "Recurrentes", detail: "Cobros e ingresos programados", icon: "calendar.badge.clock", color: 0x8B5CF6, page: .recurring, sheet: nil),
         Entry(id: "rp", title: "Reportes", detail: "Patrones del mes", icon: "chart.bar.fill", color: 0xE0831F, page: .reports, sheet: nil),
     ]

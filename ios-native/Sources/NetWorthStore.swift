@@ -30,9 +30,17 @@ extension Store {
     /// Currencies of assets with no exchange rate. Unlike accounts and debts, those assets are left out of the total, not counted 1 to 1.
     var assetCurrenciesMissingRate: Set<String> { Set(wealth.assets.map(\.currency)).filter { Self.rates[$0] == nil } }
 
+    private var wealthConvert: Aggregates.Convert { { [self] amount, currency in converted(amount, from: currency) } }
+
     func wealthBreakdown(asOf day: String? = nil) -> NetWorth.Breakdown {
-        NetWorth.breakdown(accountsBase: accountsTotalBase, netBase: netWorthBase, book: wealth, asOf: day,
-                           convert: { [self] amount, currency in converted(amount, from: currency) }, missing: assetCurrenciesMissingRate)
+        NetWorth.breakdown(accountsBase: accountsTotalBase, netBase: netWorthBase, book: wealth, asOf: day, convert: wealthConvert, missing: assetCurrenciesMissingRate)
+    }
+
+    /// Monthly points up to today, for the chart.
+    func wealthTimeline(now: Date = Date()) -> [NetWorth.TimelinePoint] {
+        let b = wealthBreakdown()
+        let today = Self.today(now)
+        return NetWorth.timeline(wealth, today: today, current: NetWorthPoint(date: today, accountsNetCents: b.accountsNetCents, assetsCents: b.assets.totalCents), convert: wealthConvert, missing: assetCurrenciesMissingRate)
     }
 
     /// What Home shows: exactly the old number while there are no assets.
@@ -51,14 +59,14 @@ extension Store {
     }
 
     private func wealthEdited(from day: String) {
-        NetWorth.revalue(&wealth, from: day, convert: { [self] amount, currency in converted(amount, from: currency) }, missing: assetCurrenciesMissingRate)
+        NetWorth.revalue(&wealth, from: day, convert: wealthConvert, missing: assetCurrenciesMissingRate)
         saveWealth()
         recordNetWorth()
     }
 
     /// Adds or updates an asset. A first value, when given, is recorded on `day`. Returns false when the input is not acceptable.
     @discardableResult
-    func saveAsset(_ asset: Asset, valueCents: Int? = nil, on day: String = Store.today()) -> Bool {
+    func saveAsset(_ asset: Asset, valueCents: Int? = nil, on day: String = Fmt.day.string(from: Date())) -> Bool {
         var clean = asset
         clean.name = String(asset.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(NetWorthLimits.nameLength))
         clean.notes = asset.notes.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(NetWorthLimits.notesLength)) }.flatMap { $0.isEmpty ? nil : $0 }

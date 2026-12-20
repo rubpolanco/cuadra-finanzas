@@ -144,15 +144,14 @@ enum NetWorth {
         return best
     }
 
+    struct KindTotal: Equatable { var kind: AssetKind; var cents: Int }
+
     struct Assets: Equatable {
         var totalCents = 0
         /// Base-currency cents per kind, only kinds with a value, largest first.
-        var byKind: [(kind: AssetKind, cents: Int)] = []
+        var byKind: [KindTotal] = []
         /// Currencies with no exchange rate. Their assets are not in the total.
         var notIncluded: [String] = []
-        static func == (l: Assets, r: Assets) -> Bool {
-            l.totalCents == r.totalCents && l.notIncluded == r.notIncluded && l.byKind.count == r.byKind.count && zip(l.byKind, r.byKind).allSatisfy { $0.kind == $1.kind && $0.cents == $1.cents }
-        }
     }
 
     /// Latest value of every asset, converted to the base currency. An asset in a currency listed in `missing` is left out and named.
@@ -166,7 +165,7 @@ enum NetWorth {
             let base = cap(Cents.clamped(convert(Double(v.valueCents), asset.currency)))
             perKind[asset.kind] = cap((perKind[asset.kind] ?? 0) + base)
         }
-        out.byKind = perKind.map { (kind: $0.key, cents: $0.value) }.sorted { $0.cents != $1.cents ? $0.cents > $1.cents : $0.kind.rawValue < $1.kind.rawValue }
+        out.byKind = perKind.map { KindTotal(kind: $0.key, cents: $0.value) }.sorted { $0.cents != $1.cents ? $0.cents > $1.cents : $0.kind.rawValue < $1.kind.rawValue }
         out.totalCents = cap(perKind.values.reduce(0, +))
         out.notIncluded = skipped.sorted()
         return out

@@ -29,14 +29,23 @@ struct NetWorthCard: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @AppStorage("cuadra.private") private var privateMode = false
+    @State private var show = false
     var body: some View {
-        if !store.accounts.isEmpty || !store.debts.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack { Text("Patrimonio neto").font(.ui(.headline)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(store.netWorthBase)).font(.headline.monospacedDigit()).foregroundStyle(store.netWorthBase < 0 ? Color(hex: 0xE05260) : theme.ink).privacy(privateMode) }
-                row("Cuentas", store.accountsTotalBase)
-                row("Deudas", -store.debtsTotalBase)
+        if !store.accounts.isEmpty || !store.debts.isEmpty || !store.wealth.assets.isEmpty {
+            let net = store.netWorthShownBase
+            Button { show = true } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack { Text("Patrimonio neto").font(.ui(.headline)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(net)).font(.headline.monospacedDigit()).foregroundStyle(net < 0 ? Color(hex: 0xE05260) : theme.ink).privacy(privateMode); Image(systemName: "chevron.right").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted).accessibilityHidden(true) }
+                    row("Cuentas", store.accountsTotalBase)
+                    if !store.wealth.assets.isEmpty { row("Activos", Double(store.wealthBreakdown().assets.totalCents) / 100) }
+                    row("Deudas", -store.debtsTotalBase)
+                }
+                .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Abre tu patrimonio")
             }
-            .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
+            .buttonStyle(.plain)
+            .sheet(isPresented: $show) { NetWorthView() }
         }
     }
     private func row(_ title: String, _ value: Double) -> some View {
