@@ -835,3 +835,6 @@
 "Un miembro debe %@ a otro." = "A member owes another %@.";
 "Ayuda en línea" = "Online help";
 "%@ a %@" = "%@ to %@";
+"Escanear recibo" = "Scan receipt";
+"Leyendo recibo" = "Reading receipt";
+"No pudimos leer el recibo." = "We could not read the receipt.";

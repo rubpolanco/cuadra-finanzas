@@ -216,6 +216,8 @@ struct AddTransactionSheet: View {
     @State private var splitAmount2Text = ""
     @State private var errorText: String?
     @State private var busy = false
+    @State private var receiptItem: PhotosPickerItem?
+    @State private var scanning = false
     init(isIncome: Bool) { _isIncome = State(initialValue: isIncome) }
     private func typeChip(_ title: String, income: Bool) -> some View {
         Button { isIncome = income } label: {
@@ -239,6 +241,9 @@ struct AddTransactionSheet: View {
                             .listRowBackground(RowGlass()).listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                     }
                     if voice.unavailable { Text("Activa el micrófono y el reconocimiento de voz en Ajustes de iOS.").font(.ui(.caption)).foregroundStyle(.secondary) }
+                    PhotosPicker(selection: $receiptItem, matching: .images) { Label(scanning ? "Leyendo recibo" : "Escanear recibo", systemImage: "doc.viewfinder").font(.ui(.footnote)) }
+                        .disabled(scanning)
+                        .onChange(of: receiptItem) { _, item in if let item { Task { await scanReceipt(item) } } }
                     NavigationLink { BackTapGuideView() } label: { Label("Anota con doble toque", systemImage: "hand.tap.fill").font(.ui(.footnote)) }
                 }.listRowBackground(RowGlass())
                 Section { AmountHero(title: isIncome ? "Monto del ingreso" : "Monto del gasto", text: $amountText, currency: currency) }
@@ -312,6 +317,18 @@ struct AddTransactionSheet: View {
                 }
             }
         }
+    }
+    private func scanReceipt(_ item: PhotosPickerItem) async {
+        scanning = true; errorText = nil
+        defer { scanning = false; receiptItem = nil }
+        guard let data = try? await item.loadTransferable(type: Data.self) else { errorText = "No pudimos leer el recibo."; return }
+        let result = ReceiptParser.parse(await ReceiptScanner.lines(from: data))
+        guard result.cents != nil || result.merchant != nil else { errorText = "No pudimos leer el recibo."; return }
+        isIncome = false
+        if let cents = result.cents { amountText = String(format: "%.2f", Double(cents) / 100) }
+        if let name = result.merchant { merchant = name; if let learned = Learner.suggest(merchant: name, income: false, history: store.transactions) { category = learned.category } }
+        if let iso = result.date, let day = Fmt.day.date(from: iso) { date = day }
+        Haptics.success()
     }
     private var parsedAmount: Double { Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
     private func parseSmart(_ text: String) {
