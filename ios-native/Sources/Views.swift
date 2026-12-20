@@ -713,6 +713,7 @@ struct ReportsView: View {
     @EnvironmentObject var store: Store
     @State private var showAdd = false
     @State private var period = ReportPeriod.month
+    @State private var donutAngle: Double?
     private var periodTx: [Tx] { let cutoff = period.cutoff; return store.transactions.filter { $0.occurredOn >= cutoff } }
     @Environment(\.cuadraTheme) var theme
     private var categoryTotals: [(name: String, value: Double)] {
@@ -828,6 +829,11 @@ struct ReportsView: View {
     private var donutSection: some View {
         let slices = categoryTotals
         let total = slices.reduce(0) { $0 + $1.value }
+        var picked: (name: String, value: Double)?
+        if let angle = donutAngle {
+            var running = 0.0
+            for slice in slices { running += slice.value; if angle <= running { picked = slice; break } }
+        }
         return VStack(alignment: .leading, spacing: 14) {
             Text("Gasto por categoría").font(.ui(.headline)).foregroundStyle(theme.ink)
             if slices.isEmpty {
@@ -836,11 +842,18 @@ struct ReportsView: View {
                 Chart(slices, id: \.name) { slice in
                     SectorMark(angle: .value("Gasto", slice.value), innerRadius: .ratio(0.62), angularInset: 1.5)
                         .foregroundStyle(by: .value("Categoría", slice.name))
+                        .opacity(picked == nil || picked?.name == slice.name ? 1 : 0.35)
                 }
+                .chartAngleSelection(value: $donutAngle)
                 .frame(height: 210)
                 .accessibilityLabel(trf("Gasto por categoría. Total %@. La mayor es %@.", moneyText(total), tr(slices.max(by: { $0.value < $1.value })?.name ?? "")))
                 .chartForegroundStyleScale(domain: slices.map(\.name), range: slices.map { categoryColor($0.name) })
-                .overlay { VStack { Text(moneyText(total)).font(.ui(.headline)).foregroundStyle(theme.ink); Text("este período").font(.ui(.caption)).foregroundStyle(theme.muted) } }
+                .overlay {
+                    VStack {
+                        Text(moneyText(picked?.value ?? total)).font(.ui(.headline)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(picked.map { tr($0.name) } ?? tr("este período")).font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(1).minimumScaleFactor(0.7)
+                    }.frame(maxWidth: 120).allowsHitTesting(false)
+                }
                 if let top = slices.max(by: { $0.value < $1.value }), total > 0 {
                     Text(trf("%@ es el %lld%% de tus gastos del período.", tr(top.name), Int(top.value / total * 100))).font(.ui(.footnote)).foregroundStyle(theme.muted)
                 }
