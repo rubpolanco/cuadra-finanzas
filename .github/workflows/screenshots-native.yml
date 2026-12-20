@@ -105,6 +105,24 @@ jobs:
             shoot xxl-agregar $mode -cuadra.demo 1 -cuadra.sheet add -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-pagar $mode -cuadra.demo 1 -cuadra.sheet pagar -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot xxl-asistente $mode -cuadra.demo 1 -cuadra.sheet chat -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot solido-p-inicio $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.glassLevel 0
+            shoot amoled-inicio $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.theme amoled
+            shoot solido-p-movimientos $mode -cuadra.demo 1 -cuadra.page 1 -cuadra.glassLevel 0
+            shoot amoled-movimientos $mode -cuadra.demo 1 -cuadra.page 1 -cuadra.theme amoled
+            shoot solido-p-presupuesto $mode -cuadra.demo 1 -cuadra.page 2 -cuadra.glassLevel 0
+            shoot amoled-presupuesto $mode -cuadra.demo 1 -cuadra.page 2 -cuadra.theme amoled
+            shoot solido-p-metas $mode -cuadra.demo 1 -cuadra.page 3 -cuadra.glassLevel 0
+            shoot amoled-metas $mode -cuadra.demo 1 -cuadra.page 3 -cuadra.theme amoled
+            shoot solido-p-deudas $mode -cuadra.demo 1 -cuadra.page 4 -cuadra.glassLevel 0
+            shoot amoled-deudas $mode -cuadra.demo 1 -cuadra.page 4 -cuadra.theme amoled
+            shoot solido-p-reportes $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.glassLevel 0
+            shoot amoled-reportes $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.theme amoled
+            shoot solido-p-cuentas $mode -cuadra.demo 1 -cuadra.page 7 -cuadra.glassLevel 0
+            shoot amoled-cuentas $mode -cuadra.demo 1 -cuadra.page 7 -cuadra.theme amoled
+            shoot legado-presupuesto $mode -cuadra.demo 1 -cuadra.page 2 -cuadra.legacyUI 1
+            shoot legado-cuentas $mode -cuadra.demo 1 -cuadra.page 7 -cuadra.legacyUI 1
+            shoot legado-reportes $mode -cuadra.demo 1 -cuadra.page 5 -cuadra.legacyUI 1
+            shoot legado-deudas $mode -cuadra.demo 1 -cuadra.page 4 -cuadra.legacyUI 1
           done
       - uses: actions/upload-artifact@v4
         with:
