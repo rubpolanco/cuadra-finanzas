@@ -357,6 +357,8 @@ final class Store: ObservableObject {
     @Published var loanRepayments: [LoanRepayment] = []
     /// Assets, valuations and net worth points. Kept only on this device, never uploaded.
     @Published var wealth = NetWorthBook()
+    /// Personal, partner and shared labels. Kept only on this device, never uploaded.
+    @Published var scopes = ScopeMap()
     @Published var activeHouseholdId: String?
     @Published var isDemo = false
     /// Local-only mode: real data kept on this iPhone under the fixed id "local", no account, nothing uploaded.
@@ -481,6 +483,7 @@ final class Store: ObservableObject {
     func backupFile(to directory: URL = FileManager.default.temporaryDirectory, name: String? = nil) -> URL? {
         var backup = Backup.make(snapshot: currentSnapshot(), households: households, sharedExpenses: sharedExpenses, settlements: settlements, loans: LentAndOwed.enabled ? loans : [], loanRepayments: LentAndOwed.enabled ? loanRepayments : [], netWorth: wealth.isEmpty ? nil : wealth, base: Money.base, country: AppLocale.country, rates: Self.rates)
         backup.reportPresets = ReportPresets.forBackup()
+        backup.scopes = scopes.isEmpty ? nil : scopes
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
         let url = directory.appendingPathComponent(name ?? "Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
         do { try data.write(to: url, options: [.atomic, .completeFileProtection]); return url } catch { return nil }
@@ -494,6 +497,7 @@ final class Store: ObservableObject {
     }
     @discardableResult func apply(_ backup: Backup, uid: String) async -> Int {
         if let incoming = backup.netWorth { mergeWealth(incoming) }
+        if let incoming = backup.scopes { mergeScopes(incoming) }
         ReportPresets.merge(backup.reportPresets)
         if client.userId == nil {
             transactions = Backup.union(transactions, backup.transactions) { $0.id }
@@ -685,6 +689,7 @@ final class Store: ObservableObject {
         guard let uid = client.userId, let snap = Persistence.load(uid: "local") else { localOffer = nil; return 0 }
         var backup = Backup.make(snapshot: snap, households: [], sharedExpenses: [], base: Money.base, country: AppLocale.country, rates: Self.rates)
         backup.netWorth = Persistence.loadWealth(uid: "local")
+        backup.scopes = Persistence.loadScopes(uid: "local")
         let count = await apply(backup, uid: uid)
         // The local file is the only copy until the queued upload is safely on disk; keep it (and the offer) if that failed.
         guard Persistence.saveOutbox(outbox, uid: uid) else { storageFailed = true; return count }
@@ -695,7 +700,7 @@ final class Store: ObservableObject {
     private func clearInMemory() {
         ReportPresets.clear()
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
-        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook()
+        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap()
     }
     func enterDemo() { isDemo = true }
     /// Deletes the cloud account first; local data is wiped only when that succeeds.
@@ -802,14 +807,7 @@ final class Store: ObservableObject {
         return true
     }
     /// The account a transaction label ("Institution · Name", a name or an institution) points at. Nil when unknown or ambiguous.
-    func account(forLabel label: String) -> Account? {
-        let wanted = label.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !wanted.isEmpty else { return nil }
-        let exact = accounts.filter { "\($0.institution) · \($0.name)".lowercased() == wanted }
-        if exact.count == 1 { return exact[0] }
-        let loose = accounts.filter { $0.name.lowercased() == wanted || $0.institution.lowercased() == wanted }
-        return loose.count == 1 ? loose[0] : nil
-    }
+    func account(forLabel label: String) -> Account? { HouseholdView.account(forLabel: label, in: accounts) }
     /// Moves an account balance by a signed amount, converted to the account currency. Writes the absolute balance like transfers do.
     private func adjustBalance(label: String, signedCents: Int, currency: String) async {
         guard signedCents != 0, let found = account(forLabel: label), let i = accounts.firstIndex(where: { $0.id == found.id }) else { return }

@@ -115,6 +115,6 @@ enum Persistence {
         return nil
     }
     static func clear(uid: String) {
-        for name in ["snapshot-\(uid)", "outbox-\(uid)", "rejected-\(uid)", "networth-\(uid)"] { if let url = fileURL(name) { try? FileManager.default.removeItem(at: url) } }
+        for name in ["snapshot-\(uid)", "outbox-\(uid)", "rejected-\(uid)", "networth-\(uid)", "scopes-\(uid)"] { if let url = fileURL(name) { try? FileManager.default.removeItem(at: url) } }
     }
 }

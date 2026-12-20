@@ -32,13 +32,15 @@ struct Backup: Codable, Equatable {
     var reportPresets: [SavedReport]? = nil
     /// Assets, valuations and net worth points kept on the device. Absent in older files.
     var netWorth: NetWorthBook? = nil
+    /// Personal, partner and shared labels from this device. Absent in older files. Never uploaded.
+    var scopes: ScopeMap? = nil
 
     /// Rows in the file, all tables together.
     var count: Int {
         let main: Int = transactions.count + accounts.count + debts.count + goals.count + budgets.count + lastBudgets.count + transfers.count
         let more: Int = recurring.count + rules.count + payments.count + households.count + sharedExpenses.count
         let optional: Int = (settlements?.count ?? 0) + (loans?.count ?? 0) + (loanRepayments?.count ?? 0)
-        let device: Int = netWorth?.count ?? 0
+        let device: Int = (netWorth?.count ?? 0) + (scopes?.count ?? 0)
         return main + more + optional + device
     }
 
