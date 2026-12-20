@@ -124,7 +124,7 @@ struct TransactionsView: View {
             }
             .foregroundStyle(selected && !theme.isDark ? Color.white : Color.primary).padding(.horizontal, 16).frame(minHeight: 44)
             // Selected is a solid brand fill: the old 35% tint was a pale blob on the light page.
-            .glass(Capsule(), tint: selected ? (theme.isDark ? theme.accent.opacity(0.45) : theme.accent) : nil, interactive: true)
+            .glass(Capsule(), tint: selected ? (theme.isDark ? theme.accent.opacity(0.45) : theme.accent) : nil, interactive: true, solid: selected ? (theme.isDark ? theme.accent.opacity(0.45) : theme.accent) : nil)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -507,7 +507,7 @@ struct GoalsView: View {
                     ForEach(store.goals) { goal in
                         VStack(alignment: .leading, spacing: 10) {
                             if let photoUrl = goal.photoUrl, let photoData = Data(base64Encoded: photoUrl.components(separatedBy: ",").last ?? ""), let uiImage = UIImage(data: photoData) { Image(uiImage: uiImage).resizable().scaledToFill().frame(height: 120).clipped().clipShape(RoundedRectangle(cornerRadius: 12)) }
-                            HStack(spacing: 16) {
+                            (dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 16))) {
                                 ProgressRing(progress: goal.progress, color: theme.accent, size: 58, lineWidth: 7)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(goal.name).font(.ui(.headline)).foregroundStyle(theme.ink)
