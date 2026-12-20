@@ -8,6 +8,8 @@ struct RegionSetupView: View {
     @State private var country = RegionCatalog.suggestedCountry()
     @State private var currency = RegionCatalog.currency(for: RegionCatalog.suggestedCountry()) ?? "USD"
     @State private var picking = false
+    /// 0 country and currency, 1 language. Same values are saved at the end as before.
+    @State private var step = 0
 
     private var language: AppLanguage { AppLanguage(rawValue: langRaw) ?? .english }
 
@@ -21,10 +23,11 @@ struct RegionSetupView: View {
                     CuadraMark(size: 72, tile: true).padding(.top, 32)
                     VStack(spacing: 8) {
                         Text("Bienvenido a Cuadra").font(.sora(size: 30)).foregroundStyle(.white).multilineTextAlignment(.center)
-                        Text("Elige tu país y tu moneda para empezar. Puedes cambiarlos después en Ajustes.")
+                        Text(LocalizedStringKey(step == 0 ? "Elige tu país y tu moneda para empezar. Puedes cambiarlos después en Ajustes." : "Elige el idioma de la app. Puedes cambiarlo después en Ajustes."))
                             .font(.ui(.subheadline)).foregroundStyle(Color(hex: 0xC4D3EA)).multilineTextAlignment(.center)
                     }
                     VStack(spacing: 0) {
+                        if step == 0 {
                         row("País") {
                             Button { picking = true } label: {
                                 HStack(spacing: 8) {
@@ -40,19 +43,32 @@ struct RegionSetupView: View {
                                 ForEach(CurrencyInfo.all(including: currency)) { Text("\($0.code) · \($0.name)").tag($0.code) }
                             }.pickerStyle(.menu).tint(.white)
                         }
-                        Divider().overlay(.white.opacity(0.18))
+                        } else {
                         row("Idioma") {
                             Picker("Idioma", selection: $langRaw) { ForEach(AppLanguage.allCases) { Text($0.label).tag($0.rawValue) } }
                                 .pickerStyle(.segmented).frame(maxWidth: 190)
+                        }
                         }
                     }
                     .padding(.horizontal, 16).padding(.vertical, 4)
                     .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(.white.opacity(0.16)))
-                    Text("Los totales, presupuestos y metas se muestran en tu moneda principal. Otras monedas se agregan con su tasa de cambio.")
-                        .font(.ui(.footnote)).foregroundStyle(Color(hex: 0xA9BBD6)).multilineTextAlignment(.center)
-                    Button { finish() } label: { Text("Continuar").font(.ui(.headline)).frame(maxWidth: .infinity, minHeight: 48) }
+                    if step == 0 {
+                        Text("Los totales, presupuestos y metas se muestran en tu moneda principal. Otras monedas se agregan con su tasa de cambio.")
+                            .font(.ui(.footnote)).foregroundStyle(Color(hex: 0xA9BBD6)).multilineTextAlignment(.center)
+                    }
+                    HStack(spacing: 8) {
+                        ForEach(0..<2, id: \.self) { index in
+                            Capsule().fill(.white.opacity(index == step ? 0.95 : 0.35)).frame(width: index == step ? 22 : 8, height: 8)
+                        }
+                    }
+                    .animation(.snappy, value: step)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(trf("Paso %lld de %lld", step + 1, 2))
+                    Button { if step == 0 { withAnimation(.snappy) { step = 1 } } else { finish() } } label: { Text(LocalizedStringKey(step == 0 ? "Siguiente" : "Continuar")).font(.ui(.headline)).frame(maxWidth: .infinity, minHeight: 48) }
                         .glassButton(prominent: true).tint(theme.orange)
+                    if step == 1 {
+                        Button { withAnimation(.snappy) { step = 0 } } label: { Text("Atrás").font(.ui(.subheadline, .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44) }
+                    }
                     Spacer(minLength: 0)
                 }
                 // Centers the form on tall screens instead of leaving the lower third empty.

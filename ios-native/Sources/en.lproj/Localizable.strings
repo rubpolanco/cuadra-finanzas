@@ -974,3 +974,7 @@
 "Aún sin sobre" = "Not in an envelope yet";
 "Presupuestado %@" = "Budgeted %@";
 "Mover entre sobres" = "Move between envelopes";
+"Elige el idioma de la app. Puedes cambiarlo después en Ajustes." = "Choose the app language. You can change it later in Settings.";
+"Siguiente" = "Next";
+"Atrás" = "Back";
+"Paso %lld de %lld" = "Step %lld of %lld";
