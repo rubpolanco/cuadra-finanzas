@@ -16,36 +16,58 @@ struct PendingExpense: Codable, Equatable {
     var category: String
     var currency: String
     var date: String
+    /// When the widget logged it (seconds since 1970), so older ones are added first. Absent in entries written before it existed.
+    var at: Double? = nil
 }
 
-/// The hand-off list in the shared App Group defaults. The widget only appends; the app drains it.
+/// The hand-off in the shared App Group defaults. Each expense lives under its own key, so the widget only ever
+/// writes a new key and the app only ever removes one: neither reads and rewrites a shared list.
 enum PendingExpenses {
+    /// The old single list. Still read once, and moved to one key per expense.
     static let key = "pendingPresetExpenses"
+    static let entryPrefix = "pendingPresetExpense."
     static let handledKey = "handledPresetExpenses"
 
     static func append(_ expense: PendingExpense, to defaults: UserDefaults) {
-        var all = load(defaults)
-        all.append(expense)
-        save(all, defaults)
+        var entry = expense
+        if entry.at == nil { entry.at = Date().timeIntervalSince1970 }
+        if let data = try? JSONEncoder().encode(entry) { defaults.set(data, forKey: entryPrefix + entry.id) }
     }
 
-    /// Returns what is waiting and clears the list. An id seen before is skipped, so a repeat never becomes a second expense.
-    static func drain(_ defaults: UserDefaults) -> [PendingExpense] {
-        var handled = defaults.stringArray(forKey: handledKey) ?? []
+    /// What is waiting, oldest first, without removing anything: call `acknowledge` once each one is saved.
+    /// An id handled before is skipped, so a repeat never becomes a second expense.
+    static func pending(_ defaults: UserDefaults) -> [PendingExpense] {
+        migrateLegacyList(defaults)
+        let handled = Set(defaults.stringArray(forKey: handledKey) ?? [])
         var out: [PendingExpense] = []
-        for item in load(defaults) where item.cents > 0 && !handled.contains(item.id) {
+        for name in defaults.dictionaryRepresentation().keys where name.hasPrefix(entryPrefix) {
+            guard let data = defaults.data(forKey: name), let item = try? JSONDecoder().decode(PendingExpense.self, from: data), item.cents > 0, !handled.contains(item.id) else {
+                defaults.removeObject(forKey: name)
+                continue
+            }
             out.append(item)
-            handled.append(item.id)
         }
-        defaults.set(Array(handled.suffix(200)), forKey: handledKey)
-        defaults.removeObject(forKey: key)
-        return out
+        return out.sorted { ($0.at ?? 0, $0.id) < ($1.at ?? 0, $1.id) }
     }
 
-    private static func load(_ defaults: UserDefaults) -> [PendingExpense] {
-        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([PendingExpense].self, from: $0) } ?? []
+    /// Marks one expense as handled and removes it. Remembered first, so a stop between the two steps cannot add it twice.
+    static func acknowledge(_ item: PendingExpense, _ defaults: UserDefaults) {
+        var handled = defaults.stringArray(forKey: handledKey) ?? []
+        if !handled.contains(item.id) { handled.append(item.id) }
+        defaults.set(Array(handled.suffix(200)), forKey: handledKey)
+        defaults.removeObject(forKey: entryPrefix + item.id)
     }
-    private static func save(_ items: [PendingExpense], _ defaults: UserDefaults) {
-        if let data = try? JSONEncoder().encode(items) { defaults.set(data, forKey: key) }
+
+    /// Everything waiting, acknowledged at once. The app uses `pending` and `acknowledge` per item instead.
+    static func drain(_ defaults: UserDefaults) -> [PendingExpense] {
+        let items = pending(defaults)
+        items.forEach { acknowledge($0, defaults) }
+        return items
+    }
+
+    private static func migrateLegacyList(_ defaults: UserDefaults) {
+        guard let data = defaults.data(forKey: key) else { return }
+        for item in (try? JSONDecoder().decode([PendingExpense].self, from: data)) ?? [] where defaults.object(forKey: entryPrefix + item.id) == nil { append(item, to: defaults) }
+        defaults.removeObject(forKey: key)
     }
 }

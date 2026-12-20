@@ -29,8 +29,12 @@ enum QuickPresets {
     @MainActor static func ingest(into store: Store, defaults: UserDefaults?) async {
         guard let defaults, store.isActive || store.isDemo else { return }
         let account = store.accounts.first?.name ?? "Efectivo"
-        for item in PendingExpenses.drain(defaults) {
-            await store.addTransaction(merchant: item.merchant, signedAmount: -Double(item.cents) / 100, category: item.category, account: account, currency: item.currency, date: item.date, tags: [], roundUp: false)
+        // Acknowledged one by one, after it is saved: a stop halfway leaves the rest waiting for the next time.
+        var added = false
+        for item in PendingExpenses.pending(defaults) {
+            guard await store.addTransaction(merchant: item.merchant, signedAmount: -Double(item.cents) / 100, category: item.category, account: account, currency: item.currency, date: item.date, tags: [], roundUp: false) else { continue }
+            PendingExpenses.acknowledge(item, defaults); added = true
         }
+        if added { store.persist() }
     }
 }
