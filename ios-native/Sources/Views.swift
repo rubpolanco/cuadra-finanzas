@@ -28,7 +28,10 @@ func monogram(_ text: String) -> String {
 
 struct TransactionRow: View {
     let tx: Tx
+    /// Hidden inside day groups, where the section header already says the day.
+    var showDate = true
     @Environment(\.cuadraTheme) var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("cuadra.private") private var privateMode = false
     private var spokenSummary: String {
         let kind = tr(tx.amount >= 0 ? "Ingreso" : "Gasto")
@@ -41,11 +44,9 @@ struct TransactionRow: View {
         HStack(spacing: 12) {
             CategoryTile(category: tx.category)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
-                    if !tx.reviewed { Circle().fill(theme.orange).frame(width: 7, height: 7) }
-                }
-                HStack(spacing: 5) { Circle().fill(categoryColor(tx.category)).frame(width: 7, height: 7); Text("\(tr(tx.category)) · \(tx.accountName) · \(friendlyDay(tx.occurredOn))").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
+                Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(2)
+                Text(showDate ? "\(tr(tx.category)) · \(tx.accountName) · \(friendlyDay(tx.occurredOn))" : "\(tr(tx.category)) · \(tx.accountName)").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                if !tx.reviewed { Text("Por revisar").font(.ui(.caption2, .semibold)).foregroundStyle(theme.warnText).padding(.horizontal, 7).padding(.vertical, 2).background(theme.orange.opacity(theme.isDark ? 0.20 : 0.14), in: Capsule()) }
                 if let tags = tx.tags, !tags.isEmpty {
                     HStack(spacing: 5) { ForEach(tags, id: \.self) { tag in Text(tag).font(.ui(.caption2, .medium)).padding(.horizontal, 7).padding(.vertical, 2).background(theme.raised).foregroundStyle(theme.accent).clipShape(Capsule()) } }
                 }
@@ -147,7 +148,7 @@ struct TransactionsView: View {
                         ForEach(groups, id: \.key) { group in
                             Section {
                                 ForEach(group.items) { tx in
-                                    TransactionRow(tx: tx)
+                                    TransactionRow(tx: tx, showDate: false)
                                         .listRowInsets(EdgeInsets()).listRowBackground(RowGlass())
                                         .swipeActions(edge: .leading) { Button { Task { await store.toggleReviewed(tx) } } label: { Label(tx.reviewed ? "Marcar pendiente" : "Marcar revisado", systemImage: "eye") }.tint(.green) }
                                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button { Task { await store.repeatTransaction(tx) } } label: { Label("Repetir hoy", systemImage: "arrow.2.squarepath") }.tint(.blue); Button(role: .destructive) { Task { await store.deleteTransaction(tx) } } label: { Label("Borrar", systemImage: "trash") } }
