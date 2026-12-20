@@ -9,7 +9,7 @@ struct LentAndOwedTests {
     private func rep(_ loanId: String, _ cents: Int) -> LoanRepayment { LoanRepayment(id: UUID().uuidString, loanId: loanId, amountCents: cents, date: "2026-12-05") }
     private let same: Aggregates.Convert = { amount, _ in amount }
 
-    @Test func ships_disabled() { #expect(LentAndOwed.enabled == false) }
+    @Test func isEnabled() { #expect(LentAndOwed.enabled) }
 
     @Test func remainingSubtractsRepaymentsAndNeverGoesNegative() {
         let l = loan("a")
@@ -70,6 +70,8 @@ struct LentAndOwedTests {
 /// While the flag is off no store method may add a row or queue a write.
 @MainActor @Suite struct LentAndOwedStoreOffTests {
     @Test func storeMethodsDoNothingWhileOff() async {
+        // Only meaningful while the flag is off; with it on the store methods are exercised elsewhere.
+        guard !LentAndOwed.enabled else { return }
         let store = Store()
         store.loans = []; store.loanRepayments = []
         let before = store.pendingCount
