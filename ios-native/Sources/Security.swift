@@ -37,6 +37,23 @@ final class AppLock: ObservableObject {
     }
 }
 
+/// The lock screen in its own window above everything. A SwiftUI overlay sits under any open sheet, so a sheet left open
+/// stayed readable in the app switcher and after returning without Face ID.
+@MainActor
+final class LockWindow {
+    static let shared = LockWindow()
+    private var window: UIWindow?
+    func set(visible: Bool, theme: CuadraTheme, onUnlock: @escaping () -> Void) {
+        guard visible else { window?.isHidden = true; window = nil; return }
+        guard window == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        let shield = UIWindow(windowScene: scene)
+        shield.windowLevel = .alert + 1
+        shield.rootViewController = UIHostingController(rootView: LockView(onUnlock: onUnlock).environment(\.cuadraTheme, theme))
+        shield.isHidden = false
+        window = shield
+    }
+}
+
 struct LockView: View {
     @Environment(\.cuadraTheme) var theme
     let onUnlock: () -> Void

@@ -71,6 +71,7 @@ struct RootView: View {
         .overlay { if showSplash { SplashView().transition(.opacity) } }
         .task { try? await Task.sleep(nanoseconds: 2_000_000_000); withAnimation(.easeOut(duration: 0.45)) { showSplash = false } }
         .overlay { if lock.locked || (lock.enabled && phase != .active) { LockView { Task { await lock.unlock() } }.environment(\.cuadraTheme, resolved).transition(.opacity) } }
+        .onChange(of: lock.locked || (lock.enabled && phase != .active)) { _, shielded in LockWindow.shared.set(visible: shielded, theme: resolved) { Task { await lock.unlock() } } }
         .onChange(of: phase) { oldPhase, newPhase in
             Diagnostics.shared.sessionActive(newPhase != .background)
             // Files are encrypted once the phone locks, so save before that, not after the 1.5 s debounce.
