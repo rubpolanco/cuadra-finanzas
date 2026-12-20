@@ -2,7 +2,7 @@ import Foundation
 
 /// Features proposed for a paid tier (see docs/PLUS_PROPOSAL.md). Listing a feature here does not gate it.
 enum PlusFeature: String, CaseIterable {
-    case aiAssistant, receiptScan, sharedGroups, advancedReports, extraRules
+    case aiAssistant, receiptScan, sharedGroups, advancedReports, extraRules, cashFlow
 }
 
 /// The one place a future paid tier would be checked. While `enabled` is false nothing is gated and nothing can be bought:

@@ -609,6 +609,7 @@ final class Store: ObservableObject {
         syncFailed = failed
         if !failed { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "cuadra.lastSync") }
         if LentAndOwed.enabled { await LoanReminders.reschedule(loans: loans, repayments: loanRepayments) }
+        await CashFlowNotice.refresh(store: self)
         await Reminders.reschedule(recurring: recurringItems, debts: debts)
     }
     /// Local data is the source of truth. Uploads batch up; a full download happens when the app opens and the last one is over two minutes old (or the cache is empty), so changes made on the web show up.

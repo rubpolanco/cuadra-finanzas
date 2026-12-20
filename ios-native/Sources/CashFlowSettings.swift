@@ -72,3 +72,15 @@ enum CashFlowPlan {
                       missingRate: wanted.filter { rate($0.currency) == nil }, hasData: !usable.isEmpty || recurring.contains { $0.active } || debts.contains { $0.currentCents > 0 && $0.dueDay != nil })
     }
 }
+
+extension CashFlowPlan {
+    /// The projection for the current store, with the device settings unless a screen passes its own.
+    @MainActor static func current(store: Store, overrides: [String: Bool]? = nil, lowBalanceCents: Int? = nil, days: Int = 90, now: Date = Date()) -> Output {
+        let calendar = Calendar.current
+        let monthStart = calendar.dateInterval(of: .month, for: now)?.start ?? now
+        return compute(accounts: store.accounts, debts: store.debts, recurring: store.recurringItems, goals: store.goals, transactions: store.transactions,
+                       overrides: overrides ?? CashFlowSettings.overrides(), lowBalanceCents: lowBalanceCents ?? CashFlowSettings.lowBalanceCents(), days: days, today: now, calendar: calendar,
+                       rate: { $0 == Money.base ? 1 : Store.rates[$0] },
+                       goalContributedCents: { goal in goal.id.map { id in GoalPaceLog.entries(goalId: id).filter { $0.day >= monthStart }.reduce(0) { $0 + $1.cents } } ?? 0 })
+    }
+}
