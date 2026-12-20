@@ -132,7 +132,9 @@ final class SupabaseClient: RemoteSource {
     /// Replays one queued write. Network trouble and server errors keep it queued, other 4xx drop it so it cannot block the queue.
     func send(_ op: PendingOp) async -> SendOutcome {
         do {
-            let prefer = op.upsert ? "resolution=merge-duplicates,return=minimal,missing=default" : "return=minimal"
+            // Imports name the fingerprint key and must never overwrite a row that is already there.
+            let skipsKnown = op.path.contains("on_conflict=user_id,fingerprint")
+            let prefer = skipsKnown ? "resolution=ignore-duplicates,return=minimal,missing=default" : op.upsert ? "resolution=merge-duplicates,return=minimal,missing=default" : "return=minimal"
             let path = op.upsert ? Self.upsertPath(op.path) : op.path
             var result = try await perform(path, method: op.method, body: op.body, prefer: prefer)
             if result.1 == 401, refreshToken != nil { try? await refreshSession(); result = try await perform(path, method: op.method, body: op.body, prefer: prefer) }
@@ -590,6 +592,29 @@ final class Store: ObservableObject {
         let payload: [String: Any] = ["id": id, "user_id": uid, "merchant": merchant, "category": effectiveCategory, "account_name": effectiveAccount, "amount_cents": cents, "currency": currency, "occurred_on": date, "reviewed": false, "fingerprint": "native|\(id)", "tags": effectiveTags, "splits": splits.map { ["category": $0.category, "amount": $0.amount] }]
         await queue("POST", "/rest/v1/transactions", payload, upsert: true)
         return true
+    }
+    /// Adds rows read from a bank file as one upload. Account balances are left alone: a statement describes money already in them.
+    /// The unique key on the fingerprint makes the server skip a row sent twice.
+    @discardableResult func importTransactions(_ rows: [BankImport.Row], account: String, currency: String) async -> Int {
+        guard !rows.isEmpty, isDemo || client.userId != nil else { return 0 }
+        var added: [Tx] = []; var payload: [[String: Any]] = []
+        for row in rows {
+            let income = row.cents > 0
+            let parsed = SmartEntry.parse(row.merchant, accounts: accounts, isIncome: income, history: transactions)
+            var category = income ? "Otros ingresos" : "Otros gastos"
+            if let found = parsed.category, parsed.isIncome ?? income == income { category = found }
+            var tags: [String] = []
+            if let rule = rules.first(where: { row.merchant.lowercased().contains($0.merchantContains.lowercased()) }) { category = rule.category; tags = rule.tags ?? [] }
+            let id = UUID().uuidString
+            added.append(Tx(id: id, merchant: row.merchant, category: category, accountName: account, amountCents: row.cents, currency: currency, occurredOn: row.date, reviewed: false, tags: tags))
+            if let uid = client.userId {
+                payload.append(["id": id, "user_id": uid, "merchant": row.merchant, "category": category, "account_name": account, "amount_cents": row.cents, "currency": currency, "occurred_on": row.date, "reviewed": false, "fingerprint": row.fingerprint, "tags": tags, "splits": [Any]()])
+            }
+        }
+        transactions.insert(contentsOf: added, at: 0)
+        Diagnostics.shared.record("import_done", ["rows": String(added.count)])
+        if !payload.isEmpty { await queue("POST", "/rest/v1/transactions?on_conflict=user_id,fingerprint", payload, upsert: true) }
+        return added.count
     }
     /// Adds the round-up of one expense to the goal chosen in Settings. The expense itself and account balances are not touched.
     private func applyRoundUp(expenseCents: Int) async {

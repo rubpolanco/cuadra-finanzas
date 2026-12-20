@@ -179,6 +179,7 @@ struct SettingsView: View {
                 }.listRowBackground(RowGlass())
                 Section("Privacidad") { Toggle(isOn: $privateMode) { Label("Ocultar montos", systemImage: "eye.slash.fill").labelStyle(.tile(0x64748B)) } }.listRowBackground(RowGlass())
                 Section("Datos") {
+                    NavigationLink { ImportView() } label: { Label("Importar movimientos", systemImage: "square.and.arrow.down").labelStyle(.tile(0x2F7DE1)) }
                     ShareLink(item: csvText) { Label("Exportar movimientos (CSV)", systemImage: "square.and.export").labelStyle(.tile(0x2F9E6E)) }
                 }.listRowBackground(RowGlass())
                 Section("Reglas de movimientos") {

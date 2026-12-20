@@ -68,6 +68,8 @@ jobs:
             shoot suscripciones $mode -cuadra.demo 1 -cuadra.sheet suscripciones
             shoot resumen $mode -cuadra.demo 1 -cuadra.sheet resumen
             shoot xxl-resumen $mode -cuadra.demo 1 -cuadra.sheet resumen -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot importar $mode -cuadra.demo 1 -cuadra.sheet importar -cuadra.importSample 1
+            shoot xxl-importar $mode -cuadra.demo 1 -cuadra.sheet importar -cuadra.importSample 1 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot nombre $mode -cuadra.demo 1 -cuadra.sheet nombre
             shoot clave $mode -cuadra.demo 1 -cuadra.sheet clave
             shoot solido-suscripciones $mode -cuadra.demo 1 -cuadra.sheet suscripciones -cuadra.glassLevel 0
