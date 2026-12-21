@@ -20,7 +20,7 @@ enum NetWorthLimits {
 }
 
 extension Store {
-    func reloadWealth() { wealth = activeUid.flatMap { Persistence.loadWealth(uid: $0) } ?? NetWorthBook(); reloadScopes(); reloadCorrections(); reloadReceipts() }
+    func reloadWealth() { wealth = activeUid.flatMap { Persistence.loadWealth(uid: $0) } ?? NetWorthBook(); reloadScopes(); reloadCorrections(); reloadPaycheck(); reloadReceipts() }
 
     private func saveWealth() {
         guard !isDemo, let uid = activeUid else { return }

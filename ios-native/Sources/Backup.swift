@@ -36,6 +36,8 @@ struct Backup: Codable, Equatable {
     var scopes: ScopeMap? = nil
     /// Category corrections made by hand on this device. Absent in older files.
     var corrections: CorrectionLog? = nil
+    /// Paycheck planner choices and confirmed plans from this device. Absent in older files.
+    var paycheck: PaycheckSettings? = nil
     /// Household budget lines. Absent in older files and while household budgets are switched off.
     var householdBudgets: [HouseholdBudgets.Row]? = nil
     /// Receipt index rows (text and sizes, never the photos). Absent in older files and when no receipt is kept.
@@ -106,6 +108,7 @@ struct Backup: Codable, Equatable {
         out.loans = loans.map { keep($0) { $0.id } }
         out.loanRepayments = loanRepayments.map { keep($0) { $0.id } }
         out.householdBudgets = householdBudgets.map { keep($0) { $0.id } }
+        out.paycheck = paycheck?.sanitized()
         return out
     }
 

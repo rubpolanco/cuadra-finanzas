@@ -365,6 +365,8 @@ final class Store: ObservableObject {
     @Published var scopes = ScopeMap()
     /// Category changes the user made by hand. Kept only on this device.
     @Published var corrections = CorrectionLog()
+    /// Paycheck planner choices and history, kept on this phone only.
+    @Published var paycheck = PaycheckSettings()
     @Published var ruleOffer: RuleOffer?
     /// Household budget lines. Stays empty while HouseholdBudgets.enabled is false.
     @Published var householdBudgets: [HouseholdBudgets.Row] = []
@@ -504,6 +506,7 @@ final class Store: ObservableObject {
         backup.reportPresets = ReportPresets.forBackup()
         backup.scopes = scopes.isEmpty ? nil : scopes
         backup.corrections = corrections.isEmpty ? nil : corrections
+        backup.paycheck = paycheck.isDefault ? nil : paycheck
         if HouseholdBudgets.enabled && !householdBudgets.isEmpty { backup.householdBudgets = householdBudgets }
         backup.receipts = receipts.isEmpty ? nil : receipts
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
@@ -522,6 +525,7 @@ final class Store: ObservableObject {
         if let incoming = backup.scopes { mergeScopes(incoming) }
         ReportPresets.merge(backup.reportPresets)
         if let incoming = backup.corrections { mergeCorrections(incoming) }
+        if let incoming = backup.paycheck { mergePaycheck(incoming) }
         if let incoming = backup.receipts { mergeReceipts(incoming) }
         if client.userId == nil {
             transactions = Backup.union(transactions, backup.transactions) { $0.id }
@@ -716,6 +720,7 @@ final class Store: ObservableObject {
         backup.netWorth = Persistence.loadWealth(uid: "local")
         backup.scopes = Persistence.loadScopes(uid: "local")
         backup.corrections = Persistence.loadCorrections(uid: "local")
+        backup.paycheck = Persistence.loadPaycheck(uid: "local")
         let count = await apply(backup, uid: uid)
         // The local file is the only copy until the queued upload is safely on disk; keep it (and the offer) if that failed.
         guard Persistence.saveOutbox(outbox, uid: uid) else { storageFailed = true; return count }
@@ -728,7 +733,7 @@ final class Store: ObservableObject {
     private func clearInMemory() {
         ReportPresets.clear()
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
-        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog(); ruleOffer = nil; householdBudgets = []; receipts = []
+        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog(); paycheck = PaycheckSettings(); ruleOffer = nil; householdBudgets = []; receipts = []
     }
     func enterDemo() { isDemo = true }
     /// Deletes the cloud account first; local data is wiped only when that succeeds.
