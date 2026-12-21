@@ -45,7 +45,7 @@ struct ForecastCard: View {
 
     private func stat(_ title: String, _ value: String, warn: Bool) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted)
+            Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
             Text(value.replacingOccurrences(of: " ", with: "\u{00A0}"))
                 .font(.ui(.subheadline, .semibold))
                 .monospacedDigit()
