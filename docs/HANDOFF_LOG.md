@@ -38,3 +38,13 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Owner decision in chat: "keep going" authorized continuing the documented sequence. No new IPA was requested in this continuation; v90 remains the latest local IPA.
 - SQL run or pending: none. Flags: none. New user data files: none. `InfoPlist.strings` is a localization resource, not user data. Existing receipts and goal pace data are removed on sign out, Delete account and Erase local data.
 - Not verified on a physical device: the receipt alerts and confirmations, English camera permission, receipt package share and import, goal pace cleanup and the existing v90 app.
+
+## 2026-12-21, Codex continued
+
+- Commits: `4841ed2`, declared receipt package UTI; `b21f8ca`, month-end debt reminders; `fd4cb34`, serialized reminder rescheduling. Build `50856533868` and Test `50856534073` are green on the current app head. Each slice was pushed only after the prior slice had green Build and Test.
+- Built: `.cuadrareceipts` now has the exported identifier `com.techconnectdr.cuadra.receipts`, conforms to `com.apple.package` and `public.content`, and keeps the same folder and manifest format. Debts due on days 29 to 31 get dated reminders clamped to each month's last day for a rolling six-month window, including the prior-day reminder. Reminder refresh and clear operations now replace each other serially, with a deterministic concurrency test.
+- Verified in code that the handoff's monthly recurring drift item was stale: Bill calendar, cash flow and widgets project every occurrence from the original anchor, and the existing Jan 31, Feb 28, Mar 31 characterization test is green. No date logic was rewritten and the stale defect was removed from section 5.
+- Half done: physical iPhone handling of the receipt package through Files, AirDrop, ShareLink and the import picker remains unverified. The package UTI reduces ambiguity but does not replace a device test. The receipt outbox crash window, first camera page only and deferred temp cleanup remain documented.
+- Owner decision in chat: "go ahead one by one" authorized the isolated sequence. No new IPA was requested; v90 remains the latest local IPA.
+- SQL run or pending: none. Flags: none. New user data files: none. Package contents and receipt storage are unchanged, and the existing sign out, Delete account and Erase local data cleanup still applies.
+- Not verified on a physical device: receipt package transfer and import, month-end notification delivery, serialized rescheduling and the existing v90 app.
