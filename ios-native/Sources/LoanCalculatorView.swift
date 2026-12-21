@@ -7,9 +7,9 @@ struct LoanCalculatorView: View {
     @AppStorage("cuadra.private") private var privateMode = false
     private enum Mode: String { case term, payment }
     @State private var mode = Mode.term
-    @State private var amountText = ""
-    @State private var rateText = ""
-    @State private var termText = ""
+    @State private var amountText = ShotArgs.string("cuadra.loanAmount") ?? ""
+    @State private var rateText = ShotArgs.string("cuadra.loanRate") ?? ""
+    @State private var termText = ShotArgs.string("cuadra.loanTerm") ?? ""
     @State private var paymentText = ""
     @State private var showSchedule = false
 

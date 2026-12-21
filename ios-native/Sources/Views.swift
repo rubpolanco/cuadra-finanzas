@@ -80,10 +80,10 @@ struct TransactionsView: View {
     @State private var importSummary: String?
     @State private var editingTx: Tx?
     @State private var sharing: Tx?
-    @State private var selecting = false
+    @State private var selecting = ShotArgs.flag("cuadra.select")
     @State private var selected = Set<String>()
     @State private var undo: UndoState?
-    @State private var scopeFilter: Scope?
+    @State private var scopeFilter: Scope? = Scope(rawValue: ShotArgs.string("cuadra.scope") ?? "")
     private var scoped: [Tx] { store.scoped(store.transactions, scopeFilter) }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var receiptTxIds: Set<String> { Set(store.receipts.map(\.txId)) }
@@ -191,6 +191,7 @@ struct TransactionsView: View {
             .background(AuroraBackground())
             .navigationTitle("Movimientos")
             .modifier(BulkChrome(selecting: $selecting, selected: $selected, undo: $undo, visible: filtered.compactMap(\.id)))
+            .task(id: store.transactions.count) { if ShotArgs.flag("cuadra.select"), selected.isEmpty { selected = Set(filtered.prefix(3).compactMap(\.id)) } }
             .searchable(text: $search, prompt: "Buscar movimientos")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Nuevo movimiento") { showAdd = true }; Button("Importar CSV") { showImporter = true } } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel("Agregar movimiento") } }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
@@ -249,9 +250,9 @@ struct AddTransactionSheet: View {
     @State private var scanning = false
     /// The scanned photo and its text, kept in memory only until the movement is saved.
     @State private var showCamera = false
-    @State private var receiptData: Data?
+    @State private var receiptData: Data? = ShotArgs.flag("cuadra.shotReceipt") ? ShotImages.receipt(0) : nil
     @State private var receiptLines: [String] = []
-    @State private var keepPhoto = false
+    @State private var keepPhoto = ShotArgs.flag("cuadra.shotReceipt")
     @State private var receiptNote: String?
     @State private var askKeepPhoto = false
     @AppStorage("cuadra.receipts.prompted") private var keepPrompted = false
@@ -800,8 +801,8 @@ struct ReportsView: View {
     @State private var showAdd = false
     @State private var showBuilder = false
     @State private var period = ReportPeriod.month
-    @State private var scopeFilter: Scope?
-    @State private var mine = false
+    @State private var scopeFilter: Scope? = Scope(rawValue: ShotArgs.string("cuadra.scope") ?? "")
+    @State private var mine = ShotArgs.flag("cuadra.mine")
     @State private var donutAngle: Double?
     @State private var scrollID: String?
     /// The movements the report sees: Todo (same array as before), a label, and optionally only the user's share of shared spending.

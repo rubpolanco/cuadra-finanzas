@@ -9,7 +9,7 @@ enum ShellSheet: Hashable, Identifiable {
 
 /// Opens a form sheet on the first demo record, so the screenshot workflow can reach sheets that need an item.
 struct ShotSheet: View {
-    static let names: Set<String> = ["pagar", "aportar", "transferir", "conciliar", "editar", "recurrente", "deuda", "cuenta", "meta", "backtap", "applepay", "simular", "comandos", "nombre", "clave", "importar", "monedas", "moneda-nueva", "oferta", "prestamo", "regla", "presupuesto-editar", "pago-cuentas"]
+    static let names: Set<String> = ["pagar", "aportar", "transferir", "conciliar", "editar", "recurrente", "deuda", "cuenta", "meta", "backtap", "applepay", "simular", "comandos", "nombre", "clave", "importar", "monedas", "moneda-nueva", "oferta", "prestamo", "regla", "presupuesto-editar", "pago-cuentas", "informe", "calculadora", "dividir", "reglas", "reglas-previa", "revisar", "hogar-presupuesto", "recibo-visor", "recibos"]
     let name: String
     @EnvironmentObject var store: Store
     var body: some View {
@@ -31,6 +31,15 @@ struct ShotSheet: View {
         case "moneda-nueva": AddCurrencySheet()
         case "regla": RuleSheet()
         case "presupuesto-editar": BudgetEditSheet()
+        case "informe": ReportBuilderView()
+        case "calculadora": LoanCalculatorView()
+        case "dividir": if let tx = store.transactions.first { SplitSheet(tx: tx) }
+        case "reglas": NavigationStack { RulesView() }
+        case "reglas-previa": RetroApplySheet { _ in }
+        case "revisar": NavigationStack { ReviewInboxView() }
+        case "hogar-presupuesto": ScrollView { HouseholdBudgetSection(householdId: store.activeHouseholdId ?? "").padding(16) }.background(AuroraBackground())
+        case "recibo-visor": ShotReceipts(viewer: true)
+        case "recibos": ShotReceipts(viewer: false)
         case "pago-cuentas": SettleRecordSheet(payment: SettleUp.Payment(from: "", to: "demo-member", cents: 310_000))
         case "oferta": LocalOfferSheet(offer: LocalOffer(transactions: 42, accounts: 3, total: 61))
         case "prestamo": AddLoanSheet()
@@ -68,6 +77,8 @@ struct AppShell: View {
         case "loans": return .loans
         case "flujo": return .cashFlow
         case "patrimonio": return .netWorth
+        case "plan-pago": return .debtPlan
+        case "anual": return .yearSummary
         case "shared": return .shared
         case "profile": return .profile
         case let name? where ShotSheet.names.contains(name): return .shot(name)
@@ -105,7 +116,7 @@ struct AppShell: View {
         .minimizeTabBarOnScroll()
         .task {
             // Launch arguments arrive as strings, so read the number with integer(forKey:).
-            if store.isDemo { store.seedForShots() }
+            store.seedForShots()
             let saved = UserDefaults.standard.integer(forKey: "cuadra.page")
             if saved != 0 { go(saved) }
             guard store.signedIn, !store.isDemo, !namePrompted else { return }

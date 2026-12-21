@@ -193,6 +193,38 @@ jobs:
             shoot xxl-compartido $mode -cuadra.demo 1 -cuadra.sharedDemo 1 -cuadra.sheet shared -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot compartido-vacio $mode -cuadra.demo 1 -cuadra.sheet shared
             shoot pago-cuentas $mode -cuadra.demo 1 -cuadra.sheet pago-cuentas
+            # design review: newer screens, synthetic data only
+            shoot n-flujo $mode -cuadra.demo 1 -cuadra.sheet flujo
+            shoot n-xxl-flujo $mode -cuadra.demo 1 -cuadra.sheet flujo -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot n-legado-flujo $mode -cuadra.demo 1 -cuadra.sheet flujo -cuadra.legacyUI 1
+            shoot n-plan-pago $mode -cuadra.demo 1 -cuadra.sheet plan-pago
+            shoot n-xxl-plan-pago $mode -cuadra.demo 1 -cuadra.sheet plan-pago -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot n-legado-plan-pago $mode -cuadra.demo 1 -cuadra.sheet plan-pago -cuadra.legacyUI 1
+            shoot n-calculadora $mode -cuadra.demo 1 -cuadra.sheet calculadora -cuadra.loanAmount 500000 -cuadra.loanRate 14 -cuadra.loanTerm 36
+            shoot n-xxl-calculadora $mode -cuadra.demo 1 -cuadra.sheet calculadora -cuadra.loanAmount 500000 -cuadra.loanRate 14 -cuadra.loanTerm 36 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot n-patrimonio $mode -cuadra.demo 1 -cuadra.seed wealth -cuadra.sheet patrimonio
+            shoot n-xxl-patrimonio $mode -cuadra.demo 1 -cuadra.seed wealth -cuadra.sheet patrimonio -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot n-legado-patrimonio $mode -cuadra.demo 1 -cuadra.seed wealth -cuadra.sheet patrimonio -cuadra.legacyUI 1
+            shoot n-informe $mode -cuadra.demo 1 -cuadra.sheet informe
+            shoot n-xxl-informe $mode -cuadra.demo 1 -cuadra.sheet informe -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot n-legado-informe $mode -cuadra.demo 1 -cuadra.sheet informe -cuadra.legacyUI 1
+            shoot n-anual $mode -cuadra.demo 1 -cuadra.sheet anual
+            shoot n-xxl-anual $mode -cuadra.demo 1 -cuadra.sheet anual -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot n-mi-parte $mode -cuadra.demo 1 -cuadra.seed scopes -cuadra.page 5 -cuadra.mine 1
+            shoot n-movimientos-etiquetas $mode -cuadra.demo 1 -cuadra.seed scopes -cuadra.page 1 -cuadra.scope shared
+            shoot n-xxl-movimientos-etiquetas $mode -cuadra.demo 1 -cuadra.seed scopes -cuadra.page 1 -cuadra.scope shared -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot n-hogar-presupuesto $mode -cuadra.demo 1 -cuadra.sharedDemo 1 -cuadra.seed budgets -cuadra.sheet hogar-presupuesto
+            shoot n-dividir $mode -cuadra.demo 1 -cuadra.sheet dividir
+            shoot n-reglas $mode -cuadra.demo 1 -cuadra.seed rules -cuadra.sheet reglas
+            shoot n-reglas-previa $mode -cuadra.demo 1 -cuadra.seed rules -cuadra.sheet reglas-previa
+            shoot n-seleccion $mode -cuadra.demo 1 -cuadra.page 1 -cuadra.select 1
+            shoot n-por-revisar $mode -cuadra.demo 1 -cuadra.sheet revisar
+            shoot n-recibo-visor $mode -cuadra.local 1 -cuadra.setupDone 1 -cuadra.sheet recibo-visor
+            shoot n-recibos $mode -cuadra.local 1 -cuadra.setupDone 1 -cuadra.sheet recibos
+            shoot n-pregunta $mode -cuadra.demo 1 -cuadra.sheet chat -cuadra.ask 1
+            shoot n-xxl-pregunta $mode -cuadra.demo 1 -cuadra.sheet chat -cuadra.ask 1 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot n-agregar-recibo $mode -cuadra.demo 1 -cuadra.sheet add -cuadra.shotReceipt 1
+            shoot n-xxl-agregar-recibo $mode -cuadra.demo 1 -cuadra.sheet add -cuadra.shotReceipt 1 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
           done
       - uses: actions/upload-artifact@v4
         with:

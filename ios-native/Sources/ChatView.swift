@@ -23,6 +23,7 @@ struct ChatView: View {
             }
             .background(AuroraBackground())
             .navigationTitle("Pregunta a Cuadra")
+            .task { if let q = ShotArgs.string("cuadra.ask") { ask(q == "1" ? tr(prompts[0]) : q) } }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
