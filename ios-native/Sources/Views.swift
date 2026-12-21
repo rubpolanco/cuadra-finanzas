@@ -232,6 +232,13 @@ struct AddTransactionSheet: View {
     @State private var busy = false
     @State private var receiptItem: PhotosPickerItem?
     @State private var scanning = false
+    /// The scanned photo and its text, kept in memory only until the movement is saved.
+    @State private var receiptData: Data?
+    @State private var receiptLines: [String] = []
+    @State private var keepPhoto = false
+    @State private var receiptNote: String?
+    @State private var askKeepPhoto = false
+    @AppStorage("cuadra.receipts.prompted") private var keepPrompted = false
     init(isIncome: Bool) { _isIncome = State(initialValue: isIncome) }
     private func typeChip(_ title: String, income: Bool) -> some View {
         Button { isIncome = income } label: {
@@ -258,6 +265,10 @@ struct AddTransactionSheet: View {
                     PhotosPicker(selection: $receiptItem, matching: .images) { Label(scanning ? "Leyendo recibo" : "Escanear recibo", systemImage: "doc.viewfinder").font(.ui(.footnote)) }
                         .disabled(scanning)
                         .onChange(of: receiptItem) { _, item in if let item { Task { await scanReceipt(item) } } }
+                    if receiptData != nil {
+                        Toggle("Guardar foto del recibo", isOn: Binding(get: { keepPhoto }, set: { on in if on && !keepPrompted { askKeepPhoto = true } else { keepPhoto = on } }))
+                    }
+                    if let receiptNote { Text(receiptNote).font(.ui(.caption)).foregroundStyle(.secondary) }
                     Button { pasteAlert() } label: { Label("Pegar alerta del banco", systemImage: "text.badge.plus").font(.ui(.footnote)) }
                     NavigationLink { BackTapGuideView() } label: { Label("Anota con doble toque", systemImage: "hand.tap.fill").font(.ui(.footnote)) }
                 }.listRowBackground(RowGlass())
@@ -316,6 +327,10 @@ struct AddTransactionSheet: View {
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle(isIncome ? "Nuevo ingreso" : "Nuevo gasto")
             .onChange(of: voice.transcript) { _, text in smartText = text }
+            .alert("¿Guardar fotos de recibos?", isPresented: $askKeepPhoto) {
+                Button("Guardar fotos") { keepPrompted = true; keepPhoto = true }
+                Button("Ahora no", role: .cancel) {}
+            } message: { Text("La foto se guarda solo en este iPhone y no se sube a ninguna parte. Ocupa unos 150 a 400 KB por recibo y puedes borrarla cuando quieras.") }
             .task(id: smartText) { await refineSmart(smartText) }
             .onDisappear { voice.stop() }
             .onAppear {
@@ -347,8 +362,14 @@ struct AddTransactionSheet: View {
         scanning = true; errorText = nil
         defer { scanning = false; receiptItem = nil }
         guard let data = try? await item.loadTransferable(type: Data.self) else { errorText = "No pudimos leer el recibo."; return }
-        let result = ReceiptParser.parse(await ReceiptScanner.lines(from: data))
+        let lines = await ReceiptScanner.lines(from: data)
+        let result = ReceiptParser.parse(lines)
         guard result.cents != nil || result.merchant != nil else { errorText = "No pudimos leer el recibo."; return }
+        receiptData = store.isDemo ? nil : data; receiptLines = lines; receiptNote = nil
+        if let kept = ReceiptIndex.duplicate(of: ReceiptStore.sha256(data), refs: store.receipts) {
+            keepPhoto = false; receiptData = nil
+            receiptNote = store.transactions.first { $0.id == kept.txId }.map { trf("Esta foto ya está guardada en %@.", $0.merchant) } ?? tr("Esta foto ya está guardada.")
+        } else { keepPhoto = keepPrompted }
         isIncome = false
         if let cents = result.cents { amountText = String(format: "%.2f", Double(cents) / 100) }
         if let name = result.merchant { merchant = name; if let learned = Learner.suggest(merchant: name, income: false, history: store.transactions) { category = learned.category } }
@@ -387,7 +408,9 @@ struct AddTransactionSheet: View {
         let splitAmount2 = Double(splitAmount2Text.replacingOccurrences(of: ",", with: ".")) ?? 0
         let splitRows: [Split] = useSplits ? [Split(category: splitCategory1, amount: splitAmount1), Split(category: splitCategory2, amount: splitAmount2)].filter { $0.amount > 0 } : []
         if useSplits && (splitRows.count < 2 || abs(splitRows.reduce(0) { $0 + $1.amount } - parsedAmount) > 0.01) { errorText = "Las divisiones deben sumar el total."; return }
-        let ok = await store.addTransaction(merchant: merchant.trimmingCharacters(in: .whitespaces), signedAmount: isIncome ? parsedAmount : -parsedAmount, category: category, account: account, currency: currency, date: formatter.string(from: date), tags: tags, splits: splitRows, roundUp: true)
+        let newId = UUID().uuidString
+        let ok = await store.addTransaction(merchant: merchant.trimmingCharacters(in: .whitespaces), signedAmount: isIncome ? parsedAmount : -parsedAmount, category: category, account: account, currency: currency, date: formatter.string(from: date), tags: tags, splits: splitRows, roundUp: true, id: newId)
+        if ok, keepPhoto, let data = receiptData { store.attachReceipt(data, ocrLines: receiptLines, txId: newId) }
         if ok { Haptics.success(); dismiss() } else { Haptics.failure(); errorText = "No pudimos guardar el movimiento. Revisa tu conexión e inténtalo otra vez." }
     }
 }
