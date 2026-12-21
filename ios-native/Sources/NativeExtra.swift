@@ -492,7 +492,8 @@ struct SharedView: View {
     }
     private func spaceContent(_ space: Household) -> some View {
         let total = store.sharedExpenses.reduce(0.0) { $0 + $1.amount }
-        let memberCount = max(store.householdMembers.count, 1)
+        let memberIds = store.householdMembers.map(\.userId)
+        let memberCount = max(HouseholdPeople.participants(members: memberIds, settlements: store.activeSettlements, payers: store.sharedExpenses.map(\.paidBy)).count, 1)
         let share = total / Double(memberCount)
         let myPaid = store.sharedExpenses.filter { $0.paidBy == store.client.userId }.reduce(0.0) { $0 + $1.amount }
         let myBalance = myPaid - share
@@ -530,7 +531,7 @@ struct SharedView: View {
             VStack(spacing: 0) {
                 ForEach(store.sharedExpenses) { expense in
                     HStack {
-                        VStack(alignment: .leading, spacing: 2) { Text(expense.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text("\(expense.category) · \(expense.paidBy == store.client.userId ? "Pagado por ti" : "Otro miembro")").font(.ui(.caption)).foregroundStyle(theme.muted) }
+                        VStack(alignment: .leading, spacing: 2) { Text(expense.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text("\(expense.category) · \(HouseholdPeople.caption(HouseholdPeople.who(expense.paidBy, me: store.client.userId, members: memberIds)))").font(.ui(.caption)).foregroundStyle(theme.muted) }
                         Spacer(); Text(moneyText(expense.amount)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
                     }.padding(14)
                     Divider().overlay(theme.line)
@@ -541,14 +542,15 @@ struct SharedView: View {
     }
     private var settleCard: some View {
         let me = store.client.userId ?? ""
-        let balances = SettleUp.balances(paid: store.sharedExpenses.map { ($0.paidBy, $0.amountCents) }, members: store.householdMembers.map(\.userId))
+        let memberIds = store.householdMembers.map(\.userId)
+        let balances = SettleUp.balances(paid: store.sharedExpenses.map { ($0.paidBy, $0.amountCents) }, members: HouseholdPeople.participants(members: memberIds, settlements: store.activeSettlements))
         let payments = SettleUpPayments.enabled ? SettleUp.payments(SettleUpPayments.applying(store.activeSettlements, to: balances)) : SettleUp.payments(balances)
         return VStack(alignment: .leading, spacing: 8) {
             Text("Cuentas claras").font(.ui(.headline)).foregroundStyle(theme.ink)
             if payments.isEmpty { Text("Todo está al día.").font(.ui(.subheadline)).foregroundStyle(theme.muted) }
             ForEach(Array(payments.enumerated()), id: \.offset) { _, p in
                 let amount = moneyText(Double(p.cents) / 100)
-                Text(p.from == me ? trf("Le debes %@ a otro miembro.", amount) : p.to == me ? trf("Otro miembro te debe %@.", amount) : trf("Un miembro debe %@ a otro.", amount))
+                Text(HouseholdPeople.debtLine(p, me: me, members: memberIds, amount: amount))
                     .font(.ui(.subheadline)).foregroundStyle(theme.ink)
             }
             SettlePaymentsSection(payments: payments)

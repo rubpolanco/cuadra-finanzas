@@ -14,7 +14,9 @@ struct SettlePaymentsSection: View {
         if SettleUpPayments.enabled {
             let me = store.client.userId ?? ""
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(payments.filter { $0.from == me }) { p in
+                let memberIds = store.householdMembers.map(\.userId)
+                // A former member cannot be paid through the app (the table needs a current member), so no dead end button.
+                ForEach(payments.filter { $0.from == me && HouseholdPeople.who($0.to, me: me, members: memberIds) != .former }) { p in
                     Button("Registrar pago") { settling = p }.glassButton().frame(minHeight: 44)
                 }
                 if !store.activeSettlements.isEmpty {
@@ -23,7 +25,7 @@ struct SettlePaymentsSection: View {
                     ForEach(store.activeSettlements) { s in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(s.from == me ? "Pagaste a otro miembro" : s.to == me ? "Otro miembro te pagó" : "Pago entre miembros").font(.ui(.subheadline)).foregroundStyle(theme.ink)
+                                Text(HouseholdPeople.settlementLine(s, me: me, members: memberIds)).font(.ui(.subheadline)).foregroundStyle(theme.ink)
                                 Text(s.date).font(.ui(.caption)).foregroundStyle(theme.muted)
                             }
                             Spacer()

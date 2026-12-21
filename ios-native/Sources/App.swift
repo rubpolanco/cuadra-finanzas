@@ -271,7 +271,7 @@ struct SettingsView: View {
             .confirmationDialog("¿Eliminar tu cuenta?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Eliminar para siempre", role: .destructive) { Task { deleteError = await store.deleteAccount() } }
                 Button("Cancelar", role: .cancel) {}
-            } message: { Text("Se borran tu cuenta y todos tus movimientos, cuentas, deudas y metas. No se puede deshacer.") }
+            } message: { Text(store.householdMembers.count > 1 ? tr("Se borran tu cuenta y todos tus movimientos, cuentas, deudas y metas. El espacio compartido sigue con los demás miembros y tus gastos y pagos compartidos quedan como Miembro anterior. No se puede deshacer.") : tr("Se borran tu cuenta y todos tus movimientos, cuentas, deudas y metas. No se puede deshacer.")) }
             .alert("Error", isPresented: Binding(get: { deleteError != nil }, set: { if !$0 { deleteError = nil } })) { Button("OK") { deleteError = nil } } message: { Text(deleteError ?? "") }
             .alert("Respaldo", isPresented: Binding(get: { backupNote != nil }, set: { if !$0 { backupNote = nil } })) { Button("OK") { backupNote = nil } } message: { Text(backupNote ?? "") }
         }

@@ -1371,3 +1371,12 @@
 "No pudimos usar la cámara." = "We could not use the camera.";
 "Etiquetas" = "Tags";
 "No entendí la pregunta. Prueba con una de estas." = "I did not understand that question. Try one of these.";
+"Pagado por ti" = "Paid by you";
+"Otro miembro" = "Another member";
+"Miembro anterior" = "Former member";
+"Le debes %@ a un miembro anterior." = "You owe a former member %@.";
+"Un miembro anterior te debe %@." = "A former member owes you %@.";
+"Un miembro anterior participa en un saldo de %@." = "A former member is part of a %@ balance.";
+"Pagaste a un miembro anterior" = "You paid a former member";
+"Un miembro anterior te pagó" = "A former member paid you";
+"Se borran tu cuenta y todos tus movimientos, cuentas, deudas y metas. El espacio compartido sigue con los demás miembros y tus gastos y pagos compartidos quedan como Miembro anterior. No se puede deshacer." = "Your account and all your transactions, accounts, debts and goals are deleted. The shared space stays with the other members, and your shared expenses and payments remain as Former member. This cannot be undone.";
