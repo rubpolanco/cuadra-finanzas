@@ -2,10 +2,28 @@ import Foundation
 import UserNotifications
 
 @MainActor
+final class LatestReminderSchedule {
+    private var task: Task<Void, Never>?
+
+    func replace(with work: @escaping @MainActor () async -> Void) async {
+        let previous = task
+        previous?.cancel()
+        let next = Task { @MainActor in
+            await previous?.value
+            guard !Task.isCancelled else { return }
+            await work()
+        }
+        task = next
+        await next.value
+    }
+}
+
+@MainActor
 enum Reminders {
     static let key = "cuadra.reminders"
     static var enabled: Bool { UserDefaults.standard.bool(forKey: key) }
     private static let prefix = "cuadra."
+    private static let schedule = LatestReminderSchedule()
 
     static func toggle(_ on: Bool, store: Store) async {
         if on {
@@ -22,6 +40,10 @@ enum Reminders {
     }
 
     static func clear() async {
+        await schedule.replace { await removePending() }
+    }
+
+    private static func removePending() async {
         let center = UNUserNotificationCenter.current()
         let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
         center.removePendingNotificationRequests(withIdentifiers: ids)
@@ -58,11 +80,17 @@ enum Reminders {
 
     static func reschedule(recurring: [RecurringItem], debts: [Debt]) async {
         guard enabled else { return }
-        await clear()
+        await schedule.replace { await scheduleNow(recurring: recurring, debts: debts) }
+    }
+
+    private static func scheduleNow(recurring: [RecurringItem], debts: [Debt]) async {
+        await removePending()
+        guard !Task.isCancelled else { return }
         let center = UNUserNotificationCenter.current()
         let calendar = Calendar.current
         let hidden = WidgetSync.isHidden(UserDefaults.standard)
         for item in recurring where item.active {
+            guard !Task.isCancelled else { return }
             guard let day = Fmt.day.date(from: item.nextOn) else { continue }
             var parts = calendar.dateComponents([.year, .month, .day], from: day)
             parts.hour = 9
@@ -83,6 +111,7 @@ enum Reminders {
             }
         }
         for debt in debts {
+            guard !Task.isCancelled else { return }
             guard let due = debt.dueDay, (1...31).contains(due), debt.currentCents > 0 else { continue }
             let content = UNMutableNotificationContent()
             content.title = trf("Hoy vence %@", debt.name)

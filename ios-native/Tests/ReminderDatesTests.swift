@@ -45,3 +45,26 @@ import Testing
         #expect(!text.contains("28"))
     }
 }
+
+@Suite @MainActor struct ReminderScheduleQueueTests {
+    @Test func replacementWaitsForThePreviousOperation() async {
+        let schedule = LatestReminderSchedule()
+        var resume: CheckedContinuation<Void, Never>?
+        var events: [String] = []
+        let first = Task { @MainActor in
+            await schedule.replace {
+                events.append("old start")
+                await withCheckedContinuation { resume = $0 }
+                events.append("old end")
+            }
+        }
+        while resume == nil { await Task.yield() }
+        let second = Task { @MainActor in await schedule.replace { events.append("new") } }
+        await Task.yield()
+        #expect(events == ["old start"])
+        resume?.resume()
+        await first.value
+        await second.value
+        #expect(events == ["old start", "old end", "new"])
+    }
+}
