@@ -44,7 +44,7 @@ struct NetWorthView: View {
         if !b.assets.notIncluded.isEmpty {
             Label(trf("No se incluyen activos en %@ porque falta la tasa de cambio. Agrégala en Moneda y tasas.", b.assets.notIncluded.joined(separator: ", ")), systemImage: "exclamationmark.triangle.fill")
                 .font(.ui(.footnote, .semibold)).foregroundStyle(theme.warnText).frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14).glass(RoundedRectangle(cornerRadius: 14, style: .continuous), tint: theme.orange.opacity(0.18))
+                .padding(14).noticeCard(14)
         }
         timelineCard(shown)
         breakdownCard(b)

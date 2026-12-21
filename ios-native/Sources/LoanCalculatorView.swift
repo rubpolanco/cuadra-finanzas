@@ -81,7 +81,7 @@ struct LoanCalculatorView: View {
             let interest = DebtPlanner.monthlyInterest(s.principalCents, apr: apr ?? 0)
             Label(s.paymentCents <= interest ? tr("El pago no cubre los intereses mensuales. La deuda no baja.") : tr("Con este pago no se salda en 100 años."), systemImage: "exclamationmark.triangle.fill")
                 .font(.ui(.subheadline, .semibold)).foregroundStyle(theme.warnText)
-                .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass(RoundedRectangle(cornerRadius: 14, style: .continuous), tint: theme.orange.opacity(0.18))
+                .padding(14).frame(maxWidth: .infinity, alignment: .leading).noticeCard(14)
                 .accessibilityElement(children: .combine)
         } else {
             let end = DebtPlanner.payoffDate(months: s.months, from: Date()) ?? Date()
@@ -110,7 +110,7 @@ struct LoanCalculatorView: View {
             Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted)
             Text(value).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).privacy(hide && privateMode)
         }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading).glass(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
         .accessibilityElement(children: .combine)
     }
 

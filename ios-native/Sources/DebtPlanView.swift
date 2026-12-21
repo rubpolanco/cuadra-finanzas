@@ -193,7 +193,7 @@ struct PayoffPlanView: View {
             Label(text, systemImage: "exclamationmark.triangle.fill").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.warnText).privacy(privateMode)
             if !names.isEmpty { Text(trf("No se saldan: %@.", names)).font(.ui(.footnote)).foregroundStyle(theme.muted) }
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading).glass(RoundedRectangle(cornerRadius: 14, style: .continuous), tint: theme.orange.opacity(0.18))
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading).noticeCard(14)
         .accessibilityElement(children: .combine)
     }
 
@@ -223,7 +223,7 @@ struct PayoffPlanView: View {
             Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted)
             Text(value).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).privacy(privateMode)
         }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading).glass(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
         .accessibilityElement(children: .combine)
     }
 

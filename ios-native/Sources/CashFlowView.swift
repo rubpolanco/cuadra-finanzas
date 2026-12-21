@@ -118,7 +118,7 @@ struct CashFlowView: View {
 
     private func banner(_ text: String) -> some View {
         Label(text, systemImage: "exclamationmark.triangle.fill").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.warnText)
-            .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass(RoundedRectangle(cornerRadius: 14, style: .continuous), tint: theme.orange.opacity(0.18))
+            .padding(14).frame(maxWidth: .infinity, alignment: .leading).noticeCard(14)
             .privacy(privateMode).accessibilityElement(children: .combine)
     }
 
@@ -150,7 +150,7 @@ struct CashFlowView: View {
             Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted)
             Text(value).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(warn ? theme.warnText : theme.ink).fixedSize(horizontal: false, vertical: true).privacy(privateMode)
         }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading).glass(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
         .accessibilityElement(children: .combine)
     }
 

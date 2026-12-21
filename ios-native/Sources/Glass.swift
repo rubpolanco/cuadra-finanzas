@@ -73,6 +73,8 @@ extension View {
         if #available(iOS 26.0, *) { tabBarMinimizeBehavior(.onScrollDown) } else { self }
     }
     func glassCard(_ radius: CGFloat = 18) -> some View { modifier(GlassCard(radius: radius)) }
+    /// Warning banner on the content layer: a solid surface with an orange wash, not glass.
+    func noticeCard(_ radius: CGFloat = 14) -> some View { modifier(NoticeCard(radius: radius)) }
 }
 
 /// Fades the last stretch of a scroll view above the tab bar so large numbers do not smear behind it.
@@ -219,5 +221,17 @@ struct ProgressRing: View {
         .accessibilityLabel(tr("Progreso"))
         .accessibilityValue("\(Int(min(max(progress, 0), 1) * 100))%")
         .animation(.easeOut(duration: 0.8), value: progress)
+    }
+}
+
+struct NoticeCard: ViewModifier {
+    @Environment(\.cuadraTheme) private var theme
+    let radius: CGFloat
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .background(shape.fill(theme.surface))
+            .background(shape.fill(theme.orange.opacity(theme.isDark ? 0.18 : 0.12)))
+            .overlay(shape.stroke(theme.orange.opacity(0.45), lineWidth: 1))
     }
 }
