@@ -109,6 +109,23 @@ struct BugHuntBTests {
         #expect(!FileManager.default.fileExists(atPath: leftover.path))
     }
 
+    // MARK: sync
+
+    @Test func oneRefusedRowDoesNotRefuseTheWritesMergedWithIt() async {
+        let uid = "unit-test-bughuntb-merge"
+        let remote = FakeRemote()
+        remote.outcomeFor = { op in String(decoding: op.body ?? Data(), as: UTF8.self).contains("BAD") ? .rejected("400: check") : .done }
+        let store = makeStore(uid, base: ReceiptFixture.tempBase(), txs: [])
+        store.remote = remote
+        defer { store.signOutAll() }
+        for merchant in ["one", "BAD", "three"] { await store.queue("POST", "/rest/v1/transactions", ["id": merchant, "merchant": merchant], upsert: true) }
+        let ids = store.outbox.map(\.id)
+        await store.flushOutbox()
+        #expect(store.outbox.isEmpty)
+        #expect(store.rejected.map(\.op.id) == [ids[1]])
+        #expect(remote.sent.count == 4)
+    }
+
     // MARK: household
 
     @Test func anAmountThatConvertsToZeroOrATooLongDescriptionCannotBeShared() {

@@ -476,8 +476,10 @@ final class FakeRemote: RemoteSource {
     func send(_ op: PendingOp) async -> SupabaseClient.SendOutcome {
         sent.append(op.id)
         if let hook = duringSend { duringSend = nil; await hook() }
-        return sendOutcome
+        return outcomeFor?(op) ?? sendOutcome
     }
+    /// Decides the outcome per write when a test needs one write refused and its neighbours accepted.
+    var outcomeFor: ((PendingOp) -> SupabaseClient.SendOutcome)?
     var downloads = 0
     func fetchTransactions() async throws -> [Tx] { downloads += 1; await duringDownload?(); return transactionsResult }
     func fetchAccounts() async throws -> [Account] { if accountsFail { throw Failure() }; return [] }

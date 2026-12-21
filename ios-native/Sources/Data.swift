@@ -432,8 +432,10 @@ final class Store: ObservableObject {
         }
     }
     /// Merges neighbouring writes to the same endpoint: bulk upserts become one array, repeated patches of one row become one patch.
-    func nextBatch() -> (op: PendingOp, count: Int) {
+    /// `single` sends the first write alone: used after a merged request was refused, to find which write the server objects to.
+    func nextBatch(single: Bool = false) -> (op: PendingOp, count: Int) {
         let first = outbox[0]
+        if single { return (first, 1) }
         func rows(_ body: Data?) -> [[String: Any]]? {
             guard let body, let json = try? JSONSerialization.jsonObject(with: body) else { return nil }
             return (json as? [[String: Any]]) ?? (json as? [String: Any]).map { [$0] }
@@ -452,8 +454,9 @@ final class Store: ObservableObject {
         guard !flushing, let uid = client.userId else { return }
         flushing = true; defer { flushing = false }
         flushTask?.cancel()
+        var single = false
         queueLoop: while !outbox.isEmpty {
-            let batch = nextBatch()
+            let batch = nextBatch(single: single)
             // Removal is by id: the queue can change while the request is in flight (a retry inserts at the front, an account switch replaces it).
             let sentIds = Set(outbox.prefix(batch.count).map(\.id))
             let outcome = await remote.send(batch.op)
@@ -465,6 +468,8 @@ final class Store: ObservableObject {
             switch outcome {
             case .done: outbox.removeAll { sentIds.contains($0.id) }
             case .rejected(let reason):
+                // One bad row refuses the whole merged request. Send the writes one by one so only the bad one is refused, not every neighbour.
+                if batch.count > 1 { single = true; continue queueLoop }
                 // Never delete a write the server refused: keep it, with the reason, so the user can retry or discard it.
                 let moved = outbox.filter { sentIds.contains($0.id) }
                 rejected += moved.map { RejectedOp(op: $0, reason: reason) }
