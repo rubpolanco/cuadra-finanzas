@@ -2,6 +2,7 @@ import SwiftUI
 import Charts
 import UIKit
 import PhotosUI
+import VisionKit
 
 func categoryColor(_ name: String) -> Color {
     Color(hex: Catalog.info(name)?.hex ?? 0x94A3B8)
@@ -247,6 +248,7 @@ struct AddTransactionSheet: View {
     @State private var receiptItem: PhotosPickerItem?
     @State private var scanning = false
     /// The scanned photo and its text, kept in memory only until the movement is saved.
+    @State private var showCamera = false
     @State private var receiptData: Data?
     @State private var receiptLines: [String] = []
     @State private var keepPhoto = false
@@ -279,6 +281,9 @@ struct AddTransactionSheet: View {
                     PhotosPicker(selection: $receiptItem, matching: .images) { Label(scanning ? "Leyendo recibo" : "Escanear recibo", systemImage: "doc.viewfinder").font(.ui(.footnote)) }
                         .disabled(scanning)
                         .onChange(of: receiptItem) { _, item in if let item { Task { await scanReceipt(item) } } }
+                    if DocumentCamera.isSupported {
+                        Button { if DocumentCamera.denied { errorText = "Activa la cámara para Cuadra en Ajustes de iOS." } else { errorText = nil; showCamera = true } } label: { Label("Escanear con la cámara", systemImage: "camera.viewfinder").font(.ui(.footnote)) }.disabled(scanning)
+                    }
                     if receiptData != nil {
                         Toggle("Guardar foto del recibo", isOn: Binding(get: { keepPhoto }, set: { on in if on && !keepPrompted { askKeepPhoto = true } else { keepPhoto = on } }))
                     }
@@ -341,6 +346,9 @@ struct AddTransactionSheet: View {
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle(isIncome ? "Nuevo ingreso" : "Nuevo gasto")
             .onChange(of: voice.transcript) { _, text in smartText = text }
+            .fullScreenCover(isPresented: $showCamera) {
+                DocumentCamera(onImage: { data in showCamera = false; Task { scanning = true; defer { scanning = false }; await processReceipt(data) } }, onCancel: { showCamera = false }, onError: { showCamera = false; errorText = "No pudimos usar la cámara." }).ignoresSafeArea()
+            }
             .alert("¿Guardar fotos de recibos?", isPresented: $askKeepPhoto) {
                 Button("Guardar fotos") { keepPrompted = true; keepPhoto = true }
                 Button("Ahora no", role: .cancel) {}
@@ -376,6 +384,11 @@ struct AddTransactionSheet: View {
         scanning = true; errorText = nil
         defer { scanning = false; receiptItem = nil }
         guard let data = try? await item.loadTransferable(type: Data.self) else { errorText = "No pudimos leer el recibo."; return }
+        await processReceipt(data)
+    }
+    /// Reads a receipt photo from the picker or the camera and fills the form.
+    private func processReceipt(_ data: Data) async {
+        errorText = nil
         let lines = await ReceiptScanner.lines(from: data)
         let result = ReceiptParser.parse(lines)
         guard result.cents != nil || result.merchant != nil else { errorText = "No pudimos leer el recibo."; return }

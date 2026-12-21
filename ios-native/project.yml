@@ -39,6 +39,7 @@ targets:
           - Inter.ttf
           - Sora.ttf
         NSFaceIDUsageDescription: Cuadra usa Face ID para proteger tus finanzas.
+        NSCameraUsageDescription: Cuadra usa la cámara para escanear recibos. Las fotos se guardan solo en tu teléfono.
         NSMicrophoneUsageDescription: Cuadra usa el micrófono para dictar movimientos.
         NSSpeechRecognitionUsageDescription: Cuadra convierte tu voz en texto para registrar movimientos.
         UIApplicationSceneManifest:
