@@ -58,6 +58,11 @@ enum AskParser {
             return .safeToSpend
         }
 
+        // Unusual charges: asked about before any spending word is read, since "gastos inusuales" also says "gastos".
+        if query.stem("inusual", "unusual") || query.has("cargos raros", "cargo raro", "cobros raros", "cargos duplicados", "cobros duplicados", "duplicate charges", "strange charges", "suspicious charges", "algo raro") {
+            return .unusual
+        }
+
         let category = matchCategory(query)
         let merchant = category == nil ? matchMerchant(query, vocabulary.merchants) : nil
         func usesPeriod(_ build: (AskPeriod) -> AskIntent) -> AskIntent {

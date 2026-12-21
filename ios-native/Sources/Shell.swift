@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Hashable, Identifiable {
-    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review, loans, cashFlow, yearSummary, netWorth, debtPlan, paycheck
+    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review, loans, cashFlow, yearSummary, netWorth, debtPlan, paycheck, unusual
     /// A form sheet opened by a launch argument, for the screenshot workflow.
     case shot(String)
     var id: Self { self }
@@ -163,6 +163,7 @@ struct AppShell: View {
             case .cashFlow: CashFlowView()
             case .debtPlan: PayoffPlanView()
             case .paycheck: PaycheckPlanView()
+            case .unusual: UnusualView()
             case .netWorth: NetWorthView()
             case .shot(let name): ShotSheet(name: name)
             }

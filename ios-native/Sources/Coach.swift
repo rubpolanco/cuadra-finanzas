@@ -2,7 +2,7 @@ import Foundation
 
 /// On-device money coach. Plain rules over the user's own data: no network, nothing leaves the phone.
 enum Coach {
-    enum Kind: String, Equatable { case overBudget, nearBudget, billSoon, debtRate, spendingUp, subscriptions, lowSavings, trimIdea, goodSavings }
+    enum Kind: String, Equatable { case overBudget, nearBudget, billSoon, debtRate, spendingUp, subscriptions, lowSavings, trimIdea, goodSavings, unusual }
 
     struct Tip: Identifiable, Equatable {
         let kind: Kind
@@ -16,7 +16,7 @@ enum Coach {
         var severity: Int {
             switch kind {
             case .overBudget, .billSoon: return 3
-            case .nearBudget, .debtRate, .spendingUp, .lowSavings: return 2
+            case .nearBudget, .debtRate, .spendingUp, .lowSavings, .unusual: return 2
             case .subscriptions, .trimIdea, .goodSavings: return 1
             }
         }
@@ -25,7 +25,7 @@ enum Coach {
     /// Lines treated as optional spending for the trim idea.
     static let discretionary = ["Vida y ocio", "Entretenimiento"]
 
-    static func tips(transactions: [Tx], budgets: [BudgetRow], recurring: [RecurringItem], debts: [Debt], now: Date = Date(), calendar: Calendar = .current, convert: Aggregates.Convert) -> [Tip] {
+    static func tips(transactions: [Tx], budgets: [BudgetRow], recurring: [RecurringItem], debts: [Debt], unusualMore: Int = 0, now: Date = Date(), calendar: Calendar = .current, convert: Aggregates.Convert) -> [Tip] {
         var out: [Tip] = []
         let month = Fmt.month.string(from: now)
         let previous = calendar.date(byAdding: .month, value: -1, to: now).map { Fmt.month.string(from: $0) } ?? ""
@@ -70,6 +70,9 @@ enum Coach {
             out.append(Tip(kind: .subscriptions, subject: "", amount: monthly, extra: Double(found.count)))
         }
 
+        // The Home card shows three unusual charges; the tip only speaks for the ones beyond them, so the two never repeat each other.
+        if unusualMore > 0 { out.append(Tip(kind: .unusual, subject: "", amount: Double(unusualMore))) }
+
         let totals = Aggregates.totals(thisMonth, convert: convert)
         if day >= 10, let rate = Aggregates.savingsRate(totals) {
             if rate < 10 { out.append(Tip(kind: .lowSavings, subject: "", amount: Double(rate))) }
@@ -97,6 +100,7 @@ extension Coach.Tip {
         case .lowSavings: return "banknote.fill"
         case .goodSavings: return "leaf.fill"
         case .trimIdea: return "scissors"
+        case .unusual: return "exclamationmark.magnifyingglass"
         }
     }
 
@@ -114,6 +118,7 @@ extension Coach.Tip {
         case .lowSavings: return tr("Ahorro bajo este mes")
         case .goodSavings: return tr("Buen ritmo de ahorro")
         case .trimIdea: return trf("Recorta 10%% en %@", tr(subject))
+        case .unusual: return amount < 2 ? tr("Un cargo inusual más por revisar") : trf("%lld cargos inusuales más por revisar", Int(amount))
         }
     }
 
@@ -127,6 +132,7 @@ extension Coach.Tip {
         case .subscriptions: return trf("Suman cerca de %@ al mes. Agrégalos en Recurrentes.", moneyText(amount))
         case .lowSavings: return trf("Estás guardando %lld%% de tus ingresos. Una meta común es 20%%.", Int(amount))
         case .goodSavings: return trf("Guardas %lld%% de tus ingresos, unos %@. Considera moverlo a una meta.", Int(amount), moneyText(extra))
+        case .unusual: return tr("Ábrelos desde la tarjeta Cargos inusuales.")
         case .trimIdea: return trf("Si repites este mes, ahorras cerca de %@ al año.", moneyText(amount))
         }
     }

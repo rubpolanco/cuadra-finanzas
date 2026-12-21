@@ -21,6 +21,7 @@ extension AskDestination {
         case .calendar: return .sheet(.calendar)
         case .subscriptions: return .sheet(.subscriptions)
         case .summary: return .sheet(.summary)
+        case .unusual: return .sheet(.unusual)
         }
     }
 
@@ -38,6 +39,7 @@ extension AskDestination {
         case .calendar: return "Ver calendario"
         case .subscriptions: return "Ver suscripciones"
         case .summary: return "Ver resumen"
+        case .unusual: return "Ver cargos inusuales"
         }
     }
 }
