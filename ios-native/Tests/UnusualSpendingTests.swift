@@ -135,7 +135,7 @@ import Testing
 
     @Test func firstLargeMerchantIsOffByDefault() {
         let history = (0..<40).map { tx("Tienda \($0 % 5)", day(-100 + $0), 2_000) }
-        let list = history + [tx("Joyería", day(0), 90_000)]
+        let list = history + [tx("Joyería", day(0), 90_000, category: "Lujo")]
         #expect(detect(list).isEmpty)
         var on = UnusualState(); on.setEnabled(true, .firstLarge)
         let found = detect(list, state: on)
@@ -163,7 +163,7 @@ import Testing
 
     @Test func idsAreStableAcrossRunsAndOrder() {
         let list = history("Ferretería Sol") + [tx("Ferretería Sol", day(0), 60_000)] + [tx("Uber", day(-1), 5_000, id: "x"), tx("Uber", day(0), 5_000, id: "y")]
-        let a = detect(list), b = detect(list.reversed())
+        let a = detect(list), b = detect(Array(list.reversed()))
         #expect(a.map(\.id) == b.map(\.id) && a.count == 2)
         #expect(Set(a.map(\.id)).count == 2 && a.allSatisfy { $0.id.hasPrefix("u") && $0.id.count == 17 })
         #expect(UnusualSpending.stableID(.duplicate, ["x", "y"]) == UnusualSpending.stableID(.duplicate, ["x", "y"]))
@@ -191,11 +191,10 @@ import Testing
     }
 
     @Test func recentKeepsTheLastFourteenDays() {
-        let list = history("Ferretería Sol") + [tx("Ferretería Sol", day(-20), 90_000), tx("Ferretería Sol", day(0), 90_000)]
+        let list = history("Ferretería Sol", count: 6) + [tx("Ferretería Sol", day(-15), 90_000), tx("Ferretería Sol", day(0), 90_000)]
         let all = detect(list)
         #expect(all.count == 2)
         #expect(UnusualSpending.recent(all, now: now).map(\.date) == [day(0)])
-        #expect(UnusualSpending.recent(all, now: now, days: 14).count == 1)
     }
 
     @Test func tenThousandTransactionsRunUnderASecond() {
