@@ -118,7 +118,6 @@ struct PayoffPlanView: View {
                 ToolbarItem(placement: .topBarLeading) { Button { showLoan = true } label: { Label("Calculadora de préstamos", systemImage: "function") } }
                 ToolbarItem(placement: .topBarTrailing) { Button("Listo") { dismiss() } }
             }
-            .pinnedAction("Listo", enabled: true) { dismiss() }
             .sheet(isPresented: $showLoan) { LoanCalculatorView() }
         }
     }

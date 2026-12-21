@@ -50,7 +50,6 @@ struct LoanCalculatorView: View {
             .navigationTitle("Calculadora de préstamos")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Listo") { dismiss() } } }
-            .pinnedAction("Listo", enabled: true) { dismiss() }
         }
     }
 

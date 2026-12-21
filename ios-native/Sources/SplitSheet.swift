@@ -80,7 +80,6 @@ struct SplitSheet: View {
             .pinnedAction("Guardar división", enabled: valid) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Guardar") { saveTapped() }.disabled(!valid) }
             }
             .onAppear {
                 guard rows.isEmpty else { return }
