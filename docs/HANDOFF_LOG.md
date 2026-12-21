@@ -29,3 +29,12 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Half done: receipts package share and import remains the next physical device check. The known Unusual spending and Paycheck planner product limits remain documented in section 5.
 - SQL run or pending: none. Flags: none. New user-data files: none. Sign out, Delete account and Erase local data behavior is unchanged.
 - Not verified on a physical device: v90, the private paycheck blur, the XXL amount behavior and receipts package handling.
+
+## 2026-12-21, Codex continued
+
+- Commits: `7984fc6`, receipt save failure and destructive flow hardening; `69f8c56`, goal pace session cleanup. Build `50840239874` and Test `50840239947` are green on the current head. The receipt commit also had green Build `50836795182` and Test `50836795079`.
+- Built: when a receipt photo cannot be stored after its transaction is saved, the app now says so instead of silently closing as if both succeeded. Erase local data and Delete account confirmations mention receipts. `InfoPlist.strings` supplies the English camera permission. The device local `GoalPaceLog` is removed by the common cleanup used by sign out, Delete account and Erase local data, with focused and lifecycle regression tests. No money calculation, stored format, entitlement, migration or existing money test changed.
+- Half done: the `.cuadrareceipts` package encode and decode roundtrip is covered by tests, but sharing the plain folder through ShareLink and importing it through Files still needs a physical iPhone check. The short outbox crash window, first camera page only and deferred temp export cleanup remain documented in section 5.
+- Owner decision in chat: "keep going" authorized continuing the documented sequence. No new IPA was requested in this continuation; v90 remains the latest local IPA.
+- SQL run or pending: none. Flags: none. New user data files: none. `InfoPlist.strings` is a localization resource, not user data. Existing receipts and goal pace data are removed on sign out, Delete account and Erase local data.
+- Not verified on a physical device: the receipt alerts and confirmations, English camera permission, receipt package share and import, goal pace cleanup and the existing v90 app.
