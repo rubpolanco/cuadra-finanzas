@@ -109,6 +109,8 @@ struct ReceiptsStorageView: View {
     @State private var years = 3
     @State private var confirm = false
     @State private var note: String?
+    @State private var showImporter = false
+    @State private var packageNote: String?
     private var doomed: Int {
         Calendar.current.date(byAdding: .year, value: -years, to: Date()).map { ReceiptStore.older(than: $0, refs: store.receipts).count } ?? 0
     }
@@ -127,6 +129,24 @@ struct ReceiptsStorageView: View {
                     Button(role: .destructive) { confirm = true } label: { Text(trf("Borrar %lld recibos", doomed)).frame(minHeight: 44) }.disabled(doomed == 0)
                     if let note { Text(note).font(.ui(.footnote)).foregroundStyle(theme.muted) }
                 }.listRowBackground(RowGlass())
+            }
+            Section {
+                if let uid = store.activeUid, !store.receipts.isEmpty {
+                    ShareLink(item: ReceiptPackageFile(refs: store.receipts, uid: uid, base: store.receiptsBase), preview: SharePreview("Cuadra-recibos.\(ReceiptPackage.ext)")) { Label("Exportar fotos de recibos", systemImage: "square.and.arrow.up").frame(minHeight: 44) }
+                }
+                Button { showImporter = true } label: { Label("Importar fotos de recibos", systemImage: "square.and.arrow.down").frame(minHeight: 44) }.disabled(store.isDemo)
+                if let packageNote { Text(packageNote).font(.ui(.footnote)).foregroundStyle(theme.muted) }
+            } footer: { Text("El paquete es una carpeta con las fotos. La copia en JSON no lleva fotos.") }.listRowBackground(RowGlass())
+        }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [ReceiptPackage.type, .package, .folder]) { result in
+            guard case .success(let url) = result, let uid = store.activeUid else { return }
+            let base = store.receiptsBase, ids = Set(store.transactions.compactMap(\.id))
+            Task {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                let outcome = await Task.detached { try? ReceiptPackage.importPackage(at: url, uid: uid, base: base, txIds: ids) }.value
+                store.reloadReceipts()
+                packageNote = outcome.map { trf("Importados: %lld. Ya estaban: %lld. Sin movimiento: %lld.", $0.imported, $0.duplicates, $0.unlinked) } ?? tr("El archivo no es un paquete de recibos válido.")
             }
         }
         .scrollContentBackground(.hidden).background(AuroraBackground())

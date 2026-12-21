@@ -118,7 +118,7 @@ struct ReportDocument: Sendable {
 
 enum ReportExport {
     enum Failure: Error { case locked, write }
-    private static let prefixes = ["Cuadra-informe-", "Cuadra-resumen-"]
+    private static let prefixes = ["Cuadra-informe-", "Cuadra-resumen-", "Cuadra-recibos-"]
 
     /// Writes a file others can pick up, readable only while the phone is unlocked. Removed by `cleanup` on the next launch.
     static func write(_ data: Data, name: String) throws -> URL {

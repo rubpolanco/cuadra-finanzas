@@ -1361,3 +1361,11 @@
 "Espacio usado" = "Space used";
 "Las fotos están solo en este iPhone. Nada se borra solo." = "Photos are only on this iPhone. Nothing is deleted automatically.";
 "Las fotos se borran de este iPhone. Los movimientos se quedan. No se puede deshacer." = "Photos are deleted from this iPhone. The entries stay. This cannot be undone.";
+"Exportar fotos de recibos" = "Export receipt photos";
+"Importar fotos de recibos" = "Import receipt photos";
+"El paquete es una carpeta con las fotos. La copia en JSON no lleva fotos." = "The package is a folder with the photos. The JSON backup does not include photos.";
+"Importados: %lld. Ya estaban: %lld. Sin movimiento: %lld." = "Imported: %1$lld. Already kept: %2$lld. Without an entry: %3$lld.";
+"El archivo no es un paquete de recibos válido." = "The file is not a valid receipt package.";
+"Escanear con la cámara" = "Scan with the camera";
+"Activa la cámara para Cuadra en Ajustes de iOS." = "Turn on the camera for Cuadra in iOS Settings.";
+"No pudimos usar la cámara." = "We could not use the camera.";

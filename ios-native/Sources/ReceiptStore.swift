@@ -157,6 +157,24 @@ enum ReceiptStore {
         writeIndex(merged, uid: uid, base: base)
         return merged
     }
+    /// Adds a photo that already exists as a JPEG (a package import). False when the id or the original hash is already kept; nothing is overwritten.
+    static func adopt(_ ref: ReceiptRef, jpeg: Data, uid: String, base: URL) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        var refs = readIndex(uid: uid, base: base)
+        if refs.contains(where: { $0.id == ref.id || $0.sha256 == ref.sha256 }) { return false }
+        guard let thumb = downsampled(jpeg, edge: thumbEdge) else { return false }
+        let kept = ReceiptRef(id: ref.id, txId: ref.txId, addedAt: ref.addedAt, bytes: jpeg.count + thumb.count, ocrText: ref.ocrText, sha256: ref.sha256)
+        do {
+            try FileManager.default.createDirectory(at: folder(uid: uid, base: base), withIntermediateDirectories: true)
+            try jpeg.write(to: imageURL(kept, uid: uid, base: base), options: [.atomic, .completeFileProtection])
+            try thumb.write(to: thumbURL(kept, uid: uid, base: base), options: [.atomic, .completeFileProtection])
+        } catch {
+            try? FileManager.default.removeItem(at: imageURL(kept, uid: uid, base: base)); try? FileManager.default.removeItem(at: thumbURL(kept, uid: uid, base: base))
+            return false
+        }
+        refs.append(kept)
+        return writeIndex(refs, uid: uid, base: base)
+    }
     /// Moves everything kept under one user id to another (local data adopted by an account).
     static func move(from old: String, to new: String, base: URL) {
         lock.lock(); defer { lock.unlock() }
