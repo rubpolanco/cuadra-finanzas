@@ -114,7 +114,7 @@ struct PaycheckPlanView: View {
         let note = check.expected
             ? trf("Llega el %@. El siguiente pago es el %@.", payDateText(check.date), payDateText(next))
             : trf("Llegó el %@. El siguiente pago es el %@.", payDateText(check.date), payDateText(next))
-        AmountHero(title: "Monto de tu pago", text: $amountText, note: note)
+        AmountHero(title: "Monto de tu pago", text: $amountText, note: note, hideAmount: privateMode)
         remainingCard(out)
         if paycheckCents > 0 { chartCard }
         if !out.skipped.isEmpty {
@@ -148,7 +148,7 @@ struct PaycheckPlanView: View {
         let short = out.shortfallCents
         return VStack(alignment: .leading, spacing: 6) {
             Text("Por asignar").font(.ui(.caption)).foregroundStyle(theme.muted)
-            Text((over ? "−" : "") + money(abs(remaining))).font(.sora(size: 30, .bold)).foregroundStyle(tint).fixedSize(horizontal: false, vertical: true).privacy(privateMode)
+            Text((over ? "−" : "") + money(abs(remaining))).font(.sora(size: 30, .bold)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.5).privacy(privateMode)
             Label(state, systemImage: icon).font(.ui(.subheadline, .semibold)).foregroundStyle(tint)
             if short > 0 {
                 Label(trf("Tu pago no cubre todo, faltan %@", money(short)), systemImage: "exclamationmark.circle.fill").font(.ui(.footnote, .semibold)).foregroundStyle(theme.warnText).fixedSize(horizontal: false, vertical: true).privacy(privateMode)

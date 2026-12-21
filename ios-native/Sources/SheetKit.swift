@@ -62,6 +62,7 @@ struct AmountHero: View {
     var currency: String = Money.base
     var note: String? = nil
     var noteColor: Color? = nil
+    var hideAmount = false
     @Environment(\.cuadraTheme) private var theme
 
     var body: some View {
@@ -72,6 +73,7 @@ struct AmountHero: View {
                 TextField("0", text: $text, prompt: Text("0").foregroundStyle(theme.muted.opacity(0.65))).keyboardType(.decimalPad).font(.sora(size: 38)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.5)
                     .accessibilityLabel(LocalizedStringKey(title)).accessibilityValue(text.isEmpty ? "" : "\(text) \(currency)")
             }
+            .privacy(hideAmount)
             if let note { Text(note).font(.ui(.footnote)).foregroundStyle(noteColor ?? theme.muted).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading)
