@@ -225,6 +225,20 @@ jobs:
             shoot n-xxl-pregunta $mode -cuadra.demo 1 -cuadra.sheet chat -cuadra.ask 1 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
             shoot n-agregar-recibo $mode -cuadra.demo 1 -cuadra.sheet add -cuadra.shotReceipt 1
             shoot n-xxl-agregar-recibo $mode -cuadra.demo 1 -cuadra.sheet add -cuadra.shotReceipt 1 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            # unusual spending and paycheck planner, synthetic and in memory only
+            shoot n-inusuales-inicio $mode -cuadra.demo 1 -cuadra.seed unusual -cuadra.page 0 -cuadra.scroll unusual
+            shoot n-inusuales $mode -cuadra.demo 1 -cuadra.seed unusual -cuadra.sheet inusuales
+            shoot n-inusuales-ajustes $mode -cuadra.demo 1 -cuadra.seed unusual -cuadra.sheet inusuales-ajustes
+            shoot n-xxl-inusuales $mode -cuadra.demo 1 -cuadra.seed unusual -cuadra.sheet inusuales -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot n-legado-inusuales $mode -cuadra.demo 1 -cuadra.seed unusual -cuadra.sheet inusuales -cuadra.legacyUI 1
+            shoot n-privado-inusuales $mode -cuadra.demo 1 -cuadra.seed unusual -cuadra.sheet inusuales -cuadra.private 1
+            shoot n-pago-inicio $mode -cuadra.demo 1 -cuadra.seed paycheck -cuadra.page 0 -cuadra.scroll paycheck
+            shoot n-pago-plan $mode -cuadra.demo 1 -cuadra.seed paycheck -cuadra.sheet plan-de-tu-pago
+            shoot n-pago-ajustes $mode -cuadra.demo 1 -cuadra.seed paycheck -cuadra.sheet pago-ajustes
+            shoot n-xxl-pago-plan $mode -cuadra.demo 1 -cuadra.seed paycheck -cuadra.sheet plan-de-tu-pago -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
+            shoot n-legado-pago-plan $mode -cuadra.demo 1 -cuadra.seed paycheck -cuadra.sheet plan-de-tu-pago -cuadra.legacyUI 1
+            shoot n-privado-pago-plan $mode -cuadra.demo 1 -cuadra.seed paycheck -cuadra.sheet plan-de-tu-pago -cuadra.private 1
+            shoot n-pago-flujo $mode -cuadra.demo 1 -cuadra.seed paycheck-confirmed -cuadra.sheet flujo -cuadra.scroll end
           done
       - uses: actions/upload-artifact@v4
         with:

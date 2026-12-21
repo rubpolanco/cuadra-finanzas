@@ -14,7 +14,8 @@ struct UnusualCard: View {
 
     var body: some View {
         let list = UnusualSpending.recent(store.unusualOpen, now: Date())
-        if !list.isEmpty {
+        Group {
+            if !list.isEmpty {
                 Button { show = true } label: {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
@@ -29,8 +30,9 @@ struct UnusualCard: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(tr("Abre la lista de cargos inusuales"))
-                .sheet(isPresented: $show) { UnusualView() }
+            }
         }
+        .sheet(isPresented: $show) { UnusualView() }
     }
 
     private func row(_ f: UnusualSpending.Finding) -> some View {
@@ -179,12 +181,7 @@ struct UnusualSettingsLink: View {
     @Environment(\.cuadraTheme) private var theme
     var body: some View {
         NavigationLink { UnusualSettingsView() } label: {
-            Label {
-                Text("Cargos inusuales")
-            } icon: {
-                Image(systemName: "exclamationmark.magnifyingglass").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 30, height: 30).background(theme.orange, in: RoundedRectangle(cornerRadius: 8, style: .continuous)).accessibilityHidden(true)
-            }
+            Label("Cargos inusuales", systemImage: "exclamationmark.magnifyingglass").labelStyle(.tile(theme.warnText))
         }
     }
 }

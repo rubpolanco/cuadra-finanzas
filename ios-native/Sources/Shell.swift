@@ -9,7 +9,7 @@ enum ShellSheet: Hashable, Identifiable {
 
 /// Opens a form sheet on the first demo record, so the screenshot workflow can reach sheets that need an item.
 struct ShotSheet: View {
-    static let names: Set<String> = ["pagar", "aportar", "transferir", "conciliar", "editar", "recurrente", "deuda", "cuenta", "meta", "backtap", "applepay", "simular", "comandos", "nombre", "clave", "importar", "monedas", "moneda-nueva", "oferta", "prestamo", "regla", "presupuesto-editar", "pago-cuentas", "informe", "calculadora", "dividir", "reglas", "reglas-previa", "revisar", "hogar-presupuesto", "recibo-visor", "recibos"]
+    static let names: Set<String> = ["pagar", "aportar", "transferir", "conciliar", "editar", "recurrente", "deuda", "cuenta", "meta", "backtap", "applepay", "simular", "comandos", "nombre", "clave", "importar", "monedas", "moneda-nueva", "oferta", "prestamo", "regla", "presupuesto-editar", "pago-cuentas", "informe", "calculadora", "dividir", "reglas", "reglas-previa", "revisar", "hogar-presupuesto", "recibo-visor", "recibos", "inusuales-ajustes", "pago-ajustes"]
     let name: String
     @EnvironmentObject var store: Store
     var body: some View {
@@ -40,6 +40,8 @@ struct ShotSheet: View {
         case "hogar-presupuesto": ScrollView { HouseholdBudgetSection(householdId: store.activeHouseholdId ?? "").padding(16) }.background(AuroraBackground())
         case "recibo-visor": ShotReceipts(viewer: true)
         case "recibos": ShotReceipts(viewer: false)
+        case "inusuales-ajustes": NavigationStack { UnusualSettingsView() }
+        case "pago-ajustes": PaycheckSettingsSheet()
         case "pago-cuentas": SettleRecordSheet(payment: SettleUp.Payment(from: "", to: "demo-member", cents: 310_000))
         case "oferta": LocalOfferSheet(offer: LocalOffer(transactions: 42, accounts: 3, total: 61))
         case "prestamo": AddLoanSheet()
@@ -79,6 +81,7 @@ struct AppShell: View {
         case "patrimonio": return .netWorth
         case "plan-pago": return .debtPlan
         case "plan-de-tu-pago": return .paycheck
+        case "inusuales": return .unusual
         case "anual": return .yearSummary
         case "shared": return .shared
         case "profile": return .profile

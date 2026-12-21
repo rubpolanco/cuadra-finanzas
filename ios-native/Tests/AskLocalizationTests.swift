@@ -52,6 +52,9 @@ import Foundation
         "%@: llevas %@ de %@, el %lld%%. Faltan %@.",
         "%lld metas: llevas %@ de %@, el %lld%%.",
         "%@: %lld%%, faltan %@",
+        "Tu pago de %@ se reparte así: %@ reservados para pagos y deudas, %@ para sobres, %@ para metas y %@ sin asignar.",
+        "Tu pago no cubre todo: faltan %@.",
+        "Sin tipo de cambio, no incluidos: %@.",
     ]
 
     @Test(arguments: formatKeys)

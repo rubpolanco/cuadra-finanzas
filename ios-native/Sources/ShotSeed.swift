@@ -53,6 +53,7 @@ extension Store {
     /// Synthetic data for the newer screens, in memory only. Demo sessions with -cuadra.seed.
     func seedNewScreens() {
         let cal = Calendar.current, now = Date()
+        func daysFromNow(_ n: Int) -> String { Fmt.day.string(from: cal.date(byAdding: .day, value: n, to: now) ?? now) }
         func monthsAgo(_ n: Int) -> Date { cal.date(byAdding: .month, value: -n, to: now) ?? now }
         func monthEnd(_ n: Int) -> String {
             let end = cal.dateInterval(of: .month, for: monthsAgo(n))?.end ?? now
@@ -101,6 +102,31 @@ extension Store {
                 HouseholdBudgets.Row(id: "demo-b2", householdId: id, category: "Hogar y servicios", month: month, plannedCents: 300_000, updatedBy: nil),
                 HouseholdBudgets.Row(id: "demo-b3", householdId: id, category: "Vida y ocio", month: month, plannedCents: 500_000, updatedBy: nil),
             ]
+        }
+        if ShotArgs.seeds("unusual"), !transactions.contains(where: { $0.id?.hasPrefix("shot-u") == true }) {
+            let account = accounts.first?.name ?? "Cuenta Demo"
+            for n in 1...4 {
+                transactions.append(Tx(id: "shot-u-market-\(n)", merchant: "Mercado Jardín", category: "Alimentación", accountName: account, amountCents: -110_000, currency: Money.base, occurredOn: daysFromNow(-n * 24), reviewed: true, tags: nil))
+            }
+            transactions.append(Tx(id: "shot-u-market-now", merchant: "Mercado Jardín", category: "Alimentación", accountName: account, amountCents: -650_000, currency: Money.base, occurredOn: daysFromNow(0), reviewed: false, tags: nil))
+            for n in 1...8 {
+                transactions.append(Tx(id: "shot-u-health-\(n)", merchant: "Salud Demo \(n)", category: "Salud", accountName: account, amountCents: -52_000, currency: Money.base, occurredOn: daysFromNow(-n * 18), reviewed: true, tags: nil))
+            }
+            transactions.append(Tx(id: "shot-u-health-now", merchant: "Clínica Central", category: "Salud", accountName: account, amountCents: -420_000, currency: Money.base, occurredOn: daysFromNow(-1), reviewed: false, tags: nil))
+            transactions.append(Tx(id: "shot-u-copy-1", merchant: "Cafetería Norte", category: "Vida y ocio", accountName: account, amountCents: -175_000, currency: Money.base, occurredOn: daysFromNow(-1), reviewed: true, tags: nil))
+            transactions.append(Tx(id: "shot-u-copy-2", merchant: "Cafetería Norte", category: "Vida y ocio", accountName: account, amountCents: -175_000, currency: Money.base, occurredOn: daysFromNow(0), reviewed: false, tags: nil))
+        }
+        if ShotArgs.seeds("paycheck") {
+            if !recurringItems.contains(where: { $0.id == "shot-pay-income" }) {
+                recurringItems.append(RecurringItem(id: "shot-pay-income", name: "Pago mensual", amountCents: 18_500_000, currency: Money.base, category: "Ingresos", accountId: accounts.first?.id, type: "income", frequency: "monthly", nextOn: daysFromNow(2), active: true))
+            }
+            if !goals.contains(where: { $0.id == "shot-pay-goal" }) {
+                goals.append(Goal(id: "shot-pay-goal", name: "Reserva de viaje", targetCents: 12_000_000, currentCents: 4_200_000, currency: Money.base, deadline: daysFromNow(120)))
+            }
+        }
+        if ShotArgs.seeds("paycheck-confirmed") {
+            let payDay = daysFromNow(0), nextPayDay = daysFromNow(14)
+            paycheck.confirmed[payDay] = PaycheckSettings.Confirmed(payDate: payDay, nextPayDate: nextPayDay, paycheckCents: 18_500_000, confirmedAt: ISO8601DateFormatter().string(from: now), month: Fmt.month.string(from: now), envelopeCents: ["Alimentación": 180_000], reservedCents: 420_000)
         }
     }
 }
