@@ -456,6 +456,7 @@ struct BudgetsView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @State private var showBudgetEdit = false
+    @State private var showPaycheck = false
     @State private var showMove = UserDefaults.standard.string(forKey: "cuadra.sheet") == "envelope"
     private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
     private var monthKey: String { let f = Fmt.month; return f.string(from: Date()) }
@@ -494,6 +495,8 @@ struct BudgetsView: View {
                         Button { showMove = true } label: { Label("Mover entre sobres", systemImage: "arrow.left.arrow.right").font(.ui(.subheadline, .semibold)).lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44) }
                             .glassButton()
                     }
+                    Button { showPaycheck = true } label: { Label("Plan de tu pago", systemImage: "banknote").font(.ui(.subheadline, .semibold)).lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44) }
+                        .glassButton()
                     if store.budgets.isEmpty {
                         EmptyState(icon: "chart.pie", title: "Define tu presupuesto", message: "Asigna un monto a cada categoría y mira cuánto te queda en el mes.", action: "Definir presupuesto") { showBudgetEdit = true }
                     } else {
@@ -538,6 +541,7 @@ struct BudgetsView: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Editar") { showBudgetEdit = true } } }
             .sheet(isPresented: $showBudgetEdit) { BudgetEditSheet() }
             .sheet(isPresented: $showMove) { EnvelopeMoveSheet(rows: moveRows, month: monthKey) }
+            .sheet(isPresented: $showPaycheck) { PaycheckPlanView() }
             .refreshable { await store.load() }
         }
     }

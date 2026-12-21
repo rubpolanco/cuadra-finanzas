@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Hashable, Identifiable {
-    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review, loans, cashFlow, yearSummary, netWorth, debtPlan
+    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review, loans, cashFlow, yearSummary, netWorth, debtPlan, paycheck
     /// A form sheet opened by a launch argument, for the screenshot workflow.
     case shot(String)
     var id: Self { self }
@@ -78,6 +78,7 @@ struct AppShell: View {
         case "flujo": return .cashFlow
         case "patrimonio": return .netWorth
         case "plan-pago": return .debtPlan
+        case "plan-de-tu-pago": return .paycheck
         case "anual": return .yearSummary
         case "shared": return .shared
         case "profile": return .profile
@@ -161,6 +162,7 @@ struct AppShell: View {
             case .loans: LoansView()
             case .cashFlow: CashFlowView()
             case .debtPlan: PayoffPlanView()
+            case .paycheck: PaycheckPlanView()
             case .netWorth: NetWorthView()
             case .shot(let name): ShotSheet(name: name)
             }
@@ -176,6 +178,7 @@ struct MoreView: View {
     private struct Entry: Identifiable { let id: String; let title: String; let detail: String; let icon: String; let color: UInt32; let page: MorePage?; let sheet: ShellSheet? }
     private let planning = [
         Entry(id: "p", title: "Presupuesto", detail: "Planifica tu dinero", icon: "chart.pie.fill", color: 0x2F7DE1, page: .budgets, sheet: nil),
+        Entry(id: "pc", title: "Plan de tu pago", detail: "Reparte tu próximo pago", icon: "banknote.fill", color: 0x2F7DE1, page: nil, sheet: .paycheck),
         Entry(id: "g", title: "Plan y metas", detail: "Ahorro con fecha", icon: "target", color: 0x2F9E6E, page: .goals, sheet: nil),
         Entry(id: "d", title: "Deudas", detail: "Plan de pagos y progreso", icon: "creditcard.fill", color: 0xDB2F5F, page: .debts, sheet: nil),
         Entry(id: "nw", title: "Patrimonio", detail: "Activos, deudas e historial", icon: "chart.xyaxis.line", color: 0x2F7DE1, page: nil, sheet: .netWorth),
