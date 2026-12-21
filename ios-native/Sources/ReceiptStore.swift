@@ -151,9 +151,9 @@ enum ReceiptStore {
     @discardableResult
     static func sweepOrphans(txs: [Tx], uid: String, base: URL, dropUnlinked: Bool = true) -> [ReceiptRef] {
         let refs = loadIndex(uid: uid, base: base)
-        let kept = dropUnlinked ? remove(ids: Set(ReceiptIndex.orphans(refs: refs, txs: txs).map(\.id)), uid: uid, base: base) : refs
         // An index file that exists but gave no rows could not be read (phone locked, damaged): it says nothing about which photos are strays.
-        if refs.isEmpty, FileManager.default.fileExists(atPath: indexURL(uid: uid, base: base).path) { return kept }
+        if refs.isEmpty, FileManager.default.fileExists(atPath: indexURL(uid: uid, base: base).path) { return refs }
+        let kept = dropUnlinked ? remove(ids: Set(ReceiptIndex.orphans(refs: refs, txs: txs).map(\.id)), uid: uid, base: base) : refs
         let known = Set(kept.flatMap { ["\($0.id).jpg", "\($0.id).thumb.jpg"] })
         let dir = folder(uid: uid, base: base)
         for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where !known.contains(name) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
