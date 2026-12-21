@@ -105,7 +105,7 @@ struct AssetDetailSheet: View {
             if let asset {
                 let history = store.wealth.valuations.filter { $0.assetId == assetId }.sorted { $0.date != $1.date ? $0.date > $1.date : $0.id > $1.id }
                 Form {
-                    Section { AmountHero(title: "Valor nuevo", text: $valueText, currency: asset.currency, note: history.first.map { trf("Último valor: %@ el %@.", moneyText(Double($0.valueCents) / 100, currency: asset.currency), netWorthDayLabel($0.date)) }) }
+                    Section { AmountHero(title: "Valor nuevo", text: $valueText, currency: asset.currency, note: privateMode ? nil : history.first.map { trf("Último valor: %@ el %@.", moneyText(Double($0.valueCents) / 100, currency: asset.currency), netWorthDayLabel($0.date)) }) }
                     Section { DatePicker("Fecha del valor", selection: $date, in: ...Date(), displayedComponents: .date) }.listRowBackground(RowGlass())
                     if let gain = NetWorth.gain(of: asset, store.wealth.valuations) { Section { gainRow(gain, asset.currency) }.listRowBackground(RowGlass()) }
                     Section("Historial") {

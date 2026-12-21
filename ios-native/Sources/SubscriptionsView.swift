@@ -5,6 +5,7 @@ struct SubscriptionsView: View {
     @EnvironmentObject private var store: Store
     @Environment(\.cuadraTheme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("cuadra.private") private var privateMode = false
 
     private var subscriptions: [SubscriptionDetector.Subscription] {
         SubscriptionDetector.detect(store.transactions, now: Date()) { store.converted($0, from: $1) }
@@ -35,8 +36,8 @@ struct SubscriptionsView: View {
         let monthly = SubscriptionDetector.monthlyTotal(items)
         return VStack(alignment: .leading, spacing: 4) {
             Text("Cuestan al mes").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted)
-            Text(moneyText(monthly)).font(.sora(size: 32)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.5).privacy(UserDefaults.standard.bool(forKey: "cuadra.private"))
-            Text(trf("%@ al año", moneyText(monthly * 12))).font(.ui(.subheadline)).foregroundStyle(theme.muted)
+            Text(moneyText(monthly)).font(.sora(size: 32)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.5).privacy(privateMode)
+            Text(trf("%@ al año", moneyText(monthly * 12))).font(.ui(.subheadline)).foregroundStyle(theme.muted).privacy(privateMode)
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(18)
         .accessibilityElement(children: .combine)
@@ -48,17 +49,17 @@ struct SubscriptionsView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(item.merchant).font(.ui(.headline)).foregroundStyle(theme.ink).lineLimit(1)
                     Spacer(minLength: 8)
-                    Text(moneyText(item.amount)).font(.ui(.headline)).foregroundStyle(theme.ink).lineLimit(1)
+                    Text(moneyText(item.amount)).font(.ui(.headline)).foregroundStyle(theme.ink).lineLimit(1).privacy(privateMode)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.merchant).font(.ui(.headline)).foregroundStyle(theme.ink)
-                    Text(moneyText(item.amount)).font(.ui(.headline)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(moneyText(item.amount)).font(.ui(.headline)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6).privacy(privateMode)
                 }
             }
             Text(trf("%@ · próximo cobro %@", tr(label(item.period)), item.nextDate.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(AppLanguage.current.locale))))
                 .font(.ui(.subheadline)).foregroundStyle(theme.muted)
             if item.priceWentUp, let before = item.previousAmount {
-                Label(trf("Subió de %@ a %@", moneyText(before), moneyText(item.amount)), systemImage: "arrow.up.right").font(.ui(.footnote, .semibold)).foregroundStyle(theme.warnText)
+                Label(trf("Subió de %@ a %@", moneyText(before), moneyText(item.amount)), systemImage: "arrow.up.right").font(.ui(.footnote, .semibold)).foregroundStyle(theme.warnText).privacy(privateMode)
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(18)
