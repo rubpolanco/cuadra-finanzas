@@ -7,7 +7,7 @@ struct CoachCard: View {
     @State private var phrased: [String: String] = [:]
 
     private var tips: [Coach.Tip] {
-        Array(Coach.tips(transactions: store.transactions, budgets: store.budgets, recurring: store.recurringItems, debts: store.debts) { store.converted($0, from: $1) }.prefix(3))
+        Array(Coach.tips(transactions: store.transactions, budgets: store.budgets, recurring: store.recurringItems, debts: store.debts, unusualMore: max(0, UnusualSpending.recent(store.unusualOpen, now: Date()).count - 3)) { store.converted($0, from: $1) }.prefix(3))
     }
 
     var body: some View {

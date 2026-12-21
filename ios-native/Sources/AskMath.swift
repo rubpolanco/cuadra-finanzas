@@ -26,6 +26,8 @@ struct AskData {
     /// Assets added by hand, in base cents. Zero when there are none, so net worth is accounts less debts as before.
     var assetsCents = 0
     var subscriptionCount = 0
+    /// Open unusual charges of the last 14 days, from UnusualSpending.
+    var unusual: [UnusualSpending.Finding] = []
     var safe: SafeToSpend.Breakdown? = nil
     /// Currencies in use that have no exchange rate; they are counted 1 to 1 and the answer says so.
     var missingRates: Set<String> = []

@@ -9,14 +9,14 @@ enum AskIntent: Equatable {
     case compare(AskPeriod, category: String?, merchant: String?)
     case budgetLeft(category: String?)
     case upcoming(days: Int)
-    case subscriptions, debts, netWorth, balances, safeToSpend
+    case subscriptions, debts, netWorth, balances, safeToSpend, unusual
     case goals(name: String?)
     case unknown
 }
 
 /// The screen an answer can open.
 enum AskDestination: Equatable {
-    case transactions, budget, goals, debts, recurring, subscriptions, calendar, accounts, reports, safeToSpend, summary
+    case transactions, budget, goals, debts, recurring, subscriptions, calendar, accounts, reports, safeToSpend, summary, unusual
 }
 
 struct AskAnswer: Equatable {
@@ -52,6 +52,7 @@ enum AskEngine {
         case .netWorth: return netWorth(data)
         case .balances: return balances(data)
         case .safeToSpend: return safeToSpend(data)
+        case .unusual: return unusual(data)
         case .goals(let name): return goals(name, data)
         case .unknown: return unknown()
         }
@@ -198,6 +199,15 @@ enum AskEngine {
         if data.subscriptionCount == 0 { return AskAnswer(text: tr("No detecté suscripciones."), destination: .subscriptions) }
         let text = trf("Tus %lld suscripciones suman %@ al mes.", data.subscriptionCount, money(data.subscriptionsMonthlyCents))
         return AskAnswer(text: text, figures: [data.subscriptionsMonthlyCents], destination: .subscriptions)
+    }
+
+    /// Open findings of the last 14 days from UnusualSpending; every amount is one of its own figures.
+    private static func unusual(_ data: AskData) -> AskAnswer {
+        let list = data.unusual
+        if list.isEmpty { return AskAnswer(text: tr("No hay cargos inusuales en los últimos 14 días."), destination: .unusual) }
+        var lines = [list.count == 1 ? tr("Encontré un cargo inusual en los últimos 14 días.") : trf("Encontré %lld cargos inusuales en los últimos 14 días.", list.count)]
+        for finding in list.prefix(3) { lines.append(UnusualCopy.summaryLine(finding)) }
+        return AskAnswer(text: lines.joined(separator: "\n"), figures: list.prefix(3).map { $0.reason.amountCents }, destination: .unusual)
     }
 
     private static func debts(_ data: AskData) -> AskAnswer {

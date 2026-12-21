@@ -210,6 +210,7 @@ struct SettingsView: View {
                     }
                     Toggle(isOn: $remindersOn) { Label("Recordatorios de pagos", systemImage: "bell.fill").labelStyle(.tile(0xE0831F)) }.onChange(of: remindersOn) { _, on in Task { await Reminders.toggle(on, store: store) } }
                     Toggle(isOn: $budgetAlertsOn) { Label("Alertas de presupuesto", systemImage: "chart.pie.fill").labelStyle(.tile(0xDB2F5F)) }.onChange(of: budgetAlertsOn) { _, on in Task { await BudgetAlerts.toggle(on) } }
+                    UnusualSettingsLink()
                     Toggle(isOn: $monthSummaryOn) { Label("Resumen mensual", systemImage: "chart.line.uptrend.xyaxis").labelStyle(.tile(0x2F7DE1)) }.onChange(of: monthSummaryOn) { _, on in Task { await MonthSummaryReminder.toggle(on) } }
                     Toggle(isOn: $weekReviewOn) { Label("Revisión semanal", systemImage: "calendar.badge.checkmark").labelStyle(.tile(0x14998C)) }.onChange(of: weekReviewOn) { _, on in Task { await WeekReviewReminder.toggle(on) } }
                 }.listRowBackground(RowGlass())

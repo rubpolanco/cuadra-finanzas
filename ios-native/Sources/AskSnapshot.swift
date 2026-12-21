@@ -18,6 +18,7 @@ extension Store {
         let subscriptions = SubscriptionDetector.detect(transactions, now: now, convert: convert)
         data.subscriptionCount = subscriptions.count
         data.subscriptionsMonthlyCents = Cents.from(SubscriptionDetector.monthlyTotal(subscriptions))
+        data.unusual = UnusualSpending.recent(unusualOpen, now: now)
         data.safe = transactions.isEmpty ? nil : SafeToSpendCard.breakdown(self, now: now)
         return data
     }
