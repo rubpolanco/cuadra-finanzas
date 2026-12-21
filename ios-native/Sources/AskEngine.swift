@@ -110,7 +110,7 @@ enum AskEngine {
             let text = target.map { trf("%@, %@: sin movimientos.", name, $0) } ?? trf("%@: sin movimientos.", name)
             return AskAnswer(text: text, destination: .transactions)
         }
-        let total = filtered ? AskMath.netSpentCents(rows, data) : AskMath.spentCents(rows, data)
+        let total = filtered ? AskMath.netSpentCents(rows, data, in: AskMath.categoryNames(category)) : AskMath.spentCents(rows, data)
         let count = rows.filter { $0.amountCents < 0 }.count
         let head = target.map { trf("%@, %@", name, $0) } ?? name
         let text = trf("%@: gastaste %@ en %lld movimientos.", head, money(total), count)

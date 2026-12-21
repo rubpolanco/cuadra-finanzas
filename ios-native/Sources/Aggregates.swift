@@ -64,8 +64,47 @@ enum Aggregates {
         totals(transactions.filter { $0.occurredOn.hasPrefix(monthPrefix) }, convert: convert)
     }
 
+    /// Splits count by part: each part goes to its own category and the parts add up to the transaction.
     static func spentByCategory(_ transactions: [Tx], convert: Convert) -> [(name: String, value: Double)] {
-        ranked(transactions, key: \.category, convert: convert)
+        var sums: [String: Double] = [:]
+        for tx in transactions where tx.amount < 0 { forEachPart(tx, convert: convert) { sums[$0, default: 0] += $1 } }
+        return sorted(sums)
+    }
+
+    /// Base-currency cents of each category part of a split transaction. Every part is converted and rounded half up on its
+    /// own, and the rounding remainder goes to the first part so the parts sum to the converted total.
+    /// nil when there is nothing to split (no splits, or splits that do not add up, which count whole in `tx.category`).
+    /// `toBase` converts whole cents of the transaction's currency.
+    static func splitParts(_ tx: Tx, toBase: (Int) -> Int) -> [(category: String, cents: Int)]? {
+        guard tx.splits?.isEmpty == false else { return nil }
+        let raw = TxParts.parts(tx)
+        guard raw.count > 1 || raw[0].category != tx.category else { return nil }
+        var parts = raw.map { (category: $0.category, cents: toBase($0.cents)) }
+        parts[0].cents += toBase(abs(tx.amountCents)) - parts.reduce(0) { $0 + $1.cents }
+        return parts
+    }
+
+    /// One call per category part of `tx` with its converted size. Without usable splits that is the whole transaction in
+    /// its own category, valued exactly as the totals value it, and nothing is allocated.
+    private static func forEachPart(_ tx: Tx, convert: Convert, _ body: (String, Double) -> Void) {
+        if tx.splits != nil, let parts = splitParts(tx, toBase: { Cents.from(convert(Double($0) / 100, tx.currency)) }) {
+            for part in parts { body(part.category, Double(part.cents) / 100) }
+        } else {
+            body(tx.category, convert(abs(tx.amount), tx.currency))
+        }
+    }
+
+    /// Income and spending from the parts whose category passes `matching`; a split transaction adds only its matching parts.
+    static func totals(_ transactions: [Tx], matching: (String) -> Bool, convert: Convert) -> Totals {
+        var result = Totals()
+        for tx in transactions {
+            let isIncome = tx.amount >= 0
+            forEachPart(tx, convert: convert) { category, value in
+                guard matching(category) else { return }
+                if isIncome { result.income += value } else { result.spent += value }
+            }
+        }
+        return result
     }
 
     static func spentByMerchant(_ transactions: [Tx], convert: Convert) -> [(name: String, value: Double)] {
@@ -74,9 +113,11 @@ enum Aggregates {
 
     /// Spending in any of `categories` during the month; used for budget lines that group several categories.
     static func spent(in categories: [String], monthPrefix: String, _ transactions: [Tx], convert: Convert) -> Double {
-        transactions
-            .filter { $0.amount < 0 && categories.contains($0.category) && $0.occurredOn.hasPrefix(monthPrefix) }
-            .reduce(0) { $0 + convert(abs($1.amount), $1.currency) }
+        var total = 0.0
+        for tx in transactions where tx.amount < 0 && tx.occurredOn.hasPrefix(monthPrefix) {
+            forEachPart(tx, convert: convert) { if categories.contains($0) { total += $1 } }
+        }
+        return total
     }
 
     /// Per "yyyy-MM" month, for the cash-flow chart.
@@ -106,6 +147,10 @@ enum Aggregates {
     private static func ranked(_ transactions: [Tx], key: KeyPath<Tx, String>, convert: Convert) -> [(name: String, value: Double)] {
         var sums: [String: Double] = [:]
         for tx in transactions where tx.amount < 0 { sums[tx[keyPath: key], default: 0] += convert(abs(tx.amount), tx.currency) }
-        return sums.map { (name: $0.key, value: $0.value) }.sorted { $0.value != $1.value ? $0.value > $1.value : $0.name < $1.name }
+        return sorted(sums)
+    }
+
+    private static func sorted(_ sums: [String: Double]) -> [(name: String, value: Double)] {
+        sums.map { (name: $0.key, value: $0.value) }.sorted { $0.value != $1.value ? $0.value > $1.value : $0.name < $1.name }
     }
 }

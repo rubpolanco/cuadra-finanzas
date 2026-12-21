@@ -40,12 +40,14 @@ struct ChatData {
     func spending(period: String, category: String) -> Spending {
         let bounds = range(period)
         let wanted = category.trimmingCharacters(in: .whitespaces).lowercased()
+        let matches: (String) -> Bool = { wanted.isEmpty || $0.lowercased().contains(wanted) || tr($0).lowercased().contains(wanted) }
+        // A split transaction is in when any of its parts is, and then only those parts count.
         let rows = transactions.filter { tx in
-            tx.occurredOn >= bounds.from && tx.occurredOn <= bounds.to
-                && (wanted.isEmpty || tx.category.lowercased().contains(wanted) || tr(tx.category).lowercased().contains(wanted))
+            guard tx.occurredOn >= bounds.from && tx.occurredOn <= bounds.to else { return false }
+            return tx.splits?.isEmpty == false ? TxParts.parts(tx).contains { matches($0.category) } : matches(tx.category)
         }
-        let totals = Aggregates.totals(rows, convert: convert)
-        let top = Aggregates.spentByCategory(rows, convert: convert).prefix(3).map { "\(tr($0.name)): \(moneyText($0.value))" }
+        let totals = wanted.isEmpty ? Aggregates.totals(rows, convert: convert) : Aggregates.totals(rows, matching: matches, convert: convert)
+        let top = Aggregates.spentByCategory(rows, convert: convert).filter { matches($0.name) }.prefix(3).map { "\(tr($0.name)): \(moneyText($0.value))" }
         return Spending(spent: totals.spent, income: totals.income, count: rows.count, top: Array(top))
     }
 

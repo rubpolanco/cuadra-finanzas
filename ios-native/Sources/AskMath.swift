@@ -118,35 +118,60 @@ enum AskMath {
         Cents.clamped(data.convert(Double(tx.amountCents.magnitude), tx.currency))
     }
 
+    /// The category and the ones its budget line groups; nil for no category filter.
+    static func categoryNames(_ category: String?) -> Set<String>? {
+        category.map { Set(Catalog.budgetCategories(for: $0) + [$0]) }
+    }
+
+    /// True when the transaction, or any part of its split, is in `names`.
+    static func touches(_ tx: Tx, _ names: Set<String>) -> Bool {
+        if tx.splits?.isEmpty == false { return TxParts.parts(tx).contains { names.contains($0.category) } }
+        return names.contains(tx.category)
+    }
+
+    /// Magnitude of the parts of `tx` that are in `names`, base cents. The whole transaction when `names` is nil or it has no usable splits.
+    static func cents(_ tx: Tx, in names: Set<String>?, _ data: AskData) -> Int {
+        guard let names, tx.splits != nil,
+              let parts = Aggregates.splitParts(tx, toBase: { Cents.clamped(data.convert(Double($0), tx.currency)) }) else { return cents(tx, data) }
+        return parts.reduce(0) { names.contains($1.category) ? $0 + $1.cents : $0 }
+    }
+
     static func rows(_ data: AskData, _ range: AskRange, category: String? = nil, merchant: String? = nil) -> [Tx] {
-        let names: Set<String>? = category.map { Set(Catalog.budgetCategories(for: $0) + [$0]) }
+        let names = categoryNames(category)
         let wanted: String? = merchant.map { AskText.fold($0) }
         return data.transactions.filter { tx in
             let day = String(tx.occurredOn.prefix(10))
             guard day >= range.from, day <= range.to else { return false }
-            if let names, !names.contains(tx.category) { return false }
+            if let names, !touches(tx, names) { return false }
             if let wanted, !wanted.isEmpty, !AskText.fold(tx.merchant).contains(wanted) { return false }
             return true
         }
     }
 
-    static func spentCents(_ rows: [Tx], _ data: AskData) -> Int {
-        rows.filter { $0.amountCents < 0 }.reduce(0) { $0 + cents($1, data) }
+    /// `names` limits a split transaction to its parts in those categories; whole transactions and nil count in full.
+    static func spentCents(_ rows: [Tx], _ data: AskData, in names: Set<String>? = nil) -> Int {
+        rows.filter { $0.amountCents < 0 }.reduce(0) { $0 + cents($1, in: names, data) }
     }
 
-    static func incomeCents(_ rows: [Tx], _ data: AskData) -> Int {
-        rows.filter { $0.amountCents >= 0 }.reduce(0) { $0 + cents($1, data) }
+    static func incomeCents(_ rows: [Tx], _ data: AskData, in names: Set<String>? = nil) -> Int {
+        rows.filter { $0.amountCents >= 0 }.reduce(0) { $0 + cents($1, in: names, data) }
     }
 
     /// Spending after refunds: money coming back in the same filtered rows reduces it, never below zero.
-    static func netSpentCents(_ rows: [Tx], _ data: AskData) -> Int {
-        max(0, spentCents(rows, data) - incomeCents(rows, data))
+    static func netSpentCents(_ rows: [Tx], _ data: AskData, in names: Set<String>? = nil) -> Int {
+        max(0, spentCents(rows, data, in: names) - incomeCents(rows, data, in: names))
     }
 
     /// Spending per name (category or merchant), largest first, ties by name. Expenses only.
     static func ranked(_ rows: [Tx], by key: KeyPath<Tx, String>, _ data: AskData) -> [(name: String, cents: Int)] {
         var sums: [String: Int] = [:]
-        for tx in rows where tx.amountCents < 0 { sums[tx[keyPath: key], default: 0] += cents(tx, data) }
+        // Category is the one dimension a split divides: each part counts in its own category.
+        let byCategory = key == \Tx.category
+        for tx in rows where tx.amountCents < 0 {
+            if byCategory, tx.splits != nil, let parts = Aggregates.splitParts(tx, toBase: { Cents.clamped(data.convert(Double($0), tx.currency)) }) {
+                for part in parts { sums[part.category, default: 0] += part.cents }
+            } else { sums[tx[keyPath: key], default: 0] += cents(tx, data) }
+        }
         let list: [(name: String, cents: Int)] = sums.map { (name: $0.key, cents: $0.value) }
         return list.sorted { $0.cents != $1.cents ? $0.cents > $1.cents : $0.name < $1.name }
     }
@@ -192,8 +217,9 @@ enum AskMath {
         let prior = previousMonth(year: year, month: month)
         guard let current = monthRange(year: year, month: month, through: running ? today.day : nil, calendar: data.calendar),
               let before = monthRange(year: prior.year, month: prior.month, through: running ? today.day : nil, calendar: data.calendar) else { return nil }
-        let now = netSpentCents(rows(data, current, category: category, merchant: merchant), data)
-        let then = netSpentCents(rows(data, before, category: category, merchant: merchant), data)
+        let names = categoryNames(category)
+        let now = netSpentCents(rows(data, current, category: category, merchant: merchant), data, in: names)
+        let then = netSpentCents(rows(data, before, category: category, merchant: merchant), data, in: names)
         let change: Int? = then > 0 ? Aggregates.spendingChange(spent: Double(now), previous: Double(then)) : nil
         return Comparison(current: now, previous: then, changePercent: change, currentRange: current, previousRange: before,
                           currentPeriod: .month(year: year, month: month), previousPeriod: .month(year: prior.year, month: prior.month))
@@ -215,7 +241,7 @@ enum AskMath {
         for row in data.budgets where row.plannedCents > 0 {
             if let category, row.category != category, !Catalog.budgetCategories(for: row.category).contains(category) { continue }
             let names = Set(Catalog.budgetCategories(for: row.category))
-            let spent = spentCents(rows(data, month).filter { names.contains($0.category) }, data)
+            let spent = spentCents(rows(data, month).filter { touches($0, names) }, data, in: names)
             out.append(BudgetLineStatus(category: row.category, plannedCents: row.plannedCents, spentCents: spent))
         }
         return out.isEmpty ? nil : out

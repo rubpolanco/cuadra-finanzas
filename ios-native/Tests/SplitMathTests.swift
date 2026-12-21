@@ -56,15 +56,65 @@ struct SplitMathTests {
         #expect(TxParts.parts(tx).map(\.cents) == [600, 400])
     }
 
-    /// KNOWN DEFECT, open decision: the screens that existed before splits still count a split
-    /// transaction fully in tx.category. Fixing it changes reports and budgets, so it needs the owner's OK.
-    @Test func oldScreensStillCountASplitFullyInItsCategory() {
+    /// Was the KNOWN DEFECT test (oldScreensStillCountASplitFullyInItsCategory): a split now counts by part in the category
+    /// dimension, and the total spent stays the whole transaction.
+    @Test func screensCountASplitByPartInEachCategory() {
         let tx = splitTx(-100000, splits: SplitMath.splits(categories: ["Alimentación", "Hogar"], cents: [60000, 40000]))
         let byCategory = Aggregates.spentByCategory([tx]) { amount, _ in amount }
-        #expect(byCategory.count == 1)
-        #expect(byCategory.first?.name == "Hogar")
-        #expect(byCategory.first?.value == 1000)
-        #expect(Aggregates.spent(in: ["Alimentación"], monthPrefix: "2026-01", [tx]) { amount, _ in amount } == 0)
+        #expect(byCategory.map(\.name) == ["Alimentación", "Hogar"])
+        #expect(byCategory.map(\.value) == [600, 400])
+        #expect(Aggregates.spent(in: ["Alimentación"], monthPrefix: "2026-01", [tx]) { amount, _ in amount } == 600)
+        #expect(Aggregates.spent(in: ["Hogar"], monthPrefix: "2026-01", [tx]) { amount, _ in amount } == 400)
+        #expect(Aggregates.totals([tx]) { amount, _ in amount }.spent == 1000)
+    }
+
+    @Test func splitPartsConvertPerPartAndKeepTheConvertedTotal() {
+        let tx = splitTx(-3, splits: SplitMath.splits(categories: ["A", "B", "C"], cents: [1, 1, 1]))
+        let parts = Aggregates.splitParts(tx) { Cents.convert($0, rate: 0.5) }
+        #expect(parts?.map(\.cents) == [0, 1, 1])
+        #expect(parts?.reduce(0) { $0 + $1.cents } == Cents.convert(3, rate: 0.5))
+    }
+
+    @Test func splitsThatDoNotAddUpStayWholeInTheTransactionCategory() {
+        let tx = splitTx(-100000, splits: [Split(category: "Alimentación", amount: 600), Split(category: "Salud", amount: 300)])
+        #expect(Aggregates.splitParts(tx) { $0 } == nil)
+        #expect(Aggregates.spentByCategory([tx]) { amount, _ in amount }.map(\.name) == ["Hogar"])
+    }
+
+    @Test func totalsMatchingCountOnlyTheMatchingParts() {
+        let tx = splitTx(-100000, splits: SplitMath.splits(categories: ["Alimentación", "Hogar"], cents: [60000, 40000]))
+        let food = Aggregates.totals([tx], matching: { $0 == "Alimentación" }) { amount, _ in amount }
+        #expect(food.spent == 600)
+    }
+
+    @Test func askAnswersUseTheSameParts() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC") ?? .current
+        var d = AskData()
+        d.transactions = [splitTx(-100000, splits: SplitMath.splits(categories: ["Alimentación", "Hogar"], cents: [60000, 40000]))]
+        d.now = cal.date(from: DateComponents(year: 2026, month: 1, day: 20, hour: 12)) ?? Date()
+        d.calendar = cal
+        d.budgets = [BudgetRow(category: "Hogar", plannedCents: 50000)]
+        let month = AskMath.range(.thisMonth, now: d.now, calendar: cal)!
+        let rows = AskMath.rows(d, month)
+        #expect(AskMath.spentCents(rows, d) == 100000)
+        #expect(AskMath.ranked(rows, by: \.category, d).map(\.cents) == [60000, 40000])
+        let food = AskMath.rows(d, month, category: "Alimentación")
+        #expect(food.count == 1)
+        #expect(AskMath.netSpentCents(food, d, in: AskMath.categoryNames("Alimentación")) == 60000)
+        #expect(AskMath.budget(d)?.first?.spentCents == 40000)
+        #expect(AskMath.compare(.thisMonth, category: "Alimentación", d)?.current == 60000)
+    }
+
+    @MainActor @Test func chatSpendingFiltersByPart() {
+        let now = Fmt.day.date(from: "2026-01-20")!
+        let tx = splitTx(-100000, splits: SplitMath.splits(categories: ["Alimentación", "Hogar"], cents: [60000, 40000]))
+        let chat = ChatData(transactions: [tx], accounts: [], budgets: [], recurring: [], debts: [], now: now) { amount, _ in amount }
+        let food = chat.spending(period: "month", category: "alimentación")
+        #expect(food.spent == 600)
+        #expect(food.top.count == 1)
+        #expect(chat.spending(period: "month", category: "").spent == 1000)
+        #expect(chat.spending(period: "month", category: "").top.count == 2)
     }
 }
 
