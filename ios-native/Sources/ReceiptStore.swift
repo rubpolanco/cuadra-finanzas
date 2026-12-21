@@ -137,10 +137,6 @@ enum ReceiptStore {
         writeIndex(kept, uid: uid, base: base)
         return kept
     }
-    @discardableResult
-    static func remove(txId: String, uid: String, base: URL) -> [ReceiptRef] {
-        remove(ids: Set(loadIndex(uid: uid, base: base).filter { $0.txId == txId }.map(\.id)), uid: uid, base: base)
-    }
     /// Receipts added before `date`. The caller shows the count and asks first; nothing here runs on its own.
     static func older(than date: Date, refs: [ReceiptRef]) -> [ReceiptRef] {
         let cutoff = ISO8601DateFormatter().string(from: date)
