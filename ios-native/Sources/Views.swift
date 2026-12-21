@@ -264,6 +264,7 @@ struct AddTransactionSheet: View {
     @State private var keepPhoto = ShotArgs.flag("cuadra.shotReceipt")
     @State private var receiptNote: String?
     @State private var askKeepPhoto = false
+    @State private var receiptSaveFailed = false
     @AppStorage("cuadra.receipts.prompted") private var keepPrompted = false
     init(isIncome: Bool) { _isIncome = State(initialValue: isIncome) }
     private func typeChip(_ title: String, income: Bool) -> some View {
@@ -363,6 +364,9 @@ struct AddTransactionSheet: View {
                 Button("Guardar fotos") { keepPrompted = true; keepPhoto = true }
                 Button("Ahora no", role: .cancel) {}
             } message: { Text("La foto se guarda solo en este iPhone y no se sube a ninguna parte. Ocupa unos 150 a 400 KB por recibo y puedes borrarla cuando quieras.") }
+            .alert("El movimiento se guardó", isPresented: $receiptSaveFailed) {
+                Button("Cerrar") { dismiss() }
+            } message: { Text("No pudimos guardar la foto del recibo.") }
             .task(id: smartText) { await refineSmart(smartText) }
             .onDisappear { voice.stop() }
             .onAppear {
@@ -447,7 +451,11 @@ struct AddTransactionSheet: View {
         if useSplits && (splitRows.count < 2 || abs(splitRows.reduce(0) { $0 + $1.amount } - parsedAmount) > 0.01) { errorText = "Las divisiones deben sumar el total."; return }
         let newId = UUID().uuidString
         let ok = await store.addTransaction(merchant: merchant.trimmingCharacters(in: .whitespaces), signedAmount: isIncome ? parsedAmount : -parsedAmount, category: category, account: account, currency: currency, date: formatter.string(from: date), tags: tags, splits: splitRows, roundUp: true, id: newId)
-        if ok, keepPhoto, let data = receiptData { store.attachReceipt(data, ocrLines: receiptLines, txId: newId) }
+        if ok, keepPhoto, let data = receiptData {
+            guard case .saved = store.attachReceipt(data, ocrLines: receiptLines, txId: newId) else {
+                Haptics.failure(); receiptSaveFailed = true; return
+            }
+        }
         if ok { Haptics.success(); dismiss() } else { Haptics.failure(); errorText = "No pudimos guardar el movimiento. Revisa tu conexión e inténtalo otra vez." }
     }
 }
