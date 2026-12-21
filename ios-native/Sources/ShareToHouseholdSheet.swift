@@ -5,6 +5,7 @@ struct ShareToHouseholdSheet: View {
     let tx: Tx
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.cuadraTheme) private var theme
     @State private var gate = SaveGate()
     @State private var failed = false
 
@@ -23,7 +24,7 @@ struct ShareToHouseholdSheet: View {
                     Text("Tu pareja verá el comercio, el monto y la categoría de este gasto. No verá tus cuentas, tus etiquetas ni tus otros movimientos.")
                     if tx.currency != Money.base { Text(trf("El monto se comparte en %@.", Money.base)) }
                 } footer: { Text("Solo se comparte lo que tú eliges compartir.") }.listRowBackground(RowGlass())
-                if failed { Text("No pudimos compartir el gasto.").foregroundStyle(.red).listRowBackground(RowGlass()) }
+                if failed { Text("No pudimos compartir el gasto.").foregroundStyle(theme.dangerText).listRowBackground(RowGlass()) }
             }
             .sheetBackdrop()
             .navigationTitle("Compartir este gasto con el hogar")

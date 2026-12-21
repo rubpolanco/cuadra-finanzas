@@ -100,7 +100,7 @@ struct YearSummaryView: View {
                     BarMark(x: .value(tr("Mes"), monthName(m.month)), y: .value(tr("Monto"), Double(m.expenseCents) / 100)).foregroundStyle(by: .value(tr("Tipo"), tr("Gastos"))).position(by: .value(tr("Tipo"), tr("Gastos")))
                 }
             }
-            .chartForegroundStyleScale([tr("Ingresos"): Color(hex: 0x2F9E6E), tr("Gastos"): theme.orange])
+            .chartForegroundStyleScale([tr("Ingresos"): theme.incomeText, tr("Gastos"): theme.orange])
             .chartYAxis(privateMode ? .hidden : .automatic)
             .frame(height: 200).privacy(privateMode)
             .accessibilityElement(children: .ignore).accessibilityLabel(Text("Gráfico mes a mes")).accessibilityValue(Text(privateMode ? "" : text)).accessibilityHidden(privateMode)

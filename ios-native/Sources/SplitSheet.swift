@@ -72,7 +72,7 @@ struct SplitSheet: View {
                 if let splits = live.splits, !splits.isEmpty {
                     Section { Button("Quitar división", role: .destructive) { removeSplit() }.frame(minHeight: 44) }.listRowBackground(RowGlass())
                 }
-                if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
+                if let errorText { Text(tr(errorText)).foregroundStyle(theme.dangerText).listRowBackground(RowGlass()) }
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Dividir movimiento")

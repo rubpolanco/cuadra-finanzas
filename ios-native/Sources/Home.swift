@@ -85,6 +85,7 @@ struct DashboardView: View {
     @State private var scopeFilter: Scope?
     private var scoped: [Tx] { store.scoped(store.transactions, scopeFilter) }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let onNavy = Color(hex: 0xA9BBD6)
 
     private var available: Double {
@@ -136,8 +137,8 @@ struct DashboardView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await store.load() }
-            .onAppear { withAnimation(.easeOut(duration: 1.1)) { animatedAvailable = available } }
-            .onChange(of: available) { _, newValue in withAnimation(.easeOut(duration: 0.8)) { animatedAvailable = newValue } }
+            .onAppear { withAnimation(reduceMotion ? nil : .easeOut(duration: 1.1)) { animatedAvailable = available } }
+            .onChange(of: available) { _, newValue in withAnimation(reduceMotion ? nil : .easeOut(duration: 0.8)) { animatedAvailable = newValue } }
             .onChange(of: privateMode) { _, _ in WidgetSync.publish(store) }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: addIncome) }
             .sheet(isPresented: $showSettings) { SettingsView() }
@@ -239,14 +240,14 @@ struct DashboardView: View {
     private func step(_ icon: String, _ title: String, _ detail: String, done: Bool, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             HStack(spacing: 12) {
-                Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(done ? Color(hex: 0x2F9E6E) : theme.accent)
-                    .frame(width: 42, height: 42).background((done ? Color(hex: 0x2F9E6E) : theme.accent).opacity(0.14)).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(done ? theme.incomeText : theme.accent)
+                    .frame(width: 42, height: 42).background((done ? theme.incomeText : theme.accent).opacity(0.14)).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LocalizedStringKey(title)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
                     Text(LocalizedStringKey(detail)).font(.ui(.caption)).foregroundStyle(theme.muted)
                 }
                 Spacer()
-                Image(systemName: done ? "checkmark.circle.fill" : "chevron.right").font(.system(size: done ? 20 : 13, weight: .semibold)).foregroundStyle(done ? Color(hex: 0x2F9E6E) : theme.muted)
+                Image(systemName: done ? "checkmark.circle.fill" : "chevron.right").font(.system(size: done ? 20 : 13, weight: .semibold)).foregroundStyle(done ? theme.incomeText : theme.muted)
             }.padding(.vertical, 6).contentShape(Rectangle())
         }.buttonStyle(Pressable(scale: 0.98))
     }
@@ -390,7 +391,7 @@ struct DashboardView: View {
     }
 
     private func accountGradient(_ institution: String) -> [Color] {
-        let palette: [(UInt32, UInt32)] = [(0x2F7DE1, 0x0B2B5A), (0x14998C, 0x064E4A), (0x8B5CF6, 0x4C1D95), (0xE0831F, 0x78350F), (0xDB2F5F, 0x7F1D1D), (0x1D9BD1, 0x0C4A6E)]
+        let palette: [(UInt32, UInt32)] = [(0x2F7DE1, 0x0B2B5A), (0x14998C, 0x064E4A), (0x5B7FB5, 0x1C3556), (0xE0831F, 0x78350F), (0x3F8FA6, 0x123C4D), (0x1D9BD1, 0x0C4A6E)]
         let pick = palette[institution.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % palette.count }]
         return [Color(hex: pick.0), Color(hex: pick.1)]
     }
@@ -495,6 +496,7 @@ struct TrailingIcon: LabelStyle {
 
 /// Seven-day spending line on the navy hero: orange stroke over a soft fill, last day marked.
 struct SpendSparkline: View {
+    @Environment(\.cuadraTheme) private var theme
     let values: [Double]
     var body: some View {
         GeometryReader { geo in
@@ -507,12 +509,12 @@ struct SpendSparkline: View {
                     p.move(to: CGPoint(x: first.x, y: geo.size.height)); p.addLine(to: first)
                     points.dropFirst().forEach { p.addLine(to: $0) }
                     p.addLine(to: CGPoint(x: last.x, y: geo.size.height)); p.closeSubpath()
-                }.fill(LinearGradient(colors: [Color(hex: 0xF28A43).opacity(0.35), .clear], startPoint: .top, endPoint: .bottom))
+                }.fill(LinearGradient(colors: [theme.orange.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom))
                 Path { p in
                     guard let first = points.first else { return }
                     p.move(to: first); points.dropFirst().forEach { p.addLine(to: $0) }
-                }.stroke(Color(hex: 0xF28A43), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                if let last = points.last { Circle().fill(Color(hex: 0xF28A43)).frame(width: 8, height: 8).position(last) }
+                }.stroke(theme.orange, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                if let last = points.last { Circle().fill(theme.orange).frame(width: 8, height: 8).position(last) }
             }
             .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.18)).frame(height: 1) }
         }
