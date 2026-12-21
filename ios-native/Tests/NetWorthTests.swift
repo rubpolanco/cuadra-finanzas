@@ -9,6 +9,11 @@ import Testing
     private func val(_ id: String, _ asset: String, _ date: String, _ cents: Int) -> Valuation { Valuation(id: id, assetId: asset, date: date, valueCents: cents) }
     private func point(_ date: String, _ net: Int = 0, _ assets: Int = 0) -> NetWorthPoint { NetWorthPoint(date: date, accountsNetCents: net, assetsCents: assets) }
 
+    @Test func aPointFromAFileWithHugeNumbersDoesNotTrap() {
+        #expect(NetWorthPoint(date: "2026-01-31", accountsNetCents: Int.max, assetsCents: Int.max).totalCents == NetWorth.cap(Int.max))
+        #expect(NetWorthPoint(date: "2026-01-31", accountsNetCents: Int.min, assetsCents: Int.min).totalCents == NetWorth.cap(Int.min))
+    }
+
     // MARK: Days
 
     @Test func monthEndHandlesLeapYears() {

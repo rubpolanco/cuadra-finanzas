@@ -60,7 +60,8 @@ struct NetWorthPoint: Codable, Hashable {
     var date: String
     var accountsNetCents: Int
     var assetsCents: Int
-    var totalCents: Int { NetWorth.cap(accountsNetCents + assetsCents) }
+    /// Each part is held first: a file or backup can carry any Int, and the sum of two of those would trap.
+    var totalCents: Int { NetWorth.cap(NetWorth.cap(accountsNetCents) + NetWorth.cap(assetsCents)) }
 }
 
 /// Everything this feature keeps on the device: assets, their valuations and the recorded points.

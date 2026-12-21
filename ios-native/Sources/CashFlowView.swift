@@ -60,10 +60,7 @@ struct CashFlowView: View {
     @AppStorage(CashFlowSettings.notifyKey) private var notifyOn = false
     @State private var ninety = false
     @State private var overrides = CashFlowSettings.overrides()
-    @State private var lowText = {
-        let cents = CashFlowSettings.lowBalanceCents()
-        return cents == 0 ? "" : String(cents / 100)
-    }()
+    @State private var lowText = CashFlowSettings.lowFieldText()
 
     private var lowCents: Int { Cents.from(Double(lowText.replacingOccurrences(of: ",", with: ".")) ?? 0) }
     private func money(_ cents: Int) -> String { moneyText(Double(cents) / 100) }

@@ -65,3 +65,24 @@ struct CashFlowPlanTests {
         #expect(o.result.events.first?.cents == -60_000 && o.result.events.first?.isEstimate == true)
     }
 }
+
+@Suite struct CentsFieldTextTests {
+    private func defaults() -> UserDefaults {
+        let d = UserDefaults(suiteName: "cuadra.test.fieldtext.\(UUID().uuidString)")!
+        return d
+    }
+    @Test func lowLimitKeepsItsCents() {
+        let d = defaults()
+        #expect(CashFlowSettings.lowFieldText(d) == "")
+        CashFlowSettings.setLowBalanceCents(1_050, d)
+        #expect(CashFlowSettings.lowFieldText(d) == "10.50")
+        CashFlowSettings.setLowBalanceCents(2_000, d)
+        #expect(CashFlowSettings.lowFieldText(d) == "20")
+    }
+    @Test func extraPaymentKeepsItsCents() {
+        let d = defaults()
+        #expect(DebtPlanSettings.extraFieldText(d) == "")
+        d.set(1_050, forKey: DebtPlanSettings.extraKey)
+        #expect(DebtPlanSettings.extraFieldText(d) == "10.50")
+    }
+}

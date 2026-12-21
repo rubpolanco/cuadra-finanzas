@@ -11,6 +11,11 @@ enum DebtPlanSettings {
     static let strategyKey = "cuadra.debtplan.strategy"
     /// Extra monthly payment in base cents. Never negative.
     static func extraCents(_ defaults: UserDefaults = .standard) -> Int { max(0, defaults.integer(forKey: extraKey)) }
+    /// What the extra field shows for the saved value. Cents are kept ("10.50"); cutting to whole units made the field disagree with the plan.
+    static func extraFieldText(_ defaults: UserDefaults = .standard) -> String {
+        let cents = extraCents(defaults)
+        return cents == 0 ? "" : QuickAmounts.text(Double(cents) / 100)
+    }
     static func strategy(_ defaults: UserDefaults = .standard) -> DebtPlanner.Strategy {
         defaults.string(forKey: strategyKey).flatMap(DebtPlanner.Strategy.init(rawValue:)) ?? .avalanche
     }
@@ -83,10 +88,7 @@ struct PayoffPlanView: View {
     @AppStorage("cuadra.private") private var privateMode = false
     @AppStorage(DebtPlanSettings.extraKey) private var extraCents = 0
     @AppStorage(DebtPlanSettings.strategyKey) private var strategyRaw = DebtPlanner.Strategy.avalanche.rawValue
-    @State private var extraText = {
-        let cents = DebtPlanSettings.extraCents()
-        return cents == 0 ? "" : String(cents / 100)
-    }()
+    @State private var extraText = DebtPlanSettings.extraFieldText()
     @State private var showLoan = false
     @State private var showSchedule = false
 

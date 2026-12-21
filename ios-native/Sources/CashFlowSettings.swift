@@ -26,6 +26,11 @@ enum CashFlowSettings {
 
     /// Balance under which the forecast warns, in base cents. Zero by default; never negative.
     static func lowBalanceCents(_ defaults: UserDefaults = .standard) -> Int { max(0, defaults.integer(forKey: lowKey)) }
+    /// What the limit field shows for the saved value, cents included ("10.50"), so the field and the forecast agree.
+    static func lowFieldText(_ defaults: UserDefaults = .standard) -> String {
+        let cents = lowBalanceCents(defaults)
+        return cents == 0 ? "" : QuickAmounts.text(Double(cents) / 100)
+    }
     static func setLowBalanceCents(_ cents: Int, _ defaults: UserDefaults = .standard) { defaults.set(max(0, cents), forKey: lowKey) }
     static func notifyEnabled(_ defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: notifyKey) }
 }
