@@ -29,6 +29,8 @@ struct AskData {
     /// Open unusual charges of the last 14 days, from UnusualSpending.
     var unusual: [UnusualSpending.Finding] = []
     var safe: SafeToSpend.Breakdown? = nil
+    /// The paycheck the planner would work on and its proposal. nil when no income is known.
+    var paycheck: (check: PaycheckPlan.Paycheck, output: PaycheckPlan.Output)? = nil
     /// Currencies in use that have no exchange rate; they are counted 1 to 1 and the answer says so.
     var missingRates: Set<String> = []
     var now = Date()

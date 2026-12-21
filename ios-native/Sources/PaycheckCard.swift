@@ -1,0 +1,41 @@
+import SwiftUI
+
+private func cardDateText(_ date: Date) -> String {
+    date.formatted(.dateTime.day().month(.abbreviated).locale(AppLanguage.current.locale))
+}
+
+/// Home card: a paycheck arrived in the last 3 days, or one arrives within 3, and no plan is confirmed for it.
+struct PaycheckCard: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.cuadraTheme) private var theme
+    @AppStorage("cuadra.private") private var privateMode = false
+    @State private var show = false
+
+    var body: some View {
+        if store.isActive || store.isDemo, let check = store.paycheckForCard() {
+            let title = check.expected ? trf("Tu pago llega el %@", cardDateText(check.date)) : tr("Llegó tu pago")
+            let amount = moneyText(Double(check.cents) / 100)
+            Button { show = true } label: {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Tu próximo pago").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted)
+                    Text(title).font(.ui(.headline)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(amount).font(.sora(size: 26, .bold)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).privacy(privateMode)
+                    Label("Planificar", systemImage: "chevron.right").labelStyle(TrailingIconLabel()).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent)
+                }
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Tu próximo pago"))
+                .accessibilityValue(Text(privateMode ? title : "\(title), \(amount)"))
+                .accessibilityHint(Text("Abre el plan de tu pago"))
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $show) { PaycheckPlanView() }
+        }
+    }
+}
+
+private struct TrailingIconLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) { configuration.title; configuration.icon.font(.footnote.weight(.semibold)) }
+    }
+}

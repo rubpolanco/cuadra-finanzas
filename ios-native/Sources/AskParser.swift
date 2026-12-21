@@ -62,6 +62,11 @@ enum AskParser {
         if query.stem("inusual", "unusual") || query.has("cargos raros", "cargo raro", "cobros raros", "cargos duplicados", "cobros duplicados", "duplicate charges", "strange charges", "suspicious charges", "algo raro") {
             return .unusual
         }
+        // Splitting a paycheck: a verb for sharing out plus a word for the pay itself.
+        if (query.stem("repart", "distribu", "divid", "split", "alloc", "asign") && query.word("pago", "sueldo", "salario", "nomina", "quincena", "cobro", "paycheck", "payday", "salary", "pay"))
+            || query.has("what should i do with my paycheck", "que hago con mi pago", "que hago con mi sueldo") {
+            return .paycheck
+        }
 
         let category = matchCategory(query)
         let merchant = category == nil ? matchMerchant(query, vocabulary.merchants) : nil

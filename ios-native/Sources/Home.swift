@@ -112,6 +112,7 @@ struct DashboardView: View {
                     hero(stats: stats, next: upcoming.first).stagger(1)
                     actionStrip.stagger(2)
                     if let allowance = dailyAllowance { allowanceCard(allowance).stagger(2) }
+                    PaycheckCard().stagger(2)
                     SafeToSpendCard().stagger(2).id("safe")
                     UnusualCard().stagger(2)
                     if !store.accounts.isEmpty { accountsDeck.stagger(3) }

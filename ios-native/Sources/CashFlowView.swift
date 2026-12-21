@@ -119,6 +119,9 @@ struct CashFlowView: View {
         tile("Saldo más bajo", money(low.balanceCents), detail: trf("el %@", cashDate(low.date)), warn: low.balanceCents < 0)
         drivers(r, events: events, days: shownDays.count - 1)
         eventList(events)
+        if let reserved = store.paycheckReserved() {
+            Text(trf("Reservado de tu pago hasta el %@: %@. Cuadra no paga por ti.", cashDate(reserved.until), money(reserved.cents))).font(.ui(.footnote)).foregroundStyle(theme.muted).privacy(privateMode)
+        }
         Text("Es una estimación hecha con tus propios datos, no con datos del banco.").font(.ui(.footnote)).foregroundStyle(theme.muted)
     }
 

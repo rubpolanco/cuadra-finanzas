@@ -20,6 +20,7 @@ extension Store {
         data.subscriptionsMonthlyCents = Cents.from(SubscriptionDetector.monthlyTotal(subscriptions))
         data.unusual = UnusualSpending.recent(unusualOpen, now: now)
         data.safe = transactions.isEmpty ? nil : SafeToSpendCard.breakdown(self, now: now)
+        data.paycheck = paycheckPick(now: now).map { (check: $0, output: paycheckOutput(for: $0, now: now)) }
         return data
     }
 }

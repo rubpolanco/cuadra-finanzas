@@ -8,6 +8,7 @@ enum NotificationRoute {
         if id.hasPrefix("cuadra-summary.") { return .summary }
         if id.hasPrefix("cuadra-cash.") { return .cashFlow }
         if id.hasPrefix(UnusualNotice.prefix) { return .unusual }
+        if id.hasPrefix(PaycheckNotice.prefix) { return .paycheck }
         return nil
     }
 }

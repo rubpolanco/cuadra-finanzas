@@ -1489,3 +1489,11 @@
 "%lld cargos inusuales más por revisar" = "%lld more unusual charges to review";
 "Ábrelos desde la tarjeta Cargos inusuales." = "Open them from the Unusual charges card.";
 "Ver cargos inusuales" = "See unusual charges";
+"Tu pago llega el %@" = "Your paycheck arrives on %@";
+"Llegó tu pago" = "Your paycheck arrived";
+"Abre el plan de tu pago" = "Opens your paycheck plan";
+"No encuentro un pago reciente ni un ingreso recurrente. Agrega tu sueldo en Recurrentes y te ayudo a repartirlo." = "I cannot find a recent paycheck or recurring income. Add your salary in Recurring and I will help you split it.";
+"Tu pago de %@ se reparte así: %@ reservados para pagos y deudas, %@ para sobres, %@ para metas y %@ sin asignar." = "Your paycheck of %@ splits like this: %@ reserved for payments and debts, %@ for envelopes, %@ for goals and %@ unassigned.";
+"Tu pago no cubre todo: faltan %@." = "Your paycheck does not cover everything: %@ short.";
+"Ver plan de tu pago" = "View your paycheck plan";
+"Reservado de tu pago hasta el %@: %@. Cuadra no paga por ti." = "Set aside from your paycheck until %@: %@. Cuadra does not pay for you.";

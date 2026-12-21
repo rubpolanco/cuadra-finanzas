@@ -9,14 +9,14 @@ enum AskIntent: Equatable {
     case compare(AskPeriod, category: String?, merchant: String?)
     case budgetLeft(category: String?)
     case upcoming(days: Int)
-    case subscriptions, debts, netWorth, balances, safeToSpend, unusual
+    case subscriptions, debts, netWorth, balances, safeToSpend, unusual, paycheck
     case goals(name: String?)
     case unknown
 }
 
 /// The screen an answer can open.
 enum AskDestination: Equatable {
-    case transactions, budget, goals, debts, recurring, subscriptions, calendar, accounts, reports, safeToSpend, summary, unusual
+    case transactions, budget, goals, debts, recurring, subscriptions, calendar, accounts, reports, safeToSpend, summary, unusual, paycheck
 }
 
 struct AskAnswer: Equatable {
@@ -53,6 +53,7 @@ enum AskEngine {
         case .balances: return balances(data)
         case .safeToSpend: return safeToSpend(data)
         case .unusual: return unusual(data)
+        case .paycheck: return paycheck(data)
         case .goals(let name): return goals(name, data)
         case .unknown: return unknown()
         }
@@ -241,6 +242,21 @@ enum AskEngine {
         }
         let text = trf("Puedes gastar hasta %@ por día durante %lld días. Libre este mes: %@.", money(safe.perDayCents), safe.daysLeft, money(safe.monthCents))
         return AskAnswer(text: text, figures: [safe.perDayCents, safe.monthCents], destination: .safeToSpend)
+    }
+
+    private static func paycheck(_ data: AskData) -> AskAnswer {
+        guard let out = data.paycheck?.output else {
+            return AskAnswer(text: tr("No encuentro un pago reciente ni un ingreso recurrente. Agrega tu sueldo en Recurrentes y te ayudo a repartirlo."), destination: .paycheck)
+        }
+        let reserved = out.reservedCents, envelopes = out.cents(of: .envelope), goals = out.cents(of: .goal), rest = out.unassignedCents
+        var text = trf("Tu pago de %@ se reparte así: %@ reservados para pagos y deudas, %@ para sobres, %@ para metas y %@ sin asignar.", money(out.paycheckCents), money(reserved), money(envelopes), money(goals), money(rest))
+        var figures = [out.paycheckCents, reserved, envelopes, goals, rest]
+        if out.shortfallCents > 0 {
+            text += "\n" + trf("Tu pago no cubre todo: faltan %@.", money(out.shortfallCents))
+            figures.append(out.shortfallCents)
+        }
+        if !out.skipped.isEmpty { text += "\n" + trf("Sin tipo de cambio, no incluidos: %@.", out.skipped.joined(separator: ", ")) }
+        return AskAnswer(text: text, figures: figures, destination: .paycheck)
     }
 
     private static func goals(_ name: String?, _ data: AskData) -> AskAnswer {

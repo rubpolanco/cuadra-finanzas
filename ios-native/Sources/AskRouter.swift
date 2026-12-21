@@ -22,6 +22,7 @@ extension AskDestination {
         case .subscriptions: return .sheet(.subscriptions)
         case .summary: return .sheet(.summary)
         case .unusual: return .sheet(.unusual)
+        case .paycheck: return .sheet(.paycheck)
         }
     }
 
@@ -40,6 +41,7 @@ extension AskDestination {
         case .subscriptions: return "Ver suscripciones"
         case .summary: return "Ver resumen"
         case .unusual: return "Ver cargos inusuales"
+        case .paycheck: return "Ver plan de tu pago"
         }
     }
 }

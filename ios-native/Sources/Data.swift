@@ -656,6 +656,7 @@ final class Store: ObservableObject {
         if !failed { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "cuadra.lastSync") }
         if LentAndOwed.enabled { await LoanReminders.reschedule(loans: loans, repayments: loanRepayments) }
         await CashFlowNotice.refresh(store: self)
+        await PaycheckNotice.refresh(store: self)
         await Reminders.reschedule(recurring: recurringItems, debts: debts)
     }
     /// Local data is the source of truth. Uploads batch up; a full download happens when the app opens and the last one is over two minutes old (or the cache is empty), so changes made on the web show up.
@@ -706,6 +707,7 @@ final class Store: ObservableObject {
         isLocal = false; wantsSignIn = false
         UserDefaults.standard.removeObject(forKey: "cuadra.local")
         Task { await Reminders.clear(); await UnusualNotice.cancelAll() }
+        Task { await PaycheckNotice.clear() }
         WidgetSync.clear()
     }
     /// Data written in local mode that was never moved to an account.
@@ -762,6 +764,7 @@ final class Store: ObservableObject {
         if let uid = client.userId { Persistence.clear(uid: uid, receiptsBase: receiptsBase); Persistence.removeUnreadable(uid: uid) }
         Store.removeBackupFiles()
         Task { await Reminders.clear(); await UnusualNotice.cancelAll() }
+        Task { await PaycheckNotice.clear() }
         // Pending writes belong to the account that made them; they must not reach the next one.
         flushTask?.cancel(); flushTask = nil
         localEdits += 1 // a download still in flight belongs to the account that just left
