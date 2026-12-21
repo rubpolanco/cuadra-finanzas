@@ -102,7 +102,9 @@ struct RetroApplySheet: View {
     @State private var changes: [RuleEngine.Change]?
     @State private var respected = 0
     @State private var confirming = false
+    @State private var showAll = false
     @State private var gate = SaveGate()
+    private let previewCap = 100
 
     private func apply() {
         guard let changes, !changes.isEmpty else { return }
@@ -123,7 +125,7 @@ struct RetroApplySheet: View {
                     } footer: { if !changes.isEmpty { Text("Esto puede cambiar tus reportes y presupuestos de meses pasados. Podrás deshacerlo.") } }.listRowBackground(RowGlass())
                     if !changes.isEmpty {
                         Section("Ejemplos") {
-                            ForEach(Array(changes.prefix(5).enumerated()), id: \.offset) { _, change in
+                            ForEach(Array(changes.prefix(showAll ? previewCap : 5).enumerated()), id: \.offset) { _, change in
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(change.tx.merchant).fontWeight(.semibold)
                                     Text(trf("Antes: %@", tr(change.tx.category))).font(.ui(.caption)).foregroundStyle(.secondary)
@@ -131,6 +133,13 @@ struct RetroApplySheet: View {
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                 .accessibilityElement(children: .combine)
+                            }
+                            let shown = min(changes.count, showAll ? previewCap : 5)
+                            if changes.count > shown {
+                                Text(trf("y %lld más", changes.count - shown)).font(.ui(.footnote)).foregroundStyle(theme.muted).frame(minHeight: 44, alignment: .leading)
+                            }
+                            if !showAll && changes.count > 5 {
+                                Button { showAll = true } label: { Text(trf("Ver los %lld", min(changes.count, previewCap))).frame(minHeight: 44) }
                             }
                         }.listRowBackground(RowGlass())
                     }
