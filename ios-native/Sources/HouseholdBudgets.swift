@@ -3,7 +3,7 @@ import Foundation
 /// Household budget, level 2: a planned amount per category and month that every member of a household sees and edits.
 /// Off until the SQL in docs/migrations/2027-01-household-budgets.sql has been run by hand. While off nothing is fetched, queued, uploaded or shown.
 enum HouseholdBudgets {
-    static let enabled = false
+    static let enabled = true
     static let path = "/rest/v1/household_budgets"
 
     struct Row: Identifiable, Codable, Hashable {

@@ -3,7 +3,7 @@ import Foundation
 /// New rule columns (match kind, amount range, type, priority) reach Supabase only when this is on and
 /// docs/migrations/2027-01-rule-conditions.sql has been run. Until then they live on this phone only, and the payload omits the keys.
 enum RuleConditions {
-    static let enabled = false
+    static let enabled = true
     static let keys = ["match_kind", "min_cents", "max_cents", "applies_to", "priority"]
 }
 

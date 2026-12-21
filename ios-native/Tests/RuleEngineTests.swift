@@ -119,8 +119,8 @@ struct RuleDataTests {
 
     @Test func payloadOmitsTheNewKeysWhileTheFlagIsOff() {
         let r = rule("r1", "uber", "T", kind: "startsWith", min: 100, applies: "expense", priority: 3)
-        #expect(RuleConditions.enabled == false)
-        let off = RuleEngine.payload(r, uid: "u")
+        #expect(RuleConditions.enabled == true)
+        let off = RuleEngine.payload(r, uid: "u", enabled: false)
         for key in RuleConditions.keys { #expect(off[key] == nil) }
         #expect(off["merchant_contains"] as? String == "uber")
         let on = RuleEngine.payload(r, uid: "u", enabled: true)
@@ -132,7 +132,7 @@ struct RuleDataTests {
     @Test func backupUploadOmitsTheNewKeysUnlessEnabled() {
         var backup = Backup()
         backup.rules = [rule("r1", "uber", "T", priority: 3)]
-        let off = backup.uploadBatches(uid: "u").first { $0.path == "/rest/v1/transaction_rules" }?.rows.first
+        let off = backup.uploadBatches(uid: "u", ruleConditionsEnabled: false).first { $0.path == "/rest/v1/transaction_rules" }?.rows.first
         #expect(off?["priority"] == nil)
         let on = backup.uploadBatches(uid: "u", ruleConditionsEnabled: true).first { $0.path == "/rest/v1/transaction_rules" }?.rows.first
         #expect(on?["priority"] as? Int == 3)

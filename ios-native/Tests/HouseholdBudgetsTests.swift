@@ -11,19 +11,19 @@ struct HouseholdBudgetsTests {
         SharedExpense(id: UUID().uuidString, householdId: household, merchant: "x", category: cat, amountCents: cents, date: day, paidBy: "u1")
     }
 
-    @Test func flagIsOff() { #expect(HouseholdBudgets.enabled == false) }
+    @Test func flagIsOn() { #expect(HouseholdBudgets.enabled == true) }
 
     @Test func flagOffSendsNothing() async {
         let s = Store(); s.isDemo = false
         s.activeHouseholdId = "h1"
-        #expect(await s.saveHouseholdBudget(category: "Hogar", monthPrefix: "2027-01", plannedCents: 5_000) == false)
+        #expect(await s.saveHouseholdBudget(category: "Hogar", monthPrefix: "2027-01", plannedCents: 5_000, enabled: false) == false)
         #expect(s.householdBudgets.isEmpty && s.outbox.isEmpty)
-        await s.refreshHouseholdBudgets()
+        await s.refreshHouseholdBudgets(enabled: false)
         #expect(s.householdBudgets.isEmpty)
         var b = Backup(createdAt: "", baseCurrency: "", country: "", rates: [:], month: "2027-01", lastMonth: "2026-12")
         b.households = [Household(id: "h1", name: "Casa", ownerId: "u1", inviteCode: "ABC")]
         b.householdBudgets = [row("Hogar", 5_000)]
-        #expect(!b.uploadBatches(uid: "u1").contains { $0.path == HouseholdBudgets.path })
+        #expect(!b.uploadBatches(uid: "u1", householdBudgetsEnabled: false).contains { $0.path == HouseholdBudgets.path })
     }
 
     @Test func uploadOnlyOwnedGroupsWhenOn() {
