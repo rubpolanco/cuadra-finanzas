@@ -75,9 +75,35 @@ struct Backup: Codable, Equatable {
     static func decode(_ data: Data, now: Date = Date()) -> Backup? {
         guard data.count <= maxBytes, let tree = try? JSONSerialization.jsonObject(with: data), isSane(tree) else { return nil }
         let decoder = JSONDecoder()
-        if let backup = try? decoder.decode(Backup.self, from: data), backup.format == formatName { return backup }
+        if let backup = try? decoder.decode(Backup.self, from: data), backup.format == formatName { return backup.sanitized() }
         guard let snapshot = try? decoder.decode(Snapshot.self, from: data) else { return nil }
-        return make(snapshot: snapshot, households: [], sharedExpenses: [], base: "", country: "", rates: [:], now: now)
+        return make(snapshot: snapshot, households: [], sharedExpenses: [], base: "", country: "", rates: [:], now: now).sanitized()
+    }
+
+    /// Row ids end up in request paths (`id=eq.<id>`), so a file from outside may only carry plain ones: letters, digits, "-" and "_", at most 64.
+    /// A row with any other id is dropped; a row without an id is kept.
+    static func isSafeID(_ id: String) -> Bool {
+        !id.isEmpty && id.utf8.count <= 64 && id.utf8.allSatisfy { ($0 >= 48 && $0 <= 57) || ($0 >= 65 && $0 <= 90) || ($0 >= 97 && $0 <= 122) || $0 == 45 || $0 == 95 }
+    }
+
+    func sanitized() -> Backup {
+        func keep<T>(_ items: [T], _ id: (T) -> String?) -> [T] { items.filter { id($0).map(Backup.isSafeID) ?? true } }
+        var out = self
+        out.transactions = keep(transactions) { $0.id }
+        out.accounts = keep(accounts) { $0.id }
+        out.debts = keep(debts) { $0.id }
+        out.goals = keep(goals) { $0.id }
+        out.transfers = keep(transfers) { $0.id }
+        out.recurring = keep(recurring) { $0.id }
+        out.rules = keep(rules) { $0.id }
+        out.payments = keep(payments) { $0.id }
+        out.households = keep(households) { $0.id }
+        out.sharedExpenses = keep(sharedExpenses) { $0.id }
+        out.settlements = settlements.map { keep($0) { $0.id } }
+        out.loans = loans.map { keep($0) { $0.id } }
+        out.loanRepayments = loanRepayments.map { keep($0) { $0.id } }
+        out.householdBudgets = householdBudgets.map { keep($0) { $0.id } }
+        return out
     }
 
     /// Upload batches in dependency order (accounts and debts before the rows that point at them).
@@ -114,7 +140,7 @@ struct Backup: Codable, Equatable {
             ("/rest/v1/shared_expenses", rows(myShared)),
             ("/rest/v1/household_settlements", settlementsEnabled ? rows((settlements ?? []).filter { $0.from == uid }) { $0.removeValue(forKey: "user_id") } : []),
             // Only lines of groups you own go up, and only while the feature is on, because the table may not exist yet.
-            (HouseholdBudgets.path, householdBudgetsEnabled ? rows((householdBudgets ?? []).filter { ownedIds.contains($0.householdId) }) { $0.removeValue(forKey: "user_id") } : []),
+            (HouseholdBudgets.path, householdBudgetsEnabled ? rows((householdBudgets ?? []).filter { ownedIds.contains($0.householdId) }) { dict in dict.removeValue(forKey: "user_id"); dict["updated_by"] = uid } : []),
         ]
         // Loans go first, then the repayments that point at them.
         let lent: [(path: String, rows: [[String: Any]])] = loansEnabled ? [("/rest/v1/loans", rows(loans ?? [])), ("/rest/v1/loan_repayments", rows(loanRepayments ?? []))] : []
@@ -124,8 +150,14 @@ struct Backup: Codable, Equatable {
     /// New items replace old ones with the same key; the rest are kept.
     static func union<T>(_ old: [T], _ new: [T], key: (T) -> String?) -> [T] {
         var result = old
+        // Position of the first item with each key, so a large file does not rescan the list for every row.
+        var position: [String: Int] = [:]
+        for (i, item) in old.enumerated() { if let k = key(item), position[k] == nil { position[k] = i } }
         for item in new {
-            if let k = key(item), let i = result.firstIndex(where: { key($0) == k }) { result[i] = item } else { result.append(item) }
+            if let k = key(item), let i = position[k] { result[i] = item } else {
+                result.append(item)
+                if let k = key(item) { position[k] = result.count - 1 }
+            }
         }
         return result
     }

@@ -10,7 +10,9 @@ extension Store {
     /// On launch: receipts whose transaction is gone are deleted. Skipped while no transactions are loaded, so a missing snapshot cannot wipe them.
     func sweepReceiptOrphans() {
         guard !isDemo, let uid = activeUid, !transactions.isEmpty else { return }
-        receipts = ReceiptStore.sweepOrphans(txs: transactions, uid: uid, base: receiptsBase)
+        // With an account only the newest rows are downloaded, so a receipt of an older row must stay.
+        let partial = client.userId != nil && transactions.count >= SupabaseClient.transactionLimit
+        receipts = ReceiptStore.sweepOrphans(txs: transactions, uid: uid, base: receiptsBase, dropUnlinked: !partial)
     }
 
     /// Deletes receipts kept for more than `years` years. Only runs when the user asks.

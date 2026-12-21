@@ -49,6 +49,8 @@ extension Store {
         for dir in folders {
             for name in (try? manager.contentsOfDirectory(atPath: dir.path)) ?? [] where name.hasPrefix(preRestorePrefix) || name.hasPrefix("Cuadra-respaldo-") { try? manager.removeItem(at: dir.appendingPathComponent(name)) }
         }
+        // Reports, year summaries and receipt packages shared from this phone sit in the temp folder until the next launch.
+        ReportExport.cleanup()
     }
 
     /// Writes the current data to Application Support before a restore changes it. False when it could not be written.

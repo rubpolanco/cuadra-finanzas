@@ -5,6 +5,7 @@ struct HouseholdBudgetSection: View {
     let householdId: String
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) private var theme
+    @AppStorage("cuadra.private") private var privateMode = false
     @State private var editing = false
     private var month: String { Fmt.month.string(from: Date()) }
 
@@ -22,9 +23,9 @@ struct HouseholdBudgetSection: View {
                     HStack {
                         Text(tr(line.category)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
                         Spacer()
-                        Text(trf("%@ de %@", moneyText(Double(line.spentCents) / 100), moneyText(Double(line.plannedCents) / 100))).font(.ui(.footnote)).monospacedDigit().foregroundStyle(line.isOver ? theme.dangerText : theme.muted)
+                        Text(trf("%@ de %@", moneyText(Double(line.spentCents) / 100), moneyText(Double(line.plannedCents) / 100))).font(.ui(.footnote)).monospacedDigit().foregroundStyle(line.isOver ? theme.dangerText : theme.muted).privacy(privateMode)
                     }
-                    if line.plannedCents > 0 { ProgressView(value: min(Double(line.spentCents), Double(line.plannedCents)), total: Double(line.plannedCents)).tint(line.isOver ? theme.dangerText : theme.accent) }
+                    if line.plannedCents > 0 { ProgressView(value: min(Double(line.spentCents), Double(line.plannedCents)), total: Double(line.plannedCents)).tint(line.isOver ? theme.dangerText : theme.accent).privacy(privateMode) }
                     if line.isOver { Text("Superado").font(.ui(.caption, .semibold)).foregroundStyle(theme.dangerText) }
                 }.accessibilityElement(children: .combine)
             }

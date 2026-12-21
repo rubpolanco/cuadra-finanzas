@@ -13,7 +13,8 @@ enum HouseholdBudgets {
         /// First day of the month, "yyyy-MM-01".
         var month: String
         var plannedCents: Int
-        var updatedBy: String
+        /// Nil once the member who last edited the line has left; the line stays for the others.
+        var updatedBy: String?
         enum CodingKeys: String, CodingKey { case id, householdId = "household_id", category, month, plannedCents = "planned_cents", updatedBy = "updated_by" }
     }
 
@@ -57,9 +58,12 @@ extension Store {
         return true
     }
 
+    var hasPendingHouseholdBudgetWrites: Bool { outbox.contains { $0.path.hasPrefix(HouseholdBudgets.path) } }
+
     /// Downloads the household's lines. Does nothing while the flag is off.
     func refreshHouseholdBudgets(enabled: Bool = HouseholdBudgets.enabled) async {
-        guard enabled, let householdId = activeHouseholdId, !isDemo, client.userId != nil else { return }
+        // A line saved a moment ago may still be waiting to upload; the server's older copy must not replace it.
+        guard enabled, let householdId = activeHouseholdId, !isDemo, client.userId != nil, !hasPendingHouseholdBudgetWrites else { return }
         if let rows = try? await client.fetchHouseholdBudgets(householdId: householdId) { householdBudgets = rows }
     }
 }

@@ -37,6 +37,12 @@ enum ReceiptIndex {
         return refs.filter { !ids.contains($0.txId) }
     }
     static func totalBytes(_ refs: [ReceiptRef]) -> Int { refs.reduce(0) { $0 + $1.bytes } }
+
+    /// An index row from outside (a backup file) becomes file names and sums: the id must be plain, the size a real size, the text capped.
+    static func clean(_ ref: ReceiptRef) -> ReceiptRef? {
+        guard ReceiptPackage.validID(ref.id) else { return nil }
+        return ReceiptRef(id: ref.id, txId: ref.txId, addedAt: ref.addedAt, bytes: min(max(ref.bytes, 0), ReceiptPackage.maxBytes), ocrText: String(ref.ocrText.prefix(ReceiptStore.ocrCap)), sha256: ref.sha256)
+    }
     static func duplicate(of sha: String, refs: [ReceiptRef]) -> ReceiptRef? { refs.first { $0.sha256 == sha } }
 }
 
@@ -66,7 +72,7 @@ enum ReceiptStore {
     }
     private static func readIndex(uid: String, base: URL) -> [ReceiptRef] {
         guard let data = try? Data(contentsOf: indexURL(uid: uid, base: base)) else { return [] }
-        return (try? JSONDecoder().decode([ReceiptRef].self, from: data)) ?? []
+        return ((try? JSONDecoder().decode([ReceiptRef].self, from: data)) ?? []).compactMap(ReceiptIndex.clean)
     }
     @discardableResult
     private static func writeIndex(_ refs: [ReceiptRef], uid: String, base: URL) -> Bool {
@@ -141,10 +147,13 @@ enum ReceiptStore {
         return refs.filter { $0.addedAt < cutoff }
     }
     /// Deletes receipts whose transaction is gone, plus image files the index does not know about.
+    /// `dropUnlinked` is false when `txs` is only part of the history (the download is capped), so a receipt of an older row is not taken for an orphan.
     @discardableResult
-    static func sweepOrphans(txs: [Tx], uid: String, base: URL) -> [ReceiptRef] {
+    static func sweepOrphans(txs: [Tx], uid: String, base: URL, dropUnlinked: Bool = true) -> [ReceiptRef] {
         let refs = loadIndex(uid: uid, base: base)
-        let kept = remove(ids: Set(ReceiptIndex.orphans(refs: refs, txs: txs).map(\.id)), uid: uid, base: base)
+        let kept = dropUnlinked ? remove(ids: Set(ReceiptIndex.orphans(refs: refs, txs: txs).map(\.id)), uid: uid, base: base) : refs
+        // An index file that exists but gave no rows could not be read (phone locked, damaged): it says nothing about which photos are strays.
+        if refs.isEmpty, FileManager.default.fileExists(atPath: indexURL(uid: uid, base: base).path) { return kept }
         let known = Set(kept.flatMap { ["\($0.id).jpg", "\($0.id).thumb.jpg"] })
         let dir = folder(uid: uid, base: base)
         for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where !known.contains(name) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
@@ -153,7 +162,7 @@ enum ReceiptStore {
     /// Index rows from a backup join the local index by id. Photos are not in a backup, so these rows may have no file.
     static func merge(_ incoming: [ReceiptRef], uid: String, base: URL) -> [ReceiptRef] {
         lock.lock(); defer { lock.unlock() }
-        let merged = Backup.union(readIndex(uid: uid, base: base), incoming) { $0.id }
+        let merged = Backup.union(readIndex(uid: uid, base: base), incoming.compactMap(ReceiptIndex.clean)) { $0.id }
         writeIndex(merged, uid: uid, base: base)
         return merged
     }

@@ -62,8 +62,8 @@ extension Store {
     /// What the partner would see: the amount in the base currency (shared expenses carry no currency), as a positive number.
     func sharedAmountCents(_ tx: Tx) -> Int { Cents.clamped(converted(abs(tx.amount), from: tx.currency) * 100) }
 
-    /// Only spending can be shared.
-    func canShare(_ tx: Tx) -> Bool { canShareWithHousehold && tx.amountCents < 0 }
+    /// Only spending can be shared, and only what the server accepts: an amount above zero once converted, and a description of at most 160 characters.
+    func canShare(_ tx: Tx) -> Bool { canShareWithHousehold && tx.amountCents < 0 && sharedAmountCents(tx) > 0 && (1...160).contains(tx.merchant.count) }
 
     /// True when the household already has an expense of yours with the same description, amount and day, so one tap cannot post it twice.
     func isShared(_ tx: Tx) -> Bool {

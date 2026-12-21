@@ -114,6 +114,12 @@ enum Persistence {
         Diagnostics.shared.record("persist_unreadable", ["file": name.hasPrefix("outbox") ? "outbox" : "snapshot"])
         return nil
     }
+    /// Deletes the copies of unreadable files that `load` moved aside. Sign out and erase call it: they must leave no user data behind.
+    static func removeUnreadable(uid: String) {
+        guard let dir = fileURL("x")?.deletingLastPathComponent() else { return }
+        let prefixes = ["snapshot-\(uid).unreadable-", "outbox-\(uid).unreadable-", "rejected-\(uid).unreadable-", "networth-\(uid).unreadable-", "scopes-\(uid).unreadable-", "corrections-\(uid).unreadable-"]
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where prefixes.contains(where: { name.hasPrefix($0) }) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
+    }
     /// Removes everything kept for one user, receipt photos included.
     static func clear(uid: String, receiptsBase: URL = ReceiptStore.defaultBase) {
         ReceiptStore.wipe(uid: uid, base: receiptsBase)

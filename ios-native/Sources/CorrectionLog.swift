@@ -52,7 +52,8 @@ struct CorrectionLog: Codable, Equatable {
 
     /// Union for restores: the same correction is not added twice.
     mutating func merge(_ other: CorrectionLog) {
-        for entry in other.entries where !entries.contains(entry) { entries.append(entry) }
+        // Only the newest `maxEntries` can survive, so a huge file is cut first instead of compared row by row.
+        for entry in other.entries.suffix(Self.maxEntries) where !entries.contains(entry) { entries.append(entry) }
         if entries.count > Self.maxEntries { entries.removeFirst(entries.count - Self.maxEntries) }
         markEdited(other.editedIds)
     }
