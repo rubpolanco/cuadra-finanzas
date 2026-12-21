@@ -416,7 +416,7 @@ struct RuleSheet: View {
                     CategoryPicker(title: "Categoría", selection: $category, income: nil)
                     TextField("Cuenta opcional", text: $account)
                     TextField("Etiquetas opcionales", text: $tagsText)
-                } header: { Text("Nueva regla") } footer: { Text("Cada movimiento nuevo de este comercio recibirá esa categoría.") }.listRowBackground(RowGlass())
+                } footer: { Text("Cada movimiento nuevo de este comercio recibirá esa categoría.") }.listRowBackground(RowGlass())
                 Section {
                     Picker("Coincidencia", selection: $matchKind) {
                         Text("Contiene").tag("contains"); Text("Empieza con").tag("startsWith"); Text("Contiene alguna palabra").tag("containsAny")
