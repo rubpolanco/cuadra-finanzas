@@ -15,7 +15,7 @@ struct RestorePreview: Equatable {
             Line(title: "Presupuestos", count: backup.budgets.count + backup.lastBudgets.count), Line(title: "Transferencias", count: backup.transfers.count),
             Line(title: "Recurrentes", count: backup.recurring.count), Line(title: "Reglas", count: backup.rules.count),
             Line(title: "Pagos de deudas", count: backup.payments.count), Line(title: "Grupos", count: backup.households.count),
-            Line(title: "Gastos compartidos", count: backup.sharedExpenses.count),
+            Line(title: "Gastos compartidos", count: backup.sharedExpenses.count), Line(title: "Recibos", count: backup.receipts?.count ?? 0),
         ]
         lines = all.filter { $0.count > 0 }
     }

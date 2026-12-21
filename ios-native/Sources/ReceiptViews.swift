@@ -101,3 +101,39 @@ struct ReceiptViewer: View {
         }
     }
 }
+
+/// Settings, Recibos: how many photos are kept, how much space they take, and a manual clean up by age.
+struct ReceiptsStorageView: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.cuadraTheme) private var theme
+    @State private var years = 3
+    @State private var confirm = false
+    @State private var note: String?
+    private var doomed: Int {
+        Calendar.current.date(byAdding: .year, value: -years, to: Date()).map { ReceiptStore.older(than: $0, refs: store.receipts).count } ?? 0
+    }
+    private var title: String { years == 1 ? tr("Borrar recibos de más de 1 año") : trf("Borrar recibos de más de %lld años", years) }
+    var body: some View {
+        List {
+            if store.receipts.isEmpty {
+                EmptyState(icon: "paperclip", title: "Sin recibos", message: "Activa Guardar foto del recibo al escanear uno y aparecerá aquí.").listRowBackground(Color.clear)
+            } else {
+                Section {
+                    LabeledContent("Recibos", value: "\(store.receipts.count)")
+                    LabeledContent("Espacio usado", value: ByteCountFormatter.string(fromByteCount: Int64(ReceiptIndex.totalBytes(store.receipts)), countStyle: .file))
+                } footer: { Text("Las fotos están solo en este iPhone. Nada se borra solo.") }.listRowBackground(RowGlass())
+                Section {
+                    Stepper(value: $years, in: 1...10) { Text(title) }
+                    Button(role: .destructive) { confirm = true } label: { Text(trf("Borrar %lld recibos", doomed)).frame(minHeight: 44) }.disabled(doomed == 0)
+                    if let note { Text(note).font(.ui(.footnote)).foregroundStyle(theme.muted) }
+                }.listRowBackground(RowGlass())
+            }
+        }
+        .scrollContentBackground(.hidden).background(AuroraBackground())
+        .navigationTitle("Recibos").navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog(trf("¿Borrar %lld recibos?", doomed), isPresented: $confirm, titleVisibility: .visible) {
+            Button(trf("Borrar %lld recibos", doomed), role: .destructive) { note = trf("Recibos borrados: %lld", store.deleteReceipts(olderThanYears: years)) }
+            Button("Cancelar", role: .cancel) {}
+        } message: { Text("Las fotos se borran de este iPhone. Los movimientos se quedan. No se puede deshacer.") }
+    }
+}

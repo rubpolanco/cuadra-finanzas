@@ -114,7 +114,9 @@ enum Persistence {
         Diagnostics.shared.record("persist_unreadable", ["file": name.hasPrefix("outbox") ? "outbox" : "snapshot"])
         return nil
     }
-    static func clear(uid: String) {
+    /// Removes everything kept for one user, receipt photos included.
+    static func clear(uid: String, receiptsBase: URL = ReceiptStore.defaultBase) {
+        ReceiptStore.wipe(uid: uid, base: receiptsBase)
         for name in ["snapshot-\(uid)", "outbox-\(uid)", "rejected-\(uid)", "networth-\(uid)", "scopes-\(uid)", "corrections-\(uid)"] { if let url = fileURL(name) { try? FileManager.default.removeItem(at: url) } }
     }
 }

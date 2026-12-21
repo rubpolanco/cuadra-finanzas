@@ -38,13 +38,15 @@ struct Backup: Codable, Equatable {
     var corrections: CorrectionLog? = nil
     /// Household budget lines. Absent in older files and while household budgets are switched off.
     var householdBudgets: [HouseholdBudgets.Row]? = nil
+    /// Receipt index rows (text and sizes, never the photos). Absent in older files and when no receipt is kept.
+    var receipts: [ReceiptRef]? = nil
 
     /// Rows in the file, all tables together.
     var count: Int {
         let main: Int = transactions.count + accounts.count + debts.count + goals.count + budgets.count + lastBudgets.count + transfers.count
         let more: Int = recurring.count + rules.count + payments.count + households.count + sharedExpenses.count
         let optional: Int = (settlements?.count ?? 0) + (loans?.count ?? 0) + (loanRepayments?.count ?? 0)
-        let device: Int = (netWorth?.count ?? 0) + (scopes?.count ?? 0) + (householdBudgets?.count ?? 0)
+        let device: Int = (netWorth?.count ?? 0) + (scopes?.count ?? 0) + (householdBudgets?.count ?? 0) + (receipts?.count ?? 0)
         return main + more + optional + device
     }
 

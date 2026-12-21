@@ -403,6 +403,7 @@ final class Store: ObservableObject {
         }
         if let uid = client.userId { outbox = Persistence.loadOutbox(uid: uid); rejected = Persistence.loadRejected(uid: uid); pendingCount = outbox.count }
         reloadWealth()
+        sweepReceiptOrphans()
         monitor = Self.watchNetwork { [weak self] in Task { @MainActor in await self?.flushOutbox() } }
         persistSink = objectWillChange.debounce(for: .seconds(1.5), scheduler: RunLoop.main).sink { [weak self] _ in self?.persist() }
     }
@@ -499,6 +500,7 @@ final class Store: ObservableObject {
         backup.scopes = scopes.isEmpty ? nil : scopes
         backup.corrections = corrections.isEmpty ? nil : corrections
         if HouseholdBudgets.enabled && !householdBudgets.isEmpty { backup.householdBudgets = householdBudgets }
+        backup.receipts = receipts.isEmpty ? nil : receipts
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
         let url = directory.appendingPathComponent(name ?? "Cuadra-respaldo-\(Fmt.day.string(from: Date())).json")
         do { try data.write(to: url, options: [.atomic, .completeFileProtection]); return url } catch { return nil }
@@ -515,6 +517,7 @@ final class Store: ObservableObject {
         if let incoming = backup.scopes { mergeScopes(incoming) }
         ReportPresets.merge(backup.reportPresets)
         if let incoming = backup.corrections { mergeCorrections(incoming) }
+        if let incoming = backup.receipts { mergeReceipts(incoming) }
         if client.userId == nil {
             transactions = Backup.union(transactions, backup.transactions) { $0.id }
             accounts = Backup.union(accounts, backup.accounts) { $0.id }
@@ -681,7 +684,7 @@ final class Store: ObservableObject {
     }
     /// Deletes the data kept on this iPhone and returns to the login screen.
     func eraseLocal() {
-        Persistence.clear(uid: "local")
+        Persistence.clear(uid: "local", receiptsBase: receiptsBase)
         Store.removeBackupFiles()
         clearInMemory()
         isLocal = false; wantsSignIn = false
@@ -710,7 +713,9 @@ final class Store: ObservableObject {
         let count = await apply(backup, uid: uid)
         // The local file is the only copy until the queued upload is safely on disk; keep it (and the offer) if that failed.
         guard Persistence.saveOutbox(outbox, uid: uid) else { storageFailed = true; return count }
-        Persistence.clear(uid: "local")
+        ReceiptStore.move(from: "local", to: uid, base: receiptsBase)
+        Persistence.clear(uid: "local", receiptsBase: receiptsBase)
+        reloadReceipts()
         localOffer = nil
         return count
     }
@@ -736,7 +741,7 @@ final class Store: ObservableObject {
     /// Signs out and deletes this account's data from the phone, including writes not yet uploaded.
     /// Screens go through SignOutFlow first, which uploads and asks; call this directly only after the user agreed.
     func signOutAll() {
-        if let uid = client.userId { Persistence.clear(uid: uid) }
+        if let uid = client.userId { Persistence.clear(uid: uid, receiptsBase: receiptsBase) }
         Store.removeBackupFiles()
         Task { await Reminders.clear() }
         // Pending writes belong to the account that made them; they must not reach the next one.

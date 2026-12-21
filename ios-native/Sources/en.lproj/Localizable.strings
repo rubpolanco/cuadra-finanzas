@@ -1351,3 +1351,13 @@
 "Con recibo" = "With receipt";
 "Sin recibos" = "No receipts";
 "Los movimientos con foto de recibo aparecen aquí." = "Entries with a receipt photo show up here.";
+"Borrar recibos de más de 1 año" = "Delete receipts older than 1 year";
+"Borrar recibos de más de %lld años" = "Delete receipts older than %lld years";
+"Borrar %lld recibos" = "Delete %lld receipts";
+"¿Borrar %lld recibos?" = "Delete %lld receipts?";
+"Recibos borrados: %lld" = "Receipts deleted: %lld";
+"Activa Guardar foto del recibo al escanear uno y aparecerá aquí." = "Turn on Save receipt photo when you scan one and it will appear here.";
+"Recibos" = "Receipts";
+"Espacio usado" = "Space used";
+"Las fotos están solo en este iPhone. Nada se borra solo." = "Photos are only on this iPhone. Nothing is deleted automatically.";
+"Las fotos se borran de este iPhone. Los movimientos se quedan. No se puede deshacer." = "Photos are deleted from this iPhone. The entries stay. This cannot be undone.";

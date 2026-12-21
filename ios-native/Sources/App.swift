@@ -217,6 +217,7 @@ struct SettingsView: View {
                 Section("Datos") {
                     NavigationLink { ImportView() } label: { Label("Importar movimientos", systemImage: "square.and.arrow.down").labelStyle(.tile(0x2F7DE1)) }
                     ShareLink(item: csvText) { Label("Exportar movimientos (CSV)", systemImage: "square.and.export").labelStyle(.tile(0x2F9E6E)) }
+                    NavigationLink { ReceiptsStorageView() } label: { Label("Recibos", systemImage: "paperclip").labelStyle(.tile(0x64748B)) }
                 }.listRowBackground(RowGlass())
                 Section("Reglas de movimientos") {
                     NavigationLink { RulesView() } label: { Label("Administrar reglas", systemImage: "arrow.triangle.branch").labelStyle(.tile(0x8B5CF6)) }

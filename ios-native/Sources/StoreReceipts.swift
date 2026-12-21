@@ -7,6 +7,21 @@ extension Store {
         receipts = ReceiptStore.loadIndex(uid: uid, base: receiptsBase)
     }
 
+    /// On launch: receipts whose transaction is gone are deleted. Skipped while no transactions are loaded, so a missing snapshot cannot wipe them.
+    func sweepReceiptOrphans() {
+        guard !isDemo, let uid = activeUid, !transactions.isEmpty else { return }
+        receipts = ReceiptStore.sweepOrphans(txs: transactions, uid: uid, base: receiptsBase)
+    }
+
+    /// Deletes receipts kept for more than `years` years. Only runs when the user asks.
+    @discardableResult
+    func deleteReceipts(olderThanYears years: Int, now: Date = Date()) -> Int {
+        guard !isDemo, let uid = activeUid, let cutoff = Calendar.current.date(byAdding: .year, value: -years, to: now) else { return 0 }
+        let doomed = ReceiptStore.older(than: cutoff, refs: receipts)
+        receipts = ReceiptStore.remove(ids: Set(doomed.map(\.id)), uid: uid, base: receiptsBase)
+        return doomed.count
+    }
+
     func receipts(for tx: Tx) -> [ReceiptRef] {
         guard let id = tx.id else { return [] }
         return receipts.filter { $0.txId == id }
