@@ -68,3 +68,16 @@ These fixes compile in CI but were not re-photographed.
 - Movimientos rows: merchant wraps to two lines with free width; scope shows only as a chip, not on rows.
 - Spanish copy was not checked visually; the simulator ran in English.
 - Receipt screens were shot in local mode because demo mode has no active user.
+
+## Open items follow-up (code only, not re-photographed)
+
+| Item | Status | Commit |
+|---|---|---|
+| 1. Pinned buttons duplicate toolbar action | Fixed: Debt plan and Loan calculator keep only the toolbar Listo; Split editor keeps only the pinned Guardar division (toolbar Cancelar stays) | c5ea9f6 |
+| 2. Month view lowest balance | Fixed: tile, summary and dot use the lowest inside the visible range via CashFlowForecast.lowest(in:from:through:), with tests. Engine, notification and CashFlowPlan unchanged | 1865959 |
+| 3. Large text on Cash flow and Loan calculator | Fixed: ViewThatFits tile rows (AdaptiveTiles), non-breaking amounts, no line limit, fewer x axis labels at XXL | 0e3e8bb |
+| 4. Split editor amount labels | Fixed: visible "Monto" label, currency suffix, VoiceOver "Monto de la parte N" | 29d69ab |
+| 5. Rules preview remainder | Fixed: "y N más" line and "Ver los N" (cap 100) | c006daf |
+| 6. Movimientos rows | Fixed: merchant one line (two at accessibility sizes), household label on the row when not Personal and the user has any label | a2ee1b1 |
+
+Not verified on device or in screenshots. Commit hashes are pre-rebase local ids.
