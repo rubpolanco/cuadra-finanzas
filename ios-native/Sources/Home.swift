@@ -124,14 +124,14 @@ struct DashboardView: View {
                     AskEntryCard().stagger(7)
                     CoachCard().stagger(7).id("coach")
                     NetWorthCard().stagger(7)
-                    ForecastCard()
+                    ForecastCard().id("forecast")
                 }
                 .scrollTargetLayout()
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
             }
             .scrollPosition(id: $scrollID, anchor: .top)
             .unusualRefresh()
-            .onAppear { if let target = UserDefaults.standard.string(forKey: "cuadra.scroll"), ["coach", "safe", "paycheck", "unusual"].contains(target) { scrollID = target } }
+            .onAppear { if let target = UserDefaults.standard.string(forKey: "cuadra.scroll"), ["coach", "safe", "paycheck", "unusual", "forecast"].contains(target) { scrollID = target } }
             .bottomFade()
             .background(AuroraBackground())
             .safeAreaInset(edge: .top, spacing: 0) {

@@ -24,7 +24,7 @@ struct ForecastCard: View {
                         Spacer()
                         Image(systemName: "chevron.right").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted).accessibilityHidden(true)
                     }
-                    HStack(spacing: 12) {
+                    AdaptiveTiles {
                         stat("Saldo a fin de mes", moneyText(Double(r.monthEndCents) / 100), warn: r.monthEndCents < 0)
                         stat("Más bajo previsto", moneyText(Double(r.lowestCents) / 100), warn: r.lowestCents < 0)
                     }
@@ -46,7 +46,12 @@ struct ForecastCard: View {
     private func stat(_ title: String, _ value: String, warn: Bool) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted)
-            Text(value).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(warn ? theme.warnText : theme.ink).lineLimit(1).minimumScaleFactor(0.6).privacy(privateMode)
+            Text(value.replacingOccurrences(of: " ", with: "\u{00A0}"))
+                .font(.ui(.subheadline, .semibold))
+                .monospacedDigit()
+                .foregroundStyle(warn ? theme.warnText : theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .privacy(privateMode)
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
     }

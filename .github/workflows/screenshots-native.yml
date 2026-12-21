@@ -239,6 +239,7 @@ jobs:
             shoot n-legado-pago-plan $mode -cuadra.demo 1 -cuadra.seed paycheck -cuadra.sheet plan-de-tu-pago -cuadra.legacyUI 1
             shoot n-privado-pago-plan $mode -cuadra.demo 1 -cuadra.seed paycheck -cuadra.sheet plan-de-tu-pago -cuadra.private 1
             shoot n-pago-flujo $mode -cuadra.demo 1 -cuadra.seed paycheck-confirmed -cuadra.sheet flujo -cuadra.scroll end
+            shoot n-xxl-flujo-inicio $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.scroll forecast -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXL
           done
       - uses: actions/upload-artifact@v4
         with:
