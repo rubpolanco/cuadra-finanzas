@@ -55,7 +55,13 @@ struct SplitSheet: View {
                         HStack(alignment: .top, spacing: 8) {
                             VStack(alignment: .leading, spacing: 6) {
                                 CategoryPicker(title: "Categoría", selection: $row.category, income: isIncome)
-                                TextField("Monto", text: $row.amountText).keyboardType(.decimalPad).monospacedDigit()
+                                HStack(spacing: 8) {
+                                    Text("Monto").foregroundStyle(theme.muted)
+                                    Spacer(minLength: 8)
+                                    TextField("0", text: $row.amountText).keyboardType(.decimalPad).monospacedDigit().multilineTextAlignment(.trailing)
+                                        .accessibilityLabel(trf("Monto de la parte %lld", (rows.firstIndex { $0.id == row.id } ?? 0) + 1))
+                                    Text(live.currency).font(.ui(.footnote)).foregroundStyle(theme.muted).accessibilityHidden(true)
+                                }
                             }
                             if rows.count > 2 {
                                 Button { rows.removeAll { $0.id == row.id } } label: { Image(systemName: "minus.circle.fill").foregroundStyle(theme.dangerText).frame(width: 44, height: 44) }
