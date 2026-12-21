@@ -282,7 +282,7 @@ enum UnusualSpending {
                 for i in group where rows[i].day >= horizon && days.last != rows[i].day { days.append(rows[i].day) }
                 guard days.count >= 2 else { continue }
                 let gaps = zip(days, days.dropFirst()).map { $1 - $0 }
-                guard [(7, 2, 3), (30, 5, 3), (365, 15, 2)].contains(where: { days.count >= $0.2 && gaps.allSatisfy { gap in abs(gap - $0.0) <= $0.1 } }) else { continue }
+                guard [(7, 2, 3), (30, 5, 3), (365, 15, 2)].contains(where: { rhythm in days.count >= rhythm.2 && gaps.allSatisfy { abs($0 - rhythm.0) <= rhythm.1 } }) else { continue }
                 for i in group where rows[i].day >= horizon { recent.append(tx(rows[i])) }
             }
             let convert: Aggregates.Convert = { amount, currency in toBase(Cents.from(amount), currency).map { Double($0) / 100 } ?? 0 }
