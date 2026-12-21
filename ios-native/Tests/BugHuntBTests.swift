@@ -117,6 +117,15 @@ struct BugHuntBTests {
         #expect(throws: ReceiptPackage.Problem.tooLarge) { try ReceiptPackage.readManifest(at: dir) }
     }
 
+    @Test func aBackupFilePastTheLimitIsRefusedByItsSizeAlone() throws {
+        let dir = ReceiptFixture.tempBase()
+        let small = dir.appendingPathComponent("small.json"), big = dir.appendingPathComponent("big.json")
+        try Data("{}".utf8).write(to: small)
+        try Data(count: Backup.maxBytes + 1).write(to: big)
+        #expect(Backup.isWithinLimit(small))
+        #expect(!Backup.isWithinLimit(big))
+    }
+
     // MARK: sync
 
     @Test func oneRefusedRowDoesNotRefuseTheWritesMergedWithIt() async {

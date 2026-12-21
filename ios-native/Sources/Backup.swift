@@ -65,6 +65,9 @@ struct Backup: Codable, Equatable {
     static let maxBytes = 25_000_000
     static let maxNumber = 1e15
 
+    /// Checked on the file before it is read, so a huge file is never loaded into memory just to be refused.
+    static func isWithinLimit(_ url: URL) -> Bool { ((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) <= maxBytes }
+
     static func isSane(_ node: Any) -> Bool {
         if let number = node as? NSNumber { return abs(number.doubleValue) <= maxNumber }
         if let list = node as? [Any] { return list.allSatisfy(isSane) }

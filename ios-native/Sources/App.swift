@@ -261,7 +261,7 @@ struct SettingsView: View {
                 Task {
                     let scoped = url.startAccessingSecurityScopedResource()
                     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    if let data = try? Data(contentsOf: url), let preview = RestorePreview.read(data) { pendingRestore = PendingRestore(data: data, preview: preview); showRestoreConfirm = true } else { backupNote = tr("El archivo no es una copia válida de Cuadra.") }
+                    if Backup.isWithinLimit(url), let data = try? Data(contentsOf: url), let preview = RestorePreview.read(data) { pendingRestore = PendingRestore(data: data, preview: preview); showRestoreConfirm = true } else { backupNote = tr("El archivo no es una copia válida de Cuadra.") }
                 }
             }
             .confirmationDialog("¿Borrar los datos de este iPhone?", isPresented: $confirmErase, titleVisibility: .visible) {
