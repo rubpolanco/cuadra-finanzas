@@ -37,3 +37,34 @@ inicio-light, inicio-dark, xxl-inicio-light, legado-inicio-light, amoled-inicio-
 
 ## Not reviewed
 All other screenshots (299), receipts viewer and package export, household screens, split editor, bulk bar, Por revisar, rules list, loan and debt screens, net worth, report builder, year summary, in any mode. Hit-target sizes were checked only where code sets frames (chips and bulk bar use 44 pt minimum).
+
+## Screenshot review, run 50738222259 (new screens)
+
+Hooks: launch arguments in ShotSeed.swift, Shell.swift and the views feed synthetic data into every new screen. They do nothing without the arguments. The workflow adds 31 n-* shots per mode.
+
+Images opened with the image viewer (all 1206x2622):
+- Light and dark: n-flujo, n-plan-pago, n-calculadora, n-patrimonio, n-informe, n-anual, n-mi-parte, n-movimientos-etiquetas, n-hogar-presupuesto, n-dividir, n-reglas, n-reglas-previa, n-seleccion, n-por-revisar, n-recibo-visor, n-recibos, n-pregunta, n-agregar-recibo (36 images).
+- XXL, light only: n-xxl-flujo, n-xxl-plan-pago, n-xxl-calculadora, n-xxl-patrimonio, n-xxl-informe, n-xxl-anual, n-xxl-movimientos-etiquetas, n-xxl-pregunta, n-xxl-agregar-recibo (9 images).
+- Legacy UI (iOS 18 fallback), light only: n-legado-flujo, n-legado-plan-pago, n-legado-patrimonio, n-legado-informe (4 images).
+Not opened: all dark XXL and dark legacy images.
+
+### Fixed
+- Cash flow, this month view: the lowest-balance dot sat at the far right and stretched the x axis to March. The dot is drawn only inside the plotted range (CashFlowView.swift).
+- Patrimonio chart: the y axis started at zero and flattened the line; the last point was clipped. Axis no longer includes zero and the plot has padding (NetWorthView.swift).
+- Year summary: dashed gridlines crossed the month labels; month rows had unlabeled amounts. Gridlines removed from the x axis, income uses the income color, expenses carry a minus sign (YearSummaryView.swift).
+- Report builder and Year summary: result text showed through the CSV button. The export bar has a bar background (ReportBuilderView.swift).
+- Movimientos: the scope chip row was centered and indented against the filter chips. Now aligned left (HouseholdScopeUI.swift).
+- XXL: the Expense chip broke into "Expens e" (Views.swift), the payoff extra payment label broke one syllable per line (DebtPlanView.swift), the loan amount field truncated (LoanCalculatorView.swift).
+- Screenshot data: the synthetic receipt total ran past the page edge (ShotSeed.swift).
+These fixes compile in CI but were not re-photographed.
+
+### Left open
+- Pinned bottom buttons duplicate the toolbar action on Payoff plan, Loan calculator and Split editor, and cover content at XXL. This is the app-wide pinned action pattern; changing it alters behavior.
+- Cash flow, this month view: the lowest-balance tile and summary sentence quote the 90 day lowest, which can fall outside the month. Fixing it needs forecast logic changes.
+- Cash flow XXL: tile amounts wrap inside the currency figure and the x axis labels truncate.
+- Loan calculator XXL: result tiles truncate amounts.
+- Split editor amount fields show a bare number without a label.
+- Rules preview shows 5 of 9 matches without a count of the rest.
+- Movimientos rows: merchant wraps to two lines with free width; scope shows only as a chip, not on rows.
+- Spanish copy was not checked visually; the simulator ran in English.
+- Receipt screens were shot in local mode because demo mode has no active user.
