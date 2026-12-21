@@ -138,3 +138,31 @@ struct CashFlowForecastTests {
         #expect(r.monthEndCents == 100_000 - safeBills - 25_000 + 300_000)
     }
 }
+
+struct CashFlowVisibleLowestTests {
+    private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }
+    private func d(_ y: Int, _ m: Int, _ day: Int) -> Date { cal.date(from: DateComponents(year: y, month: m, day: day))! }
+    private func day(_ n: Int, _ cents: Int) -> CashFlowForecast.Day { .init(date: d(2027, 1, n), balanceCents: cents) }
+
+    @Test func rangeExcludesLaterLow() {
+        let days = [day(1, 500), day(2, 300), day(3, 100)]
+        let low = CashFlowForecast.lowest(in: days, through: d(2027, 1, 2))
+        #expect(low?.balanceCents == 300 && low?.date == d(2027, 1, 2))
+    }
+    @Test func tieTakesEarliestDay() {
+        let days = [day(1, 500), day(2, 200), day(3, 200)]
+        #expect(CashFlowForecast.lowest(in: days, through: d(2027, 1, 3))?.date == d(2027, 1, 2))
+    }
+    @Test func emptyRangeIsNil() {
+        #expect(CashFlowForecast.lowest(in: [day(5, 1)], through: d(2027, 1, 4)) == nil)
+        #expect(CashFlowForecast.lowest(in: [], through: d(2027, 1, 4)) == nil)
+    }
+    @Test func lastDayOfMonthIsIncluded() {
+        let days = [day(30, 400), day(31, 50)]
+        #expect(CashFlowForecast.lowest(in: days, through: d(2027, 1, 31))?.balanceCents == 50)
+    }
+    @Test func fromBoundIsInclusive() {
+        let days = [day(1, 10), day(2, 20)]
+        #expect(CashFlowForecast.lowest(in: days, from: d(2027, 1, 2), through: d(2027, 1, 31))?.balanceCents == 20)
+    }
+}

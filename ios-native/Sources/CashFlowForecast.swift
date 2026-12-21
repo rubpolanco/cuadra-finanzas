@@ -157,3 +157,11 @@ enum CashFlowForecast {
         return total / span
     }
 }
+
+extension CashFlowForecast {
+    /// Lowest balance among days inside the closed range [from, through]; the earliest day wins a tie. Display only, the engine's own lowest is unchanged.
+    static func lowest(in days: [Day], from: Date = .distantPast, through: Date) -> Day? {
+        days.filter { $0.date >= from && $0.date <= through }
+            .min { $0.balanceCents != $1.balanceCents ? $0.balanceCents < $1.balanceCents : $0.date < $1.date }
+    }
+}

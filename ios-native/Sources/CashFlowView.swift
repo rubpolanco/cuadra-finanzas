@@ -94,14 +94,16 @@ struct CashFlowView: View {
         let shownDays = ninety ? r.days : r.days.filter { $0.date <= monthLast }
         let shownEnd = shownDays.last?.date ?? Date()
         let events = r.events.filter { $0.date <= shownEnd }
+        // Lowest inside the visible range, so the tile, sentence and dot match the chart. The 90 day engine value still drives notifications.
+        let low = CashFlowForecast.lowest(in: shownDays, through: shownEnd) ?? CashFlowForecast.Day(date: r.days.first?.date ?? Date(), balanceCents: r.startCents)
         Picker("Periodo", selection: $ninety) { Text("Este mes").tag(false); Text("90 días").tag(true) }.pickerStyle(.segmented)
         warnings(r)
-        chart(shownDays, r)
+        chart(shownDays, r, low: low)
         HStack(spacing: 12) {
             tile("Saldo hoy", money(r.startCents), warn: r.startCents < 0)
             tile("Saldo al final", money(shownDays.last?.balanceCents ?? r.startCents), warn: (shownDays.last?.balanceCents ?? 0) < 0)
         }
-        tile("Saldo más bajo", money(r.lowestCents) + " " + trf("el %@", cashDate(r.lowestDate)), warn: r.lowestCents < 0)
+        tile("Saldo más bajo", money(low.balanceCents) + " " + trf("el %@", cashDate(low.date)), warn: low.balanceCents < 0)
         drivers(r, events: events, days: shownDays.count - 1)
         eventList(events)
         Text("Es una estimación hecha con tus propios datos, no con datos del banco.").font(.ui(.footnote)).foregroundStyle(theme.muted)
@@ -122,8 +124,8 @@ struct CashFlowView: View {
             .privacy(privateMode).accessibilityElement(children: .combine)
     }
 
-    private func chart(_ days: [CashFlowForecast.Day], _ r: CashFlowForecast.Result) -> some View {
-        let summary = privateMode ? tr("Los montos están ocultos.") : trf("Saldo previsto: hoy %@, el más bajo %@ el %@, al final %@.", money(r.startCents), money(r.lowestCents), cashDate(r.lowestDate), money(days.last?.balanceCents ?? r.startCents))
+    private func chart(_ days: [CashFlowForecast.Day], _ r: CashFlowForecast.Result, low: CashFlowForecast.Day) -> some View {
+        let summary = privateMode ? tr("Los montos están ocultos.") : trf("Saldo previsto: hoy %@, el más bajo %@ el %@, al final %@.", money(r.startCents), money(low.balanceCents), cashDate(low.date), money(days.last?.balanceCents ?? r.startCents))
         return VStack(alignment: .leading, spacing: 8) {
             Chart {
                 ForEach(days, id: \.date) { day in
@@ -131,8 +133,7 @@ struct CashFlowView: View {
                     LineMark(x: .value("Día", day.date, unit: .day), y: .value("Saldo", Double(day.balanceCents) / 100)).foregroundStyle(theme.accent).interpolationMethod(.stepEnd)
                 }
                 RuleMark(y: .value("Cero", 0)).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3])).foregroundStyle(theme.muted)
-                // The lowest point of the 90 days is not drawn on the month view when it falls after the last shown day: it stretched the axis and floated alone.
-                if r.lowestDate <= (days.last?.date ?? r.lowestDate) { PointMark(x: .value("Día", r.lowestDate, unit: .day), y: .value("Saldo", Double(r.lowestCents) / 100)).foregroundStyle(r.lowestCents < 0 ? theme.warnText : theme.orange).symbolSize(70) }
+                PointMark(x: .value("Día", low.date, unit: .day), y: .value("Saldo", Double(low.balanceCents) / 100)).foregroundStyle(low.balanceCents < 0 ? theme.warnText : theme.orange).symbolSize(70)
             }
             .chartYAxis { AxisMarks(position: .leading) { value in AxisGridLine(); AxisValueLabel { if let amount = value.as(Double.self) { Text(amount.formatted(.number.notation(.compactName))) } } } }
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) { _ in AxisGridLine(); AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(AppLanguage.current.locale)) } }
