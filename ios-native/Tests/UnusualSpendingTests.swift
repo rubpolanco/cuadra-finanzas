@@ -118,11 +118,11 @@ import Testing
     }
 
     @Test func priceIncreaseAgreesWithTheSubscriptionDetector() throws {
-        let list = monthly(1_500)
+        let list = monthly(1_250)
         let sub = try #require(SubscriptionDetector.detect(list, now: now, convert: { a, _ in a }).first)
         #expect(sub.priceWentUp)
         let found = try #require(detect(list).first)
-        #expect(found.kind == .priceIncrease && found.reason.amountCents == 1_500 && found.reason.typicalCents == 1_000)
+        #expect(found.kind == .priceIncrease && found.reason.amountCents == 1_250 && found.reason.typicalCents == 1_000)
         #expect(detect(monthly(1_000)).isEmpty)
     }
 

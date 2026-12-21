@@ -109,8 +109,8 @@ enum UnusualSpending {
 
     static let minMerchantHistory = 4
     static let minCategoryHistory = 8
-    private static let sampleCap = 60
-    private static let categoryCap = 200
+    private static let sampleCap = 40
+    private static let categoryCap = 100
 
     static func merchantKey(_ merchant: String) -> String { merchant.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
 
@@ -130,7 +130,11 @@ enum UnusualSpending {
 
     /// (day number, day number of the same date one year earlier, clamped to the month length).
     private static func parse(_ s: String) -> (day: Int, back: Int)? {
-        let u = Array(s.utf8)
+        var copy = s
+        return copy.withUTF8 { parse($0) }
+    }
+
+    private static func parse(_ u: UnsafeBufferPointer<UInt8>) -> (day: Int, back: Int)? {
         guard u.count >= 10, u[4] == 45, u[7] == 45 else { return nil }
         func num(_ range: Range<Int>) -> Int? {
             var n = 0
@@ -174,7 +178,7 @@ enum UnusualSpending {
     }
 
     private struct Row {
-        let tx: Tx
+        let idx: Int
         let ref: String
         let key: String
         let day: Int
@@ -193,11 +197,12 @@ enum UnusualSpending {
         let from = today - recentDays
         let yearAgo = civil(y - 1, m, min(d, daysIn(y - 1, m)))
 
+        func tx(_ r: Row) -> Tx { transactions[r.idx] }
         var rows: [Row] = []
         rows.reserveCapacity(transactions.count)
-        for tx in transactions where tx.amountCents < 0 && tx.category != "Transferencia" {
+        for (index, tx) in transactions.enumerated() where tx.amountCents < 0 && tx.category != "Transferencia" {
             guard let when = parse(tx.occurredOn), let base = toBase(-tx.amountCents, tx.currency), base > 0 else { continue }
-            rows.append(Row(tx: tx, ref: ref(tx), key: merchantKey(tx.merchant), day: when.day, back: when.back, cents: base))
+            rows.append(Row(idx: index, ref: ref(tx), key: merchantKey(tx.merchant), day: when.day, back: when.back, cents: base))
         }
         rows.sort { $0.day != $1.day ? $0.day < $1.day : $0.ref < $1.ref }
         let typical = median(rows.filter { $0.day >= yearAgo && $0.day <= today }.map(\.cents).sorted())
@@ -217,7 +222,7 @@ enum UnusualSpending {
                     spiked.insert(row.ref)
                     guard state.enabled(.merchantSpike) else { continue }
                     out.append(Finding(id: stableID(.merchantSpike, [row.ref]), kind: .merchantSpike, txIds: [row.ref], severity: severity(row.cents, over: med),
-                                       date: row.tx.occurredOn, merchant: row.tx.merchant, category: row.tx.category,
+                                       date: tx(row).occurredOn, merchant: tx(row).merchant, category: tx(row).category,
                                        reason: Reason(amountCents: row.cents, typicalCents: med, priorCount: priors.count)))
                 }
             }
@@ -227,12 +232,11 @@ enum UnusualSpending {
             // One entry per category part, so a split transaction counts in each of its categories.
             var byCategory: [String: [(row: Int, cents: Int)]] = [:]
             for i in rows.indices {
-                let row = rows[i]
-                let toBaseCents: (Int) -> Int = { toBase($0, row.tx.currency) ?? 0 }
-                if row.tx.splits != nil, let split = Aggregates.splitParts(row.tx, toBase: toBaseCents) {
+                let row = rows[i], t = tx(row)
+                if t.splits != nil, let split = Aggregates.splitParts(t, toBase: { toBase($0, t.currency) ?? 0 }) {
                     for part in split where part.cents > 0 { byCategory[part.category, default: []].append((i, part.cents)) }
                 } else {
-                    byCategory[row.tx.category, default: []].append((i, row.cents))
+                    byCategory[t.category, default: []].append((i, row.cents))
                 }
             }
             for (category, list) in byCategory where list.count > minCategoryHistory {
@@ -244,7 +248,7 @@ enum UnusualSpending {
                     while j >= 0, priors.count < categoryCap, rows[list[j].row].day >= row.back { priors.append(list[j].cents); j -= 1 }
                     guard priors.count >= minCategoryHistory, let med = spikeMedian(amount: list[pos].cents, priors: priors, typical: typical, sensitivity: state.sensitivity) else { continue }
                     out.append(Finding(id: stableID(.categorySpike, [row.ref], qualifier: category), kind: .categorySpike, txIds: [row.ref], severity: severity(list[pos].cents, over: med),
-                                       date: row.tx.occurredOn, merchant: row.tx.merchant, category: category,
+                                       date: tx(row).occurredOn, merchant: tx(row).merchant, category: category,
                                        reason: Reason(amountCents: list[pos].cents, typicalCents: med, priorCount: priors.count)))
                 }
             }
@@ -252,8 +256,9 @@ enum UnusualSpending {
 
         if state.enabled(.duplicate) {
             let known = Set(recurringNames.map(merchantKey))
-            var same: [String: [Int]] = [:]
-            for i in rows.indices { same["\(rows[i].key)|\(rows[i].tx.currency)|\(rows[i].tx.amountCents)", default: []].append(i) }
+            struct Same: Hashable { let key: String; let currency: String; let cents: Int }
+            var same: [Same: [Int]] = [:]
+            for i in rows.indices { let t = tx(rows[i]); same[Same(key: rows[i].key, currency: t.currency, cents: t.amountCents), default: []].append(i) }
             var pairs: [(a: Int, b: Int)] = []
             for (_, list) in same where list.count > 1 {
                 for k in 1..<list.count where rows[list[k]].day - rows[list[k - 1]].day <= 1 { pairs.append((list[k - 1], list[k])) }
@@ -263,13 +268,23 @@ enum UnusualSpending {
             for p in pairs where rows[p.b].day >= from {
                 let a = rows[p.a], b = rows[p.b]
                 guard !known.contains(b.key), (habit[b.key] ?? 0) < 3 else { continue }
-                out.append(Finding(id: stableID(.duplicate, [a.ref, b.ref]), kind: .duplicate, txIds: [a.ref, b.ref], severity: .high, date: b.tx.occurredOn,
-                                   merchant: b.tx.merchant, category: b.tx.category, reason: Reason(amountCents: b.cents, typicalCents: a.cents, priorCount: 1, gapDays: b.day - a.day)))
+                out.append(Finding(id: stableID(.duplicate, [a.ref, b.ref]), kind: .duplicate, txIds: [a.ref, b.ref], severity: .high, date: tx(b).occurredOn,
+                                   merchant: tx(b).merchant, category: tx(b).category, reason: Reason(amountCents: b.cents, typicalCents: a.cents, priorCount: 1, gapDays: b.day - a.day)))
             }
         }
 
         if state.enabled(.priceIncrease) {
-            let recent = rows.filter { $0.day >= today - 400 }.map(\.tx)
+            // Only merchants whose charges already keep to a weekly, monthly or yearly rhythm go to the detector (its own first test), so a big history stays cheap.
+            let horizon = today - 400
+            var recent: [Tx] = []
+            for (_, group) in byMerchant {
+                var days: [Int] = []
+                for i in group where rows[i].day >= horizon && days.last != rows[i].day { days.append(rows[i].day) }
+                guard days.count >= 2 else { continue }
+                let gaps = zip(days, days.dropFirst()).map { $1 - $0 }
+                guard [(7, 2, 3), (30, 5, 3), (365, 15, 2)].contains(where: { days.count >= $0.2 && gaps.allSatisfy { gap in abs(gap - $0.0) <= $0.1 } }) else { continue }
+                for i in group where rows[i].day >= horizon { recent.append(tx(rows[i])) }
+            }
             let convert: Aggregates.Convert = { amount, currency in toBase(Cents.from(amount), currency).map { Double($0) / 100 } ?? 0 }
             for sub in SubscriptionDetector.detect(recent, now: now, calendar: calendar, convert: convert) where sub.priceWentUp {
                 guard let before = sub.previousAmount, let last = byMerchant[merchantKey(sub.merchant)]?.last.map({ rows[$0] }), last.day >= from else { continue }
@@ -277,7 +292,7 @@ enum UnusualSpending {
                 let share = state.sensitivity == .fewer ? 0.10 : 0.05
                 guard delta >= 50, Double(delta) >= Double(prev) * share else { continue }
                 out.append(Finding(id: stableID(.priceIncrease, [last.ref]), kind: .priceIncrease, txIds: [last.ref], severity: Double(delta) >= Double(prev) * 0.25 ? .high : .medium,
-                                   date: last.tx.occurredOn, merchant: last.tx.merchant, category: last.tx.category, reason: Reason(amountCents: latest, typicalCents: prev, priorCount: 1)))
+                                   date: tx(last).occurredOn, merchant: tx(last).merchant, category: tx(last).category, reason: Reason(amountCents: latest, typicalCents: prev, priorCount: 1)))
             }
         }
 
@@ -288,8 +303,8 @@ enum UnusualSpending {
                 for (_, group) in byMerchant {
                     let first = rows[group[0]]
                     guard first.day >= from, first.day - earliest >= 60, first.cents >= line, !spiked.contains(first.ref) else { continue }
-                    out.append(Finding(id: stableID(.firstLarge, [first.ref]), kind: .firstLarge, txIds: [first.ref], severity: .low, date: first.tx.occurredOn,
-                                       merchant: first.tx.merchant, category: first.tx.category, reason: Reason(amountCents: first.cents, typicalCents: line, priorCount: window.count)))
+                    out.append(Finding(id: stableID(.firstLarge, [first.ref]), kind: .firstLarge, txIds: [first.ref], severity: .low, date: tx(first).occurredOn,
+                                       merchant: tx(first).merchant, category: tx(first).category, reason: Reason(amountCents: first.cents, typicalCents: line, priorCount: window.count)))
                 }
             }
         }
