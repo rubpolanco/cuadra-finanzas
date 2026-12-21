@@ -86,6 +86,7 @@ extension Store {
         let doomed = transactions.filter { $0.id.map(ids.contains) ?? false }
         guard !doomed.isEmpty else { return 0 }
         transactions = transactions.filter { !($0.id.map(ids.contains) ?? false) }
+        removeReceipts(txIds: ids)
         for tx in doomed { await adjustBalance(label: tx.accountName, signedCents: -tx.amountCents, currency: tx.currency) }
         for path in BulkPaths.paths(table: "transactions", ids: doomed.compactMap(\.id)) { await queue("DELETE", path) }
         return doomed.count

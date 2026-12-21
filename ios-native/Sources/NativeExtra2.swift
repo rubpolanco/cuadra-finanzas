@@ -209,6 +209,7 @@ struct EditTransactionSheet: View {
                 }.listRowBackground(RowGlass())
                 ScopePickerSection(selection: $scope, inherit: "Igual que la cuenta")
                 ShareToHouseholdSection(tx: tx)
+                ReceiptSection(tx: tx)
                 if let errorText { Text(tr(errorText)).foregroundStyle(.red).listRowBackground(RowGlass()) }
             }
             .sheetBackdrop().dismissKeyboardOnScroll()

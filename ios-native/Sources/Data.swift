@@ -369,6 +369,10 @@ final class Store: ObservableObject {
     /// Household budget lines. Stays empty while HouseholdBudgets.enabled is false.
     @Published var householdBudgets: [HouseholdBudgets.Row] = []
     @Published var activeHouseholdId: String?
+    /// Index of receipt photos kept on this phone. The photos themselves are files; see ReceiptStore.
+    @Published var receipts: [ReceiptRef] = []
+    /// Where receipt files live. Tests point it at a temporary folder.
+    var receiptsBase: URL = ReceiptStore.defaultBase
     @Published var isDemo = false
     /// Local-only mode: real data kept on this iPhone under the fixed id "local", no account, nothing uploaded.
     @Published var isLocal = UserDefaults.standard.bool(forKey: "cuadra.local")
@@ -713,7 +717,7 @@ final class Store: ObservableObject {
     private func clearInMemory() {
         ReportPresets.clear()
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
-        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog(); ruleOffer = nil; householdBudgets = []
+        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog(); ruleOffer = nil; householdBudgets = []; receipts = []
     }
     func enterDemo() { isDemo = true }
     /// Deletes the cloud account first; local data is wiped only when that succeeds.
@@ -747,12 +751,11 @@ final class Store: ObservableObject {
     @discardableResult func repeatTransaction(_ tx: Tx, on date: Date = Date()) async -> Bool {
         await addTransaction(merchant: tx.merchant, signedAmount: tx.amount, category: tx.category, account: tx.accountName, currency: tx.currency, date: Fmt.day.string(from: date), tags: tx.tags ?? [], splits: tx.splits ?? [])
     }
-    @discardableResult func addTransaction(merchant: String, signedAmount: Double, category: String, account: String, currency: String, date: String, tags: [String], splits: [Split] = [], roundUp: Bool = false) async -> Bool {
+    @discardableResult func addTransaction(merchant: String, signedAmount: Double, category: String, account: String, currency: String, date: String, tags: [String], splits: [Split] = [], roundUp: Bool = false, id: String = UUID().uuidString) async -> Bool {
         Diagnostics.shared.record("transaction_added", ["income": signedAmount >= 0 ? "1" : "0"])
         let cents = Cents.from(signedAmount)
         var effectiveCategory = category; var effectiveAccount = account; var effectiveTags = tags
         if let rule = RuleEngine.firstMatch(merchant: merchant, cents: cents, account: account, rules: rules)?.rule { effectiveCategory = rule.category; if let ruleTags = rule.tags, !ruleTags.isEmpty { effectiveTags = ruleTags }; if let ruleAccount = rule.accountName, !ruleAccount.isEmpty { effectiveAccount = ruleAccount } }
-        let id = UUID().uuidString
         transactions.insert(Tx(id: id, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits), at: 0)
         await adjustBalance(label: effectiveAccount, signedCents: cents, currency: currency)
         if roundUp, cents < 0, currency == Money.base { await applyRoundUp(expenseCents: -cents) }
@@ -808,6 +811,7 @@ final class Store: ObservableObject {
     func deleteTransaction(_ tx: Tx) async {
         guard let index = transactions.firstIndex(where: { ($0.id ?? "x") == (tx.id ?? "x") && $0.merchant == tx.merchant && $0.occurredOn == tx.occurredOn }) else { return }
         transactions.remove(at: index)
+        if let id = tx.id { removeReceipts(txIds: [id]) }
         await adjustBalance(label: tx.accountName, signedCents: -tx.amountCents, currency: tx.currency)
         if let id = tx.id { await queue("DELETE", "/rest/v1/transactions?id=eq.\(id)") }
     }
