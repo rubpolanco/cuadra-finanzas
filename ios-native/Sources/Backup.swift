@@ -36,6 +36,8 @@ struct Backup: Codable, Equatable {
     var scopes: ScopeMap? = nil
     /// Category corrections made by hand on this device. Absent in older files.
     var corrections: CorrectionLog? = nil
+    /// Unusual spending choices from this device. Absent in older files.
+    var unusual: UnusualState? = nil
     /// Household budget lines. Absent in older files and while household budgets are switched off.
     var householdBudgets: [HouseholdBudgets.Row]? = nil
     /// Receipt index rows (text and sizes, never the photos). Absent in older files and when no receipt is kept.

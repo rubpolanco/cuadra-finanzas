@@ -365,6 +365,10 @@ final class Store: ObservableObject {
     @Published var scopes = ScopeMap()
     /// Category changes the user made by hand. Kept only on this device.
     @Published var corrections = CorrectionLog()
+    /// Unusual spending choices. Kept only on this device.
+    @Published var unusual = UnusualState()
+    /// Cached open findings (last 30 days), refreshed off the main thread.
+    @Published var unusualOpen: [UnusualSpending.Finding] = []
     @Published var ruleOffer: RuleOffer?
     /// Household budget lines. Stays empty while HouseholdBudgets.enabled is false.
     @Published var householdBudgets: [HouseholdBudgets.Row] = []
@@ -504,6 +508,7 @@ final class Store: ObservableObject {
         backup.reportPresets = ReportPresets.forBackup()
         backup.scopes = scopes.isEmpty ? nil : scopes
         backup.corrections = corrections.isEmpty ? nil : corrections
+        backup.unusual = unusual.isEmpty ? nil : unusual
         if HouseholdBudgets.enabled && !householdBudgets.isEmpty { backup.householdBudgets = householdBudgets }
         backup.receipts = receipts.isEmpty ? nil : receipts
         guard let data = try? JSONEncoder().encode(backup) else { return nil }
@@ -522,6 +527,7 @@ final class Store: ObservableObject {
         if let incoming = backup.scopes { mergeScopes(incoming) }
         ReportPresets.merge(backup.reportPresets)
         if let incoming = backup.corrections { mergeCorrections(incoming) }
+        if let incoming = backup.unusual { mergeUnusual(incoming) }
         if let incoming = backup.receipts { mergeReceipts(incoming) }
         if client.userId == nil {
             transactions = Backup.union(transactions, backup.transactions) { $0.id }
@@ -695,7 +701,7 @@ final class Store: ObservableObject {
         clearInMemory()
         isLocal = false; wantsSignIn = false
         UserDefaults.standard.removeObject(forKey: "cuadra.local")
-        Task { await Reminders.clear() }
+        Task { await Reminders.clear(); await UnusualNotice.cancelAll() }
         WidgetSync.clear()
     }
     /// Data written in local mode that was never moved to an account.
@@ -716,6 +722,7 @@ final class Store: ObservableObject {
         backup.netWorth = Persistence.loadWealth(uid: "local")
         backup.scopes = Persistence.loadScopes(uid: "local")
         backup.corrections = Persistence.loadCorrections(uid: "local")
+        backup.unusual = Persistence.loadUnusual(uid: "local")
         let count = await apply(backup, uid: uid)
         // The local file is the only copy until the queued upload is safely on disk; keep it (and the offer) if that failed.
         guard Persistence.saveOutbox(outbox, uid: uid) else { storageFailed = true; return count }
@@ -728,7 +735,7 @@ final class Store: ObservableObject {
     private func clearInMemory() {
         ReportPresets.clear()
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
-        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog(); ruleOffer = nil; householdBudgets = []; receipts = []
+        households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog(); unusual = UnusualState(); unusualOpen = []; ruleOffer = nil; householdBudgets = []; receipts = []
     }
     func enterDemo() { isDemo = true }
     /// Deletes the cloud account first; local data is wiped only when that succeeds.
@@ -749,7 +756,7 @@ final class Store: ObservableObject {
     func signOutAll() {
         if let uid = client.userId { Persistence.clear(uid: uid, receiptsBase: receiptsBase); Persistence.removeUnreadable(uid: uid) }
         Store.removeBackupFiles()
-        Task { await Reminders.clear() }
+        Task { await Reminders.clear(); await UnusualNotice.cancelAll() }
         // Pending writes belong to the account that made them; they must not reach the next one.
         flushTask?.cancel(); flushTask = nil
         localEdits += 1 // a download still in flight belongs to the account that just left
@@ -770,7 +777,7 @@ final class Store: ObservableObject {
         transactions.insert(Tx(id: id, merchant: merchant, category: effectiveCategory, accountName: effectiveAccount, amountCents: cents, currency: currency, occurredOn: date, reviewed: false, tags: effectiveTags, splits: splits.isEmpty ? nil : splits), at: 0)
         await adjustBalance(label: effectiveAccount, signedCents: cents, currency: currency)
         if roundUp, cents < 0, currency == Money.base { await applyRoundUp(expenseCents: -cents) }
-        if cents < 0 { await BudgetAlerts.check(store: self) }
+        if cents < 0 { await BudgetAlerts.check(store: self); await UnusualNotice.check(store: self) }
         if isDemo { return true }
         guard let uid = activeUid else { return false }
         let payload: [String: Any] = ["id": id, "user_id": uid, "merchant": merchant, "category": effectiveCategory, "account_name": effectiveAccount, "amount_cents": cents, "currency": currency, "occurred_on": date, "reviewed": false, "fingerprint": "native|\(id)", "tags": effectiveTags, "splits": splits.map { ["category": $0.category, "amount": $0.amount] }]
