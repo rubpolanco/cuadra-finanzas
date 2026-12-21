@@ -121,4 +121,9 @@ struct AskParserTests {
         #expect(answer.figures == [12_500])
         #expect(answer.destination == .transactions)
     }
+
+    @Test func hugeWeekCountDoesNotOverflow() {
+        #expect(Self.parse("bills due in 9223372036854775807 weeks") == .upcoming(days: 60))
+        #expect(Self.parse("pagos en 9223372036854775807 semanas") == .upcoming(days: 60))
+    }
 }

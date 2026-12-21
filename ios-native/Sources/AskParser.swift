@@ -204,7 +204,8 @@ enum AskParser {
             guard let n = Int(tokens[index]), index + 1 < tokens.count else { continue }
             let unit = tokens[index + 1]
             if unit.hasPrefix("dia") || unit.hasPrefix("day") { return min(max(n, 1), 60) }
-            if unit.hasPrefix("semana") || unit.hasPrefix("week") { return min(max(n * 7, 1), 60) }
+            // n is typed text: clamp before multiplying, or a huge number overflows Int and traps.
+            if unit.hasPrefix("semana") || unit.hasPrefix("week") { return min(max(min(n, 60) * 7, 1), 60) }
         }
         if query.has("next month", "proximo mes", "este mes", "this month", "del mes") { return 30 }
         if query.has("hoy", "today") { return 1 }

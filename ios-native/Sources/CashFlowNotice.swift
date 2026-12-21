@@ -12,6 +12,8 @@ enum CashFlowNotice {
         let id: String
         let fire: Date
         let dayKey: String
+        /// The day the balance crosses the limit; the note names this day, not the day it fires.
+        let crossing: Date
     }
 
     /// Nothing without a crossing, or when this crossing date was already announced. A crossing that is today or tomorrow fires in a minute.
@@ -22,7 +24,12 @@ enum CashFlowNotice {
         guard key != notified else { return nil }
         let before = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: low)) ?? low
         let nine = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: before) ?? before
-        return Plan(id: prefix + key, fire: max(nine, now.addingTimeInterval(60)), dayKey: key)
+        return Plan(id: prefix + key, fire: max(nine, now.addingTimeInterval(60)), dayKey: key, crossing: low)
+    }
+
+    /// The note fires the day before the crossing, so the date in the text must come from the crossing itself.
+    static func body(for crossing: Date) -> String {
+        trf("Tu saldo previsto baja del límite el %@. Revisa tu flujo de caja.", crossing.formatted(.dateTime.day().month(.wide).locale(AppLanguage.current.locale)))
     }
 
     static func toggle(_ on: Bool, store: Store) async {
@@ -51,7 +58,7 @@ enum CashFlowNotice {
         guard let planned, !pending.contains(planned.id) else { return }
         let content = UNMutableNotificationContent()
         content.title = tr("Saldo bajo previsto")
-        content.body = trf("Tu saldo previsto baja del límite el %@. Revisa tu flujo de caja.", planned.fire.formatted(.dateTime.day().month(.wide).locale(AppLanguage.current.locale)))
+        content.body = body(for: planned.crossing)
         content.sound = .default
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: planned.fire)
         if (try? await center.add(UNNotificationRequest(identifier: planned.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))) != nil {

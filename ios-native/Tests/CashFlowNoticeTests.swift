@@ -17,6 +17,15 @@ struct CashFlowNoticeTests {
         #expect(CashFlowNotice.plan(firstLowDate: at(2027, 1, 20), now: at(2027, 1, 10), notified: "2027-01-20", calendar: cal) == nil)
         #expect(CashFlowNotice.plan(firstLowDate: at(2027, 1, 22), now: at(2027, 1, 10), notified: "2027-01-20", calendar: cal) != nil)
     }
+    @Test func planKeepsTheCrossingDayNotTheFireDay() {
+        let p = CashFlowNotice.plan(firstLowDate: at(2027, 1, 20), now: at(2027, 1, 10), notified: nil, calendar: cal)
+        #expect(p?.crossing == at(2027, 1, 20))
+        #expect(p?.fire == at(2027, 1, 19, 9))
+    }
+    @MainActor @Test func bodyNamesTheCrossingDay() {
+        let text = CashFlowNotice.body(for: at(2027, 1, 20, 12))
+        #expect(text.contains("20") && !text.contains("19"))
+    }
     @Test func closeCrossingFiresInAMinute() {
         let now = at(2027, 1, 10, 15)
         #expect(CashFlowNotice.plan(firstLowDate: at(2027, 1, 10), now: now, notified: nil, calendar: cal)?.fire == now.addingTimeInterval(60))
