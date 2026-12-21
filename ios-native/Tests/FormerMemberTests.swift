@@ -48,9 +48,10 @@ import Testing
         #expect(SettleUp.payments(["": 0]).isEmpty)
         #expect(HouseholdPeople.who("", me: "", members: ["a"]) == .me)
     }
-    @Test func labelsAreSpanishWithFormerWording() {
-        #expect(HouseholdPeople.caption(.former) == "Miembro anterior")
-        #expect(HouseholdPeople.caption(.me) == "Pagado por ti")
-        #expect(HouseholdPeople.caption(.member) == "Otro miembro")
+    @Test func captionsUseTheLocalizedFormerWording() {
+        #expect(HouseholdPeople.caption(.former) == tr("Miembro anterior"))
+        #expect(HouseholdPeople.caption(.me) == tr("Pagado por ti"))
+        #expect(HouseholdPeople.caption(.member) == tr("Otro miembro"))
+        #expect(Set([HouseholdWho.me, .member, .former].map(HouseholdPeople.caption)).count == 3)
     }
 }
