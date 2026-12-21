@@ -62,4 +62,24 @@ import Testing
         #expect(GoalPaceLog.entries(goalId: "a", defaults: defaults).map(\.cents) == [200])
         #expect(GoalPaceLog.entries(goalId: "b", defaults: defaults).map(\.cents) == [300])
     }
+
+    @Test func clearingTheLogRemovesEveryGoalsEntries() throws {
+        let defaults = try #require(UserDefaults(suiteName: "GoalPaceClearTests-\(UUID().uuidString)"))
+        GoalPaceLog.record(goalId: "a", cents: 200, defaults: defaults)
+        GoalPaceLog.record(goalId: "b", cents: 300, defaults: defaults)
+        GoalPaceLog.clear(defaults: defaults)
+        #expect(GoalPaceLog.entries(goalId: "a", defaults: defaults).isEmpty)
+        #expect(GoalPaceLog.entries(goalId: "b", defaults: defaults).isEmpty)
+    }
+
+    @Test @MainActor func signingOutClearsGoalPaceDataFromThePreviousSession() {
+        GoalPaceLog.clear()
+        GoalPaceLog.record(goalId: "previous-user-goal", cents: 200)
+        let store = Store()
+        store.client.userId = "unit-test-goal-pace"
+        store.client.accessToken = "unit-test-token"
+        store.signedIn = true
+        store.signOutAll()
+        #expect(GoalPaceLog.entries(goalId: "previous-user-goal").isEmpty)
+    }
 }

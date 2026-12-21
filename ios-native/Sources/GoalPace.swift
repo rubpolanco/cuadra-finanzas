@@ -52,6 +52,8 @@ enum GoalPaceLog {
 
     static func entries(goalId: String, defaults: UserDefaults = .standard) -> [GoalPace.Entry] { load(defaults)[goalId] ?? [] }
 
+    static func clear(defaults: UserDefaults = .standard) { defaults.removeObject(forKey: key) }
+
     private static func load(_ defaults: UserDefaults) -> [String: [GoalPace.Entry]] {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([String: [GoalPace.Entry]].self, from: $0) } ?? [:]
     }

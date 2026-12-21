@@ -741,6 +741,7 @@ final class Store: ObservableObject {
     }
     private func clearInMemory() {
         ReportPresets.clear()
+        GoalPaceLog.clear()
         transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
         households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog(); paycheck = PaycheckSettings(); unusual = UnusualState(); unusualOpen = []; ruleOffer = nil; householdBudgets = []; receipts = []
     }
