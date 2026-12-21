@@ -102,6 +102,7 @@ struct YearSummaryView: View {
             }
             .chartForegroundStyleScale([tr("Ingresos"): theme.incomeText, tr("Gastos"): theme.orange])
             .chartYAxis(privateMode ? .hidden : .automatic)
+            .chartXAxis { AxisMarks { _ in AxisValueLabel() } }
             .frame(height: 200).privacy(privateMode)
             .accessibilityElement(children: .ignore).accessibilityLabel(Text("Gráfico mes a mes")).accessibilityValue(Text(privateMode ? "" : text)).accessibilityHidden(privateMode)
             ForEach(data.months, id: \.month) { m in
@@ -109,8 +110,8 @@ struct YearSummaryView: View {
                     Text(monthName(m.month)).foregroundStyle(theme.ink)
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text("+" + centsText(m.incomeCents)).foregroundStyle(theme.muted)
-                        Text(centsText(m.expenseCents)).foregroundStyle(theme.ink)
+                        Text("+" + centsText(m.incomeCents)).foregroundStyle(theme.incomeText)
+                        Text("−" + centsText(m.expenseCents)).foregroundStyle(theme.ink)
                     }.privacy(privateMode)
                 }
                 .font(.ui(.subheadline)).frame(minHeight: 44).accessibilityElement(children: .combine)

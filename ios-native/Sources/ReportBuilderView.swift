@@ -47,6 +47,7 @@ struct ExportBar: View {
         }
         .buttonStyle(.plain).disabled(!enabled)
         .padding(.horizontal, 16).padding(.vertical, 8)
+        .background(.bar)
     }
 }
 

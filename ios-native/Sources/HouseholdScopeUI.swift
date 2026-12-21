@@ -16,6 +16,7 @@ struct ScopeFilterBar: View {
             chips
             ScrollView(.horizontal, showsIndicators: false) { chips }.scrollClipDisabled()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .sensoryFeedback(.selection, trigger: selection)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Filtrar por etiqueta")

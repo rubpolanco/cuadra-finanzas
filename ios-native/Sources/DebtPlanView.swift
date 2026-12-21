@@ -137,7 +137,7 @@ struct PayoffPlanView: View {
             Text(LocalizedStringKey(Self.explanation(strategy))).font(.ui(.footnote)).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
             Divider()
             HStack(spacing: 10) {
-                Text("Pago extra mensual").font(.ui(.subheadline)).foregroundStyle(theme.ink)
+                Text("Pago extra mensual").font(.ui(.subheadline)).foregroundStyle(theme.ink).layoutPriority(1)
                 Spacer(minLength: 8)
                 TextField("0", text: $extraText).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 110).font(.ui(.subheadline, .semibold)).privacy(privateMode)
                     .accessibilityLabel("Pago extra mensual")

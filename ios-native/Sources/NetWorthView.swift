@@ -95,6 +95,8 @@ struct NetWorthView: View {
                     }
                     RuleMark(y: .value("Cero", 0)).lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3])).foregroundStyle(theme.muted.opacity(0.5))
                 }
+                .chartYScale(domain: .automatic(includesZero: false))
+                .chartXScale(range: .plotDimension(padding: 8))
                 .chartYAxis { AxisMarks(position: .leading) { value in AxisGridLine(); AxisValueLabel { if let amount = value.as(Double.self) { Text(amount.formatted(.number.notation(.compactName))) } } } }
                 .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) { _ in AxisGridLine(); AxisValueLabel(format: points.count > 12 ? .dateTime.month(.abbreviated).year(.twoDigits).locale(AppLanguage.current.locale) : .dateTime.month(.abbreviated).locale(AppLanguage.current.locale)) } }
                 .frame(height: 220)

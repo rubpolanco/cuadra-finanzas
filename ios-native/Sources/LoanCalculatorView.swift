@@ -71,7 +71,7 @@ struct LoanCalculatorView: View {
         HStack(spacing: 10) {
             Text(LocalizedStringKey(title)).font(.ui(.subheadline)).foregroundStyle(theme.ink)
             Spacer(minLength: 8)
-            TextField(prompt, text: text).keyboardType(integer ? .numberPad : .decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 120).font(.ui(.subheadline, .semibold))
+            TextField(prompt, text: text).keyboardType(integer ? .numberPad : .decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 180).font(.ui(.subheadline, .semibold))
                 .accessibilityLabel(LocalizedStringKey(title))
         }.frame(minHeight: 44)
     }

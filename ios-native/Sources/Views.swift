@@ -259,7 +259,7 @@ struct AddTransactionSheet: View {
     init(isIncome: Bool) { _isIncome = State(initialValue: isIncome) }
     private func typeChip(_ title: String, income: Bool) -> some View {
         Button { isIncome = income } label: {
-            Text(LocalizedStringKey(title)).font(.ui(.subheadline, .semibold)).foregroundStyle(.primary).padding(.horizontal, 20).frame(minHeight: 44)
+            Text(LocalizedStringKey(title)).font(.ui(.subheadline, .semibold)).foregroundStyle(.primary).lineLimit(1).fixedSize(horizontal: true, vertical: false).padding(.horizontal, 20).frame(minHeight: 44)
                 .glass(Capsule(), tint: isIncome == income ? theme.accent.opacity(0.35) : nil, interactive: true)
         }
         .buttonStyle(.plain)

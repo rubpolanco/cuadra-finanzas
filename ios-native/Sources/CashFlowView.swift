@@ -131,7 +131,8 @@ struct CashFlowView: View {
                     LineMark(x: .value("Día", day.date, unit: .day), y: .value("Saldo", Double(day.balanceCents) / 100)).foregroundStyle(theme.accent).interpolationMethod(.stepEnd)
                 }
                 RuleMark(y: .value("Cero", 0)).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3])).foregroundStyle(theme.muted)
-                PointMark(x: .value("Día", r.lowestDate, unit: .day), y: .value("Saldo", Double(r.lowestCents) / 100)).foregroundStyle(r.lowestCents < 0 ? theme.warnText : theme.orange).symbolSize(70)
+                // The lowest point of the 90 days is not drawn on the month view when it falls after the last shown day: it stretched the axis and floated alone.
+                if r.lowestDate <= (days.last?.date ?? r.lowestDate) { PointMark(x: .value("Día", r.lowestDate, unit: .day), y: .value("Saldo", Double(r.lowestCents) / 100)).foregroundStyle(r.lowestCents < 0 ? theme.warnText : theme.orange).symbolSize(70) }
             }
             .chartYAxis { AxisMarks(position: .leading) { value in AxisGridLine(); AxisValueLabel { if let amount = value.as(Double.self) { Text(amount.formatted(.number.notation(.compactName))) } } } }
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) { _ in AxisGridLine(); AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(AppLanguage.current.locale)) } }
