@@ -40,6 +40,22 @@ enum Reminders {
         return Array(result.prefix(months))
     }
 
+    /// 9:00 on the requested day, clamped to month end. Used for days 29 to 31 because repeating calendar triggers skip short months.
+    nonisolated static func monthEndDates(day: Int, after now: Date, months: Int = 6, calendar: Calendar = .current) -> [Date] {
+        guard (29...31).contains(day), months > 0,
+              let start = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) else { return [] }
+        var result: [Date] = []
+        for offset in 0..<(months + 2) {
+            guard let month = calendar.date(byAdding: .month, value: offset, to: start),
+                  let length = calendar.range(of: .day, in: .month, for: month)?.count else { continue }
+            var parts = calendar.dateComponents([.year, .month], from: month)
+            parts.day = min(day, length); parts.hour = 9
+            if let fire = calendar.date(from: parts), fire > now { result.append(fire) }
+            if result.count == months { break }
+        }
+        return result
+    }
+
     static func reschedule(recurring: [RecurringItem], debts: [Debt]) async {
         guard enabled else { return }
         await clear()
@@ -72,7 +88,21 @@ enum Reminders {
             content.title = trf("Hoy vence %@", debt.name)
             content.body = hidden ? "" : trf("Pago mínimo: %@", moneyText(debt.minimum, currency: debt.currency))
             content.sound = .default
-            // shortcut: day 29-31 skips months without that day, upgrade to last-day-of-month logic if it matters.
+            if due >= 29 {
+                let now = Date()
+                for (index, fire) in monthEndDates(day: due, after: now, calendar: calendar).enumerated() {
+                    let parts = calendar.dateComponents([.year, .month, .day, .hour], from: fire)
+                    try? await center.add(UNNotificationRequest(identifier: "\(prefix)debt.\(debt.id ?? debt.name).\(index)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+                    guard let eve = calendar.date(byAdding: .day, value: -1, to: fire), eve > now else { continue }
+                    let early = UNMutableNotificationContent()
+                    early.title = trf("Mañana vence %@", debt.name)
+                    early.body = content.body
+                    early.sound = .default
+                    let eveParts = calendar.dateComponents([.year, .month, .day, .hour], from: eve)
+                    try? await center.add(UNNotificationRequest(identifier: "\(prefix)debt.eve.\(debt.id ?? debt.name).\(index)", content: early, trigger: UNCalendarNotificationTrigger(dateMatching: eveParts, repeats: false)))
+                }
+                continue
+            }
             let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(day: due, hour: 9), repeats: true)
             try? await center.add(UNNotificationRequest(identifier: "\(prefix)debt.\(debt.id ?? debt.name)", content: content, trigger: trigger))
             // Day 1 has no fixed "day before" (28 to 31), so those get one dated reminder per coming month.

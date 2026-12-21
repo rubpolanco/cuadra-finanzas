@@ -22,6 +22,16 @@ import Testing
         let dates = Reminders.eveOfFirst(after: date(2027, 12, 1), calendar: calendar)
         #expect(dates.contains(date(2028, 2, 29, 9)))
     }
+
+    @Test func debtDaysAtMonthEndClampInsteadOfSkippingShortMonths() {
+        let dates = Reminders.monthEndDates(day: 31, after: date(2027, 1, 30, 10), calendar: calendar)
+        #expect(dates == [date(2027, 1, 31, 9), date(2027, 2, 28, 9), date(2027, 3, 31, 9), date(2027, 4, 30, 9), date(2027, 5, 31, 9), date(2027, 6, 30, 9)])
+    }
+
+    @Test func aMonthEndReminderThatPassedStartsWithTheNextMonth() {
+        let dates = Reminders.monthEndDates(day: 30, after: date(2028, 2, 29, 10), months: 2, calendar: calendar)
+        #expect(dates == [date(2028, 3, 30, 9), date(2028, 4, 30, 9)])
+    }
 }
 
 @Suite struct ReminderTextTests {
