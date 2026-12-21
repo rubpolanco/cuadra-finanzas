@@ -33,6 +33,8 @@ struct TransactionRow: View {
     var showDate = true
     /// A receipt photo is kept for this entry.
     var hasReceipt = false
+    /// Household label, passed only when it is not the default and the user has labels at all.
+    var scope: Scope? = nil
     @Environment(\.cuadraTheme) var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("cuadra.private") private var privateMode = false
@@ -42,6 +44,7 @@ struct TransactionRow: View {
         var parts = [tx.merchant, tr(tx.category), tx.accountName, friendlyDay(tx.occurredOn), "\(kind) \(amount)"]
         if !tx.reviewed { parts.append(tr("Por revisar")) }
         if hasReceipt { parts.append(tr("Con recibo")) }
+        if let scope { parts.append(tr(scope.title)) }
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
     var body: some View {
@@ -51,10 +54,10 @@ struct TransactionRow: View {
             CategoryTile(category: tx.category)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
-                    Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(2)
+                    Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                     if hasReceipt { Image(systemName: "paperclip").font(.ui(.caption)).foregroundStyle(theme.muted).accessibilityLabel("Con recibo") }
                 }
-                Text(showDate ? "\(tr(tx.category)) · \(tx.accountName) · \(friendlyDay(tx.occurredOn))" : "\(tr(tx.category)) · \(tx.accountName)").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                Text((showDate ? "\(tr(tx.category)) · \(tx.accountName) · \(friendlyDay(tx.occurredOn))" : "\(tr(tx.category)) · \(tx.accountName)") + (scope.map { " · " + tr($0.title) } ?? "")).font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                 if !tx.reviewed { Text("Por revisar").font(.ui(.caption2, .semibold)).foregroundStyle(theme.warnText).padding(.horizontal, 7).padding(.vertical, 2).background(theme.orange.opacity(theme.isDark ? 0.20 : 0.14), in: Capsule()) }
                 if let tags = tx.tags, !tags.isEmpty {
                     HStack(spacing: 5) { ForEach(tags, id: \.self) { tag in Text(tag).font(.ui(.caption2, .medium)).padding(.horizontal, 7).padding(.vertical, 2).background(theme.raised).foregroundStyle(theme.accent).clipShape(Capsule()) } }
@@ -72,6 +75,12 @@ struct TransactionRow: View {
 struct TransactionsView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
+    /// Shown on a row only once the user has any label, and never for the default.
+    private func rowScope(_ tx: Tx) -> Scope? {
+        guard !store.scopes.isEmpty else { return nil }
+        let scope = HouseholdView.scope(of: tx, map: store.scopes, accounts: store.accounts)
+        return scope == .personal ? nil : scope
+    }
     @State private var search = ""
     @State private var onlyPending = false
     @State private var onlyReceipts = false
@@ -173,7 +182,7 @@ struct TransactionsView: View {
                         ForEach(groups, id: \.key) { group in
                             Section {
                                 ForEach(group.items) { tx in
-                                    TransactionRow(tx: tx, showDate: false, hasReceipt: tx.id.map(withReceipt.contains) ?? false)
+                                    TransactionRow(tx: tx, showDate: false, hasReceipt: tx.id.map(withReceipt.contains) ?? false, scope: rowScope(tx))
                                         .listRowInsets(EdgeInsets()).listRowBackground(RowGlass())
                                         .swipeActions(edge: .leading) { Button { Task { await store.toggleReviewed(tx) } } label: { Label(tx.reviewed ? "Marcar pendiente" : "Marcar revisado", systemImage: "eye") }.tint(.green) }
                                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button { Task { await store.repeatTransaction(tx) } } label: { Label("Repetir hoy", systemImage: "arrow.2.squarepath") }.tint(.blue); Button(role: .destructive) { Task { await store.deleteTransaction(tx) } } label: { Label("Borrar", systemImage: "trash") } }
