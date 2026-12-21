@@ -10,3 +10,12 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Flags now true: SettleUpPayments, LentAndOwed, HouseholdBudgets, RuleConditions.
 - Half done: see docs/CODEX_HANDOFF.md section 5. Nothing verified on a device.
 - Owner decisions waiting: report rounding fix, net worth file protection, invite code length and rate limit.
+
+## 2026-12-21, Codex
+
+- Commit: `966f6ce`, screenshot hooks and the first UI pass for Unusual spending and Paycheck planner. Build `50806270549` and Test `50806270630` are green on that head.
+- Built: synthetic in-memory screenshot data and routes for both Home cards, both full screens, both settings screens, private mode, XXL, iOS 18 fallback and the confirmed paycheck note in Cash flow. The Unusual sheet now stays open after dismissing the last finding, its Settings tile uses a semantic theme token, and the Paycheck Ask format keys are covered by the localization test.
+- Half done: screenshot run `50807745100` was still in Capture screens after more than one hour. Its artifact and all `n-inusuales*` and `n-pago*` images remain unreviewed.
+- Owner decision in chat: "si" authorized pushing `966f6ce`, running Build and Test, and launching screenshots. No deploy or new IPA was requested.
+- SQL run or pending: none. Flags: none. New user-data files: none. Screenshot seeds are demo-only and in memory, so sign out, Delete account and Erase local data behavior is unchanged.
+- Not verified on a device: all changes in `966f6ce`, the receipts package, and the existing v89 app.
