@@ -48,3 +48,12 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Owner decision in chat: "go ahead one by one" authorized the isolated sequence. No new IPA was requested; v90 remains the latest local IPA.
 - SQL run or pending: none. Flags: none. New user data files: none. Package contents and receipt storage are unchanged, and the existing sign out, Delete account and Erase local data cleanup still applies.
 - Not verified on a physical device: receipt package transfer and import, month-end notification delivery, serialized rescheduling and the existing v90 app.
+
+## 2026-12-21, Codex continued
+
+- Commits: `07eca27`, adaptive Home ForecastCard metrics and a directed XXL screenshot hook; `0cef46d`, wrap ForecastCard metric titles at large text sizes. Build `50918267012` and Test `50918266997` are green on the final app head. The first Build and Test pair for `07eca27` was delayed by macOS runner capacity; Test attempt 2 and Build attempt 3 completed green. No money calculation, stored format, entitlement, migration or existing money test changed.
+- Built: the two Home cash flow metrics use the existing `AdaptiveTiles` pattern, stay side by side when they fit, stack at large Dynamic Type sizes and no longer shrink monetary values. The screenshot hook scrolls directly to the ForecastCard at accessibility XXL.
+- Visual review: screenshot run `50900067150` completed green on `07eca27`. Its directed light and dark XXL captures show stacked, complete amounts with readable contrast. They also exposed that the English title "Balance at month end" truncated; `0cef46d` adds vertical wrapping and passed final Build and Test. That final one-line wrap was not re-captured. Spanish remains unverified on screen.
+- IPA: owner asked to "make it happen on the next ipa" and then said "go ahead". Downloaded the final `Cuadra-native-unsigned-ipa` artifact from Build `50918267012` to `ipa-native/v91/CuadraNative.ipa` and copied it to `ipa-native/latest/CuadraNative.ipa`; SHA256 `73E5FFF7161494FE3A2F8710B9B6FB09B08D9A595205F6F98A23B18A4D05EB9A` matches. It is unsigned and was not uploaded to TestFlight.
+- SQL run or pending: none. Flags: none. New user-data files: none. The new screenshot id is demo-only and stores no data, so sign out, Delete account and Erase local data behavior is unchanged.
+- Not verified on a physical device: v91, receipt package transfer and import, month-end notification delivery, reminder serialization and the final ForecastCard label wrap.
