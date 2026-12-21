@@ -6,13 +6,14 @@ import UniformTypeIdentifiers
 /// manifest.json plus one <id>.jpg per receipt. System frameworks only, nothing leaves the device unless the user shares it.
 enum ReceiptPackage {
     static let ext = "cuadrareceipts"
+    static let typeIdentifier = "com.techconnectdr.cuadra.receipts"
     static let formatName = "cuadra-receipts"
     static let maxBytes = 500_000_000
     static let maxCount = 20_000
     static let maxManifestBytes = 64_000_000
     /// A kept photo is about 1600 px and a few hundred KB; one file far past that is not ours and would be read whole into memory.
     static let maxPhotoBytes = 20_000_000
-    static var type: UTType { UTType(filenameExtension: ext, conformingTo: .package) ?? .package }
+    static let type = UTType(exportedAs: typeIdentifier, conformingTo: .package)
 
     /// One receipt in the manifest. `sha256` is the original photo hash kept in the index; `fileSha256` is the hash of the JPEG in the package.
     struct Entry: Codable, Equatable {

@@ -35,6 +35,14 @@ targets:
         CFBundleLocalizations:
           - es
           - en
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.techconnectdr.cuadra.receipts
+            UTTypeConformsTo:
+              - com.apple.package
+              - public.content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - cuadrareceipts
         UIAppFonts:
           - Inter.ttf
           - Sora.ttf

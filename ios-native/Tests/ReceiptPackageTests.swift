@@ -20,6 +20,11 @@ import Foundation
     }
     private func entry(_ id: String, file: String = "x") -> ReceiptPackage.Entry { .init(id: id, txId: "t", addedAt: "2026-12-01T10:00:00Z", bytes: 1, ocrText: "", sha256: "s\(id)", fileSha256: file) }
 
+    @Test func packageUsesTheDeclaredCuadraType() {
+        #expect(ReceiptPackage.type.identifier == ReceiptPackage.typeIdentifier)
+        #expect(ReceiptPackage.type.conforms(to: .package))
+    }
+
     @Test func packageHasManifestAndOneJPEGPerReceipt() throws {
         let (package, refs) = try exported()
         #expect(package.pathExtension == ReceiptPackage.ext)
