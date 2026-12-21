@@ -125,12 +125,12 @@ struct YearSummaryView: View {
             Text(LocalizedStringKey(title)).font(.ui(.headline)).foregroundStyle(theme.ink)
             ForEach(items, id: \.name) { item in
                 HStack {
-                    Text(translate ? tr(item.name) : item.name).foregroundStyle(theme.ink)
+                    Text(translate ? tr(item.name) : ReportLabels.merchant(item.name)).foregroundStyle(theme.ink)
                     Spacer()
                     Text("\(centsText(item.cents)) · \(item.share)%").foregroundStyle(theme.muted).privacy(privateMode)
                 }
                 .font(.ui(.subheadline)).frame(minHeight: 44).accessibilityElement(children: .combine)
-                .accessibilityLabel(privateMode ? Text(translate ? tr(item.name) : item.name) : Text("\(translate ? tr(item.name) : item.name), \(centsText(item.cents)), \(item.share)%"))
+                .accessibilityLabel(privateMode ? Text(translate ? tr(item.name) : ReportLabels.merchant(item.name)) : Text("\(translate ? tr(item.name) : ReportLabels.merchant(item.name)), \(centsText(item.cents)), \(item.share)%"))
             }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(20)
@@ -141,12 +141,12 @@ struct YearSummaryView: View {
             Text("Mayores gastos").font(.ui(.headline)).foregroundStyle(theme.ink)
             ForEach(Array(data.biggest.enumerated()), id: \.offset) { _, e in
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) { Text(e.merchant).foregroundStyle(theme.ink); Text("\(friendlyDay(e.date)) · \(tr(e.category))").font(.ui(.caption)).foregroundStyle(theme.muted) }
+                    VStack(alignment: .leading, spacing: 2) { Text(ReportLabels.merchant(e.merchant)).foregroundStyle(theme.ink); Text("\(friendlyDay(e.date)) · \(tr(e.category))").font(.ui(.caption)).foregroundStyle(theme.muted) }
                     Spacer()
                     Text(centsText(e.cents)).fontWeight(.semibold).foregroundStyle(theme.ink).privacy(privateMode)
                 }
                 .font(.ui(.subheadline)).frame(minHeight: 44).accessibilityElement(children: .combine)
-                .accessibilityLabel(privateMode ? Text(e.merchant) : Text("\(e.merchant), \(tr(e.category)), \(centsText(e.cents))"))
+                .accessibilityLabel(privateMode ? Text(ReportLabels.merchant(e.merchant)) : Text("\(ReportLabels.merchant(e.merchant)), \(tr(e.category)), \(centsText(e.cents))"))
             }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(20)

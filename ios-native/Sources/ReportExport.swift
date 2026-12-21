@@ -72,7 +72,7 @@ struct ReportDocument: Sendable {
             row.append(.count(count))
             return row
         }
-        let label: (String) -> String = { result.query.groupBy == .category ? tr($0) : $0 }
+        let label: (String) -> String = { result.query.groupBy == .category ? tr($0) : result.query.groupBy == .merchant ? ReportLabels.merchant($0) : $0 }
         var notes: [String] = []
         if !result.missingCurrencies.isEmpty { notes.append(trf("Sin tasa de cambio para %@: esos movimientos no están incluidos.", result.missingCurrencies.joined(separator: ", "))) }
         return ReportDocument(
@@ -96,13 +96,13 @@ struct ReportDocument: Sendable {
         ]
         func items(_ heading: String, _ list: [YearSummary.Item], translate: Bool) {
             guard !list.isEmpty else { return }
-            sections.append(Section(heading: heading, header: [tr("Nombre"), tr("Monto"), tr("Parte")], rows: list.map { [.text(translate ? tr($0.name) : $0.name), .money($0.cents), .percent($0.share)] }))
+            sections.append(Section(heading: heading, header: [tr("Nombre"), tr("Monto"), tr("Parte")], rows: list.map { [.text(translate ? tr($0.name) : ReportLabels.merchant($0.name)), .money($0.cents), .percent($0.share)] }))
         }
         items(tr("Categorías principales"), year.topCategories, translate: true)
         items(tr("Comercios principales"), year.topMerchants, translate: false)
         if !year.biggest.isEmpty {
             sections.append(Section(heading: tr("Mayores gastos"), header: [tr("Comercio"), tr("Fecha"), tr("Categoría"), tr("Monto")],
-                                    rows: year.biggest.map { [.text($0.merchant), .text($0.date), .text(tr($0.category)), .money($0.cents)] }))
+                                    rows: year.biggest.map { [.text(ReportLabels.merchant($0.merchant)), .text($0.date), .text(tr($0.category)), .money($0.cents)] }))
         }
         if year.deductible.count > 0 {
             sections.append(Section(heading: tr("Deducible"), header: [tr("Categoría"), tr("Monto"), tr("Parte")],

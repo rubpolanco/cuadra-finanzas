@@ -8,7 +8,7 @@ enum ReportLabels {
     static func name(_ key: String, group: ReportGroup) -> String {
         switch group {
         case .category: return tr(key)
-        case .merchant: return key.isEmpty ? tr("Sin descripción") : key
+        case .merchant: return merchant(key)
         case .account: return key
         case .month:
             guard let p = DayMath.parse(key + "-01"), let date = Fmt.day.date(from: DayMath.string(p.year, p.month, 1)) else { return key }
@@ -18,6 +18,8 @@ enum ReportLabels {
             return trf("Semana del %@", Spanish.dayMonth.string(from: date).replacingOccurrences(of: ".", with: ""))
         }
     }
+    /// A transaction without a merchant is listed as such, never as a blank line.
+    static func merchant(_ name: String) -> String { name.trimmingCharacters(in: .whitespaces).isEmpty ? tr("Sin descripción") : name }
     static func period(_ from: String, _ to: String) -> String {
         guard let a = Fmt.day.date(from: from), let b = Fmt.day.date(from: to) else { return trf("%@ a %@", from, to) }
         let f = DateFormatter(); f.locale = AppLanguage.current.locale; f.dateStyle = .medium
@@ -175,13 +177,14 @@ struct ReportBuilderView: View {
                 if !presets.isEmpty {
                     Section("Informes guardados") {
                         ForEach(presets) { preset in
-                            Button { query = preset.query } label: { Text(preset.name).foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
+                            Button { query = preset.query; query.seedCustomDays() } label: { Text(preset.name).foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) }
                                 .swipeActions { Button(role: .destructive) { remove(preset) } label: { Label("Borrar", systemImage: "trash") } }
                         }
                     }.listRowBackground(RowGlass())
                 }
             }
             .sheetBackdrop()
+            .onChange(of: query.range) { _, _ in query.seedCustomDays() }
             .navigationTitle("Constructor de informes").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Listo") { dismiss() } }

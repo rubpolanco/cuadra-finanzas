@@ -24,6 +24,16 @@ import Testing
 
     // MARK: periods
 
+    @Test func customRangeIsSeededFromThisMonthSoPickersAndReportAgree() {
+        var q = ReportQuery(); q.range = .custom
+        q.customTo = "2026-11-10"
+        q.seedCustomDays(today: date("2026-11-15"))
+        #expect(q.customFrom == "2026-11-01" && q.customTo == "2026-11-10")
+        #expect(q.bounds(today: date("2026-11-15")) == ("2026-11-01", "2026-11-10"))
+        var other = ReportQuery(); other.seedCustomDays(today: date("2026-11-15"))
+        #expect(other.customFrom.isEmpty && other.customTo.isEmpty)
+    }
+
     @Test func monthBoundsAndLeapYears() {
         #expect(ReportRange.thisMonth.bounds(today: date("2028-02-10")) == ("2028-02-01", "2028-02-29"))
         #expect(ReportRange.thisMonth.bounds(today: date("2027-02-10")) == ("2027-02-01", "2027-02-28"))

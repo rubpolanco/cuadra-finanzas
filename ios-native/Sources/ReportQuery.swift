@@ -126,6 +126,15 @@ struct ReportQuery: Codable, Equatable {
     var sort: ReportSort = .largest
 
     func bounds(today: Date = Date()) -> (from: String, to: String) { range.bounds(today: today, customFrom: customFrom, customTo: customTo) }
+
+    /// A custom range needs both days. The pickers show a day even when none is stored, so fill any missing one from this month,
+    /// or the report would quietly show this month while the pickers show something else.
+    mutating func seedCustomDays(today: Date = Date()) {
+        guard range == .custom else { return }
+        let month = ReportRange.thisMonth.bounds(today: today)
+        if DayMath.parse(customFrom) == nil { customFrom = month.from }
+        if DayMath.parse(customTo) == nil { customTo = month.to }
+    }
 }
 
 /// A report saved on the device.
