@@ -86,12 +86,12 @@ struct LoanCalculatorView: View {
             let end = DebtPlanner.payoffDate(months: s.months, from: Date()) ?? Date()
             VStack(alignment: .leading, spacing: 12) {
                 Text("Pago mensual").font(.ui(.caption)).foregroundStyle(theme.muted)
-                Text(money(s.paymentCents)).font(.sora(size: 28, .bold)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.5).privacy(privateMode)
-                HStack(spacing: 12) {
+                Text(money(s.paymentCents).replacingOccurrences(of: " ", with: "\u{00A0}")).font(.sora(size: 28, .bold)).foregroundStyle(theme.ink).lineLimit(nil).minimumScaleFactor(0.5).fixedSize(horizontal: false, vertical: true).privacy(privateMode)
+                AdaptiveTiles {
                     tile("Intereses totales", money(s.totalInterestCents))
                     tile("Total pagado", money(s.totalPaidCents))
                 }
-                HStack(spacing: 12) {
+                AdaptiveTiles {
                     tile("Plazo", monthsText(s.months), hide: false)
                     tile("Último pago", end.formatted(.dateTime.month(.wide).year().locale(AppLanguage.current.locale)), hide: false)
                 }
@@ -107,7 +107,7 @@ struct LoanCalculatorView: View {
     private func tile(_ title: String, _ value: String, hide: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted)
-            Text(value).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).privacy(hide && privateMode)
+            Text(value.replacingOccurrences(of: " ", with: "\u{00A0}")).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).lineLimit(nil).fixedSize(horizontal: false, vertical: true).privacy(hide && privateMode)
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
         .accessibilityElement(children: .combine)

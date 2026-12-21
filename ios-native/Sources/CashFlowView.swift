@@ -52,6 +52,18 @@ struct ForecastCard: View {
     }
 }
 
+
+/// Side by side tiles that stack when the amounts no longer fit on one line (large Dynamic Type).
+struct AdaptiveTiles<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { content() }
+            VStack(spacing: 12) { content() }
+        }
+    }
+}
+
 struct CashFlowView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) private var theme
@@ -61,6 +73,7 @@ struct CashFlowView: View {
     @State private var ninety = false
     @State private var overrides = CashFlowSettings.overrides()
     @State private var lowText = CashFlowSettings.lowFieldText()
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var lowCents: Int { Cents.from(Double(lowText.replacingOccurrences(of: ",", with: ".")) ?? 0) }
     private func money(_ cents: Int) -> String { moneyText(Double(cents) / 100) }
@@ -99,11 +112,11 @@ struct CashFlowView: View {
         Picker("Periodo", selection: $ninety) { Text("Este mes").tag(false); Text("90 días").tag(true) }.pickerStyle(.segmented)
         warnings(r)
         chart(shownDays, r, low: low)
-        HStack(spacing: 12) {
+        AdaptiveTiles {
             tile("Saldo hoy", money(r.startCents), warn: r.startCents < 0)
             tile("Saldo al final", money(shownDays.last?.balanceCents ?? r.startCents), warn: (shownDays.last?.balanceCents ?? 0) < 0)
         }
-        tile("Saldo más bajo", money(low.balanceCents) + " " + trf("el %@", cashDate(low.date)), warn: low.balanceCents < 0)
+        tile("Saldo más bajo", money(low.balanceCents), detail: trf("el %@", cashDate(low.date)), warn: low.balanceCents < 0)
         drivers(r, events: events, days: shownDays.count - 1)
         eventList(events)
         Text("Es una estimación hecha con tus propios datos, no con datos del banco.").font(.ui(.footnote)).foregroundStyle(theme.muted)
@@ -136,7 +149,7 @@ struct CashFlowView: View {
                 PointMark(x: .value("Día", low.date, unit: .day), y: .value("Saldo", Double(low.balanceCents) / 100)).foregroundStyle(low.balanceCents < 0 ? theme.warnText : theme.orange).symbolSize(70)
             }
             .chartYAxis { AxisMarks(position: .leading) { value in AxisGridLine(); AxisValueLabel { if let amount = value.as(Double.self) { Text(amount.formatted(.number.notation(.compactName))) } } } }
-            .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) { _ in AxisGridLine(); AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(AppLanguage.current.locale)) } }
+            .chartXAxis { AxisMarks(values: .automatic(desiredCount: typeSize.isAccessibilitySize ? 2 : (typeSize >= .xxLarge ? 3 : 4))) { _ in AxisGridLine(); AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(AppLanguage.current.locale)) } }
             .frame(height: 220)
             .privacy(privateMode, radius: 8)
             .accessibilityElement(children: .ignore)
@@ -147,10 +160,12 @@ struct CashFlowView: View {
         .padding(16).glassCard(16)
     }
 
-    private func tile(_ title: String, _ value: String, warn: Bool) -> some View {
+    private func tile(_ title: String, _ value: String, detail: String? = nil, warn: Bool) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted)
-            Text(value).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(warn ? theme.warnText : theme.ink).fixedSize(horizontal: false, vertical: true).privacy(privateMode)
+            Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+            // Non-breaking space keeps the currency symbol and the figure together when the tile is narrow.
+            Text(value.replacingOccurrences(of: " ", with: "\u{00A0}")).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(warn ? theme.warnText : theme.ink).lineLimit(nil).fixedSize(horizontal: false, vertical: true).privacy(privateMode)
+            if let detail { Text(detail).font(.ui(.caption)).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
         .accessibilityElement(children: .combine)
