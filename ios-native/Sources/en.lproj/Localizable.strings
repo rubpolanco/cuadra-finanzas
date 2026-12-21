@@ -1348,3 +1348,6 @@
 "La foto se guarda solo en este iPhone y no se sube a ninguna parte. Ocupa unos 150 a 400 KB por recibo y puedes borrarla cuando quieras." = "The photo is kept only on this iPhone and is not uploaded anywhere. It takes about 150 to 400 KB per receipt and you can delete it any time.";
 "Esta foto ya está guardada en %@." = "This photo is already saved in %@.";
 "Esta foto ya está guardada." = "This photo is already saved.";
+"Con recibo" = "With receipt";
+"Sin recibos" = "No receipts";
+"Los movimientos con foto de recibo aparecen aquí." = "Entries with a receipt photo show up here.";

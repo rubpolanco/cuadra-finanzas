@@ -30,6 +30,8 @@ struct TransactionRow: View {
     let tx: Tx
     /// Hidden inside day groups, where the section header already says the day.
     var showDate = true
+    /// A receipt photo is kept for this entry.
+    var hasReceipt = false
     @Environment(\.cuadraTheme) var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("cuadra.private") private var privateMode = false
@@ -38,6 +40,7 @@ struct TransactionRow: View {
         let amount = privateMode ? tr("Monto oculto") : moneyText(abs(tx.amount), currency: tx.currency)
         var parts = [tx.merchant, tr(tx.category), tx.accountName, friendlyDay(tx.occurredOn), "\(kind) \(amount)"]
         if !tx.reviewed { parts.append(tr("Por revisar")) }
+        if hasReceipt { parts.append(tr("Con recibo")) }
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
     var body: some View {
@@ -46,7 +49,10 @@ struct TransactionRow: View {
         layout {
             CategoryTile(category: tx.category)
             VStack(alignment: .leading, spacing: 2) {
-                Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(2)
+                HStack(spacing: 5) {
+                    Text(tx.merchant).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(2)
+                    if hasReceipt { Image(systemName: "paperclip").font(.ui(.caption)).foregroundStyle(theme.muted).accessibilityLabel("Con recibo") }
+                }
                 Text(showDate ? "\(tr(tx.category)) · \(tx.accountName) · \(friendlyDay(tx.occurredOn))" : "\(tr(tx.category)) · \(tx.accountName)").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                 if !tx.reviewed { Text("Por revisar").font(.ui(.caption2, .semibold)).foregroundStyle(theme.warnText).padding(.horizontal, 7).padding(.vertical, 2).background(theme.orange.opacity(theme.isDark ? 0.20 : 0.14), in: Capsule()) }
                 if let tags = tx.tags, !tags.isEmpty {
@@ -67,6 +73,7 @@ struct TransactionsView: View {
     @Environment(\.cuadraTheme) var theme
     @State private var search = ""
     @State private var onlyPending = false
+    @State private var onlyReceipts = false
     @State private var showAdd = false
     @State private var showImporter = false
     @State private var importSummary: String?
@@ -78,12 +85,16 @@ struct TransactionsView: View {
     @State private var scopeFilter: Scope?
     private var scoped: [Tx] { store.scoped(store.transactions, scopeFilter) }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var receiptTxIds: Set<String> { Set(store.receipts.map(\.txId)) }
     private var pendingCount: Int { store.transactions.filter { !$0.reviewed }.count }
     private var filtered: [Tx] {
-        let base = onlyPending ? scoped.filter { !$0.reviewed } : scoped
+        var base = onlyPending ? scoped.filter { !$0.reviewed } : scoped
+        if onlyReceipts { let ids = receiptTxIds; base = base.filter { $0.id.map(ids.contains) ?? false } }
         guard !search.isEmpty else { return base }
         let query = search.lowercased()
-        return base.filter { "\($0.merchant) \($0.category) \($0.accountName) \(($0.tags ?? []).joined(separator: " "))".lowercased().contains(query) }
+        // Receipt text and accents: "Cafetería" finds "cafeteria", and words printed on the receipt find the entry.
+        let hits = Set(ReceiptIndex.search(search, refs: store.receipts, txs: base).compactMap(\.id))
+        return base.filter { "\($0.merchant) \($0.category) \($0.accountName) \(($0.tags ?? []).joined(separator: " "))".lowercased().contains(query) || ($0.id.map(hits.contains) ?? false) }
     }
     private var groups: [(key: String, items: [Tx])] {
         var order: [String] = []
@@ -117,6 +128,7 @@ struct TransactionsView: View {
                 HStack(spacing: 8) {
                     filterChip("Todos", selected: !onlyPending) { onlyPending = false }
                     filterChip("Por revisar", count: pendingCount, selected: onlyPending) { onlyPending = true }
+                    if !store.receipts.isEmpty || onlyReceipts { filterChip("Con recibo", selected: onlyReceipts) { onlyReceipts.toggle() } }
                     Spacer(minLength: 0)
                 }
             }.sensoryFeedback(.selection, trigger: onlyPending)
@@ -150,15 +162,17 @@ struct TransactionsView: View {
                 if filtered.isEmpty {
                     ScrollView {
                         if onlyPending { EmptyState(icon: "checkmark.circle", title: "Todo revisado", message: "No tienes movimientos por revisar.") }
+                        else if onlyReceipts && search.isEmpty { EmptyState(icon: "paperclip", title: "Sin recibos", message: "Los movimientos con foto de recibo aparecen aquí.") }
                         else if !search.isEmpty { EmptyState(icon: "magnifyingglass", title: "Sin resultados", message: "Prueba con otra búsqueda.") }
                         else { EmptyState(icon: "list.bullet", title: "Sin movimientos", message: "Registra tu primer gasto o ingreso, o importa el CSV de tu banco.", action: "Agregar movimiento") { showAdd = true } }
                     }
                 } else {
+                    let withReceipt = receiptTxIds
                     List {
                         ForEach(groups, id: \.key) { group in
                             Section {
                                 ForEach(group.items) { tx in
-                                    TransactionRow(tx: tx, showDate: false)
+                                    TransactionRow(tx: tx, showDate: false, hasReceipt: tx.id.map(withReceipt.contains) ?? false)
                                         .listRowInsets(EdgeInsets()).listRowBackground(RowGlass())
                                         .swipeActions(edge: .leading) { Button { Task { await store.toggleReviewed(tx) } } label: { Label(tx.reviewed ? "Marcar pendiente" : "Marcar revisado", systemImage: "eye") }.tint(.green) }
                                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button { Task { await store.repeatTransaction(tx) } } label: { Label("Repetir hoy", systemImage: "arrow.2.squarepath") }.tint(.blue); Button(role: .destructive) { Task { await store.deleteTransaction(tx) } } label: { Label("Borrar", systemImage: "trash") } }
