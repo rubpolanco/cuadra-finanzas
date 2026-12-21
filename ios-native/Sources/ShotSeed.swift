@@ -123,7 +123,7 @@ enum ShotImages {
             var y: CGFloat = 290, total = 0
             for (item, price) in items { line(item.padding(toLength: 16, withPad: " ", startingAt: 0) + String(format: "%7.2f", Double(price)), y, mono); y += 60; total += price }
             line("--------------------------", y + 10, mono)
-            line("TOTAL".padding(toLength: 16, withPad: " ", startingAt: 0) + String(format: "%7.2f", Double(total)), y + 80, bold)
+            line("TOTAL".padding(toLength: 12, withPad: " ", startingAt: 0) + String(format: "%7.2f", Double(total)), y + 80, mono)
             line("GRACIAS POR SU COMPRA", y + 200, mono)
         }
         return image.jpegData(compressionQuality: 0.8) ?? Data()
