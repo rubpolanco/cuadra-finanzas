@@ -10,6 +10,8 @@ enum ReceiptPackage {
     static let maxBytes = 500_000_000
     static let maxCount = 20_000
     static let maxManifestBytes = 64_000_000
+    /// A kept photo is about 1600 px and a few hundred KB; one file far past that is not ours and would be read whole into memory.
+    static let maxPhotoBytes = 20_000_000
     static var type: UTType { UTType(filenameExtension: ext, conformingTo: .package) ?? .package }
 
     /// One receipt in the manifest. `sha256` is the original photo hash kept in the index; `fileSha256` is the hash of the JPEG in the package.
@@ -60,7 +62,9 @@ enum ReceiptPackage {
             let attrs = try? fm.attributesOfItem(atPath: url.appendingPathComponent(name).path)
             // Only the manifest and plain .jpg files; links and anything else mean the folder is not ours.
             guard name == "manifest.json" || name.hasSuffix(".jpg"), attrs?[.type] as? FileAttributeType == .typeRegular else { throw Problem.unsafeFile }
-            total += (attrs?[.size] as? Int) ?? 0
+            let size = (attrs?[.size] as? Int) ?? 0
+            guard name == "manifest.json" || size <= maxPhotoBytes else { throw Problem.tooLarge }
+            total += size
         }
         guard total <= maxBytes + maxManifestBytes else { throw Problem.tooLarge }
         let manifestURL = url.appendingPathComponent("manifest.json")

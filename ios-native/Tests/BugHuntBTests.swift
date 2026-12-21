@@ -109,6 +109,14 @@ struct BugHuntBTests {
         #expect(!FileManager.default.fileExists(atPath: leftover.path))
     }
 
+    @Test func aPackagePhotoFarBeyondAReceiptIsRefusedBeforeItIsRead() throws {
+        let dir = ReceiptFixture.tempBase().appendingPathComponent("x.cuadrareceipts", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try JSONEncoder().encode(ReceiptPackage.Manifest(entries: [])).write(to: dir.appendingPathComponent("manifest.json"))
+        try Data(count: ReceiptPackage.maxPhotoBytes + 1).write(to: dir.appendingPathComponent("big.jpg"))
+        #expect(throws: ReceiptPackage.Problem.tooLarge) { try ReceiptPackage.readManifest(at: dir) }
+    }
+
     // MARK: sync
 
     @Test func oneRefusedRowDoesNotRefuseTheWritesMergedWithIt() async {
