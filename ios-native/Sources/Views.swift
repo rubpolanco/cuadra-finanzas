@@ -181,6 +181,11 @@ struct TransactionsView: View {
             Text(value).font(.ui(.subheadline, .bold)).monospacedDigit().foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
         }.padding(12).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
     }
+    private func saveViews(_ values: [TransactionViewPreset]) {
+        savedViews = values
+        TransactionViewPresets.save(values)
+        if let activeView, !values.contains(activeView) { self.activeView = nil }
+    }
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -223,7 +228,7 @@ struct TransactionsView: View {
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
             .sheet(item: $editingTx) { tx in EditTransactionSheet(tx: tx) }
             .sheet(item: $sharing) { tx in ShareToHouseholdSheet(tx: tx) }
-            .sheet(isPresented: $showSavedViews) { TransactionViewsSheet(values: savedViews) { values in savedViews = values; TransactionViewPresets.save(values); if let activeView, !values.contains(activeView) { self.activeView = nil } } }
+            .sheet(isPresented: $showSavedViews) { TransactionViewsSheet(values: savedViews, onSave: saveViews) }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
                 if case .success(let url) = result { Task { await importCsv(url) } }
             }
