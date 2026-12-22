@@ -124,6 +124,7 @@ struct DashboardView: View {
                     AskEntryCard().stagger(7)
                     CoachCard().stagger(7).id("coach")
                     NetWorthCard().stagger(7)
+                    MoneyPlanCard().id("plan")
                     ForecastCard().id("forecast")
                 }
                 .scrollTargetLayout()
@@ -131,7 +132,7 @@ struct DashboardView: View {
             }
             .scrollPosition(id: $scrollID, anchor: .top)
             .unusualRefresh()
-            .onAppear { if let target = UserDefaults.standard.string(forKey: "cuadra.scroll"), ["coach", "safe", "paycheck", "unusual", "forecast"].contains(target) { scrollID = target } }
+            .onAppear { if let target = UserDefaults.standard.string(forKey: "cuadra.scroll"), ["coach", "safe", "paycheck", "unusual", "plan", "forecast"].contains(target) { scrollID = target } }
             .bottomFade()
             .background(AuroraBackground())
             .safeAreaInset(edge: .top, spacing: 0) {

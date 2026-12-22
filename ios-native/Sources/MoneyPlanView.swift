@@ -1,5 +1,35 @@
 import SwiftUI
 
+/// Compact Home entry point for the full Plan surface.
+struct MoneyPlanCard: View {
+    @EnvironmentObject private var store: Store
+    @Environment(\.cuadraTheme) private var theme
+    @State private var show = false
+
+    var body: some View {
+        let output = CashFlowPlan.current(store: store)
+        if output.hasData {
+            Button { show = true } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "point.3.connected.trianglepath.dotted")
+                        .font(.title3.weight(.semibold)).foregroundStyle(theme.accent)
+                        .frame(width: 42, height: 42).background(theme.accent.opacity(0.12), in: Circle())
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Plan de dinero").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                        Text(output.result.firstNegativeDate == nil ? "Todo lo importante, en una ruta." : "Hay una fecha que merece atención.")
+                            .font(.ui(.caption)).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted)
+                }
+                .padding(14).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $show) { MoneyPlanView() }
+        }
+    }
+}
+
 /// Cuadra Plan is a decision surface over existing forecast, paycheck, debt and goal data.
 /// It does not create a second source of truth or persist a new planning format.
 struct MoneyPlanView: View {
