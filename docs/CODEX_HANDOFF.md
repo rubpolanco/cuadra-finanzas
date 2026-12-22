@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `c9f3729`, marketing version 1.1, IPA v103 remains the latest green IPA. Dynamic Type Build `51041212629` is queued; no new IPA has been produced yet. The previous header below is historical and should be read with this status line.
+Current session status: app code `fb37370`, marketing version 1.1, IPA v103 remains the latest green IPA. Dynamic Type Build `51044036670` is queued after a compile fix; no new IPA has been produced yet. The previous header below is historical and should be read with this status line.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -92,6 +92,11 @@ Built and on main, all CI green, none of it verified on a device:
 - Commit `c9f3729` adapts Inicio quick actions, upcoming payment titles and the Cuadra Plan route metrics, actions, signals and event titles for accessibility Dynamic Type sizes. It restructures rows instead of shrinking financial values or clipping labels.
 - Build `51041212629` is queued. IPA v103 remains the latest green artifact until this Build completes.
 - No money math, stored formats, entitlements, migrations, secrets, network calls, SDKs or new user-data files changed.
+
+## Dynamic Type compile follow-up
+
+- Build `51041212629` failed at `Home.swift:407` because SwiftUI does not accept the combined optional width and maxWidth frame arguments. Commit `fb37370` replaces that with a type-safe conditional Group: accessibility sizes use a fixed 86 point action tile, other sizes retain the expanding row.
+- Build `51044036670` is queued. IPA v103 remains the latest green artifact until it completes.
 
 ## 5. Halfway or unverified work (finish these first)
 
