@@ -57,3 +57,11 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - IPA: owner asked to "make it happen on the next ipa" and then said "go ahead". Downloaded the final `Cuadra-native-unsigned-ipa` artifact from Build `50918267012` to `ipa-native/v91/CuadraNative.ipa` and copied it to `ipa-native/latest/CuadraNative.ipa`; SHA256 `73E5FFF7161494FE3A2F8710B9B6FB09B08D9A595205F6F98A23B18A4D05EB9A` matches. It is unsigned and was not uploaded to TestFlight.
 - SQL run or pending: none. Flags: none. New user-data files: none. The new screenshot id is demo-only and stores no data, so sign out, Delete account and Erase local data behavior is unchanged.
 - Not verified on a physical device: v91, receipt package transfer and import, month-end notification delivery, reminder serialization and the final ForecastCard label wrap.
+
+## 2026-12-21, Codex continued
+
+- Commit: `452f696`, visual consistency pass for bilingual navigation and modal actions. CI has not run because the commit is local and has not been pushed.
+- Built: removed repeated toolbar Save actions from sheets that already use the pinned action, kept dismissal controls, replaced More menu row colors with semantic theme tokens, unified the report builder title with the Reports destination, and added household scope labels to Home and Review Inbox transaction rows. Added focused Spanish screenshot hooks for Home, Transactions, More and Reports in `.github/workflows/screenshots-native.yml`.
+- No money math, stored formats, entitlements, migrations, network calls or user-data files changed. Existing sign out, Delete account and Erase local data behavior is unchanged.
+- Half done: CI Build and Test for `452f696` and the new Spanish screenshot run are pending. Dark XXL, dark legacy, Spanish on-screen review and physical device behavior remain unverified.
+- Owner decision in chat: requested a complete visual review and corrections in both languages. No SQL was run and no SQL is pending.
