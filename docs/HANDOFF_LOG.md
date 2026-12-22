@@ -84,6 +84,13 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - SQL run or pending: none. Flags unchanged. New user data files: none. The saved view list is a UserDefaults preference, not financial data; receipts and transactions continue using existing cleanup on sign out, Delete account and Erase local data.
 - Not verified on a physical device: v98, low confidence receipt confirmation, currency hints, saved view filtering, accessibility and private mode.
 
+## 2026-12-22, Codex continued
+
+- Audit requested: full visual, bug and security review, then v99. Found and fixed a low-confidence receipt review bypass in `8759e82`: confirmation is now required even when the receipt photo is not retained. Build `50966145378` completed green. IPA v99 SHA256: `91D6C4951A25B7AE3C35FE8B33E2A2F32CD2D0741701A0386413278CBA606167`.
+- Owner then reported that Liquid Glass worked in Settings but not on the main bottom bar. `eb394da` explicitly applies the system material and visibility to the main tab bar, preserving the iOS 18 fallback and allowing native Liquid Glass on iOS 26. Build `50966930383` completed green. IPA v100 is at `ipa-native/v100/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`; SHA256: `9CD81B74FA4740E5DA98FAA2077189F85E692BF71FEEC57777D79B46CBB8D3AD`.
+- Security review: no new secrets, SDKs, network calls, SQL, migrations, money math or stored formats. Tokens remain in Keychain; saved views remain local preferences; receipt photos retain existing cleanup behavior on sign out, Delete account and Erase local data. SQL run or pending: none. Flags unchanged.
+- Half done: physical device review, screenshots, Spanish on-screen review, Dynamic Type, VoiceOver and private mode remain unverified. Test was not used as the release gate by owner instruction. The Sideloadly Patreon popup is external to Cuadra and unrelated to the IPA.
+
 ## 2026-12-22, Codex
 
 - Commit: `907ccb8`, features #3 and #4. Added the Credit Card Center using existing debt and card-cycle data, plus a Financial Calendar entry with recurring income, recurring bills, debt minimum payments and projected balance. No money math, stored formats, entitlements, migrations, network calls or user-data files changed.

@@ -1,5 +1,7 @@
 # Cuadra: handoff to Codex
 
+Current session status: app code `eb394da`, IPA v100 is the latest green IPA. The previous header below is historical and should be read with this status line.
+
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
 ## 1. What Cuadra is
@@ -57,6 +59,12 @@ Built and on main, all CI green, none of it verified on a device:
 - `cd9b261` adds feature #5, forecast confidence labels that separate the current balance, scheduled events, estimated events and missing exchange rates. It adds feature #6, a temporary Goal Scenarios sheet for extra monthly contributions, income drops and debt payment increases. Scenarios use integer cents, change nothing stored and are not uploaded. Build `50958104062` completed green. IPA v96 is stored in `ipa-native/v96` and copied to `ipa-native/latest`; SHA256 `81BDC5C73D4FD096698CFC1ECD9F53DCBC9B4E56585A69ECCA5B969EDD8C289C`. Test was not used as a release gate by owner request.
 - `df99d0c` adds feature #7, an explainable net worth card that decomposes the recorded monthly change into spending, debt payments, asset valuation changes and an exact residual for account and currency movement. It adds feature #8, a session-only recurring review queue for newly detected recurring charges, price increases, upcoming renewals and missing recurring income. No new stored fields, migrations, network calls or automatic data changes were added. Build `50960305439` completed green. IPA v97 is stored in `ipa-native/v97` and copied to `ipa-native/latest`; SHA256 `6F0A858C637C1256D76034FC69D22BBD0BF59322242CA5B9250F89D9AA4E5EA7`. Test was not used as a release gate by owner request.
 - `c9fe929` and `49aa7a2` add feature #9, receipt extraction review. Vision parsing now hints currency and calculates confidence; scans below 80 percent require an explicit confirmation before the transaction can be saved, and all fields remain editable. They add feature #10, six local saved transaction views for PayPal, international accounts, subscriptions, debt payments, household entries and needs review, with a small manager to restore or remove views. No receipt format, transaction format, money math, migration, network call or new user data file changed. Build `50963568259` completed green. IPA v98 is stored in `ipa-native/v98` and copied to `ipa-native/latest`; SHA256 `E970CEE9FBA177D69D71ABBF2832FEEFBD7F45F89CA4AE70644683953DFDAEA1`. Test was not used as a release gate by owner request.
+
+## Current session additions
+
+- `8759e82` closes a receipt review bypass: low confidence extraction now requires confirmation even when the user chooses not to keep the receipt photo. Build `50966145378` completed green. IPA v99 is stored in `ipa-native/v99`; SHA256 `91D6C4951A25B7AE3C35FE8B33E2A2F32CD2D0741701A0386413278CBA606167`.
+- `eb394da` restores the translucent material on the primary tab bar with the same system material path used by the settings sheet, allowing iOS 26 to render native Liquid Glass while keeping the iOS 18 fallback. Build `50966930383` completed green. IPA v100 is stored in `ipa-native/v100` and copied to `ipa-native/latest`; SHA256 `9CD81B74FA4740E5DA98FAA2077189F85E692BF71FEEC57777D79B46CBB8D3AD`.
+- No money math, stored formats, entitlements, migrations, network calls or user-data files changed. Physical-device behavior, screenshots, Spanish layout, Dynamic Type, VoiceOver and private mode remain unverified for this pass.
 
 ## 5. Halfway or unverified work (finish these first)
 
