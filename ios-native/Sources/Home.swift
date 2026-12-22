@@ -374,12 +374,25 @@ struct DashboardView: View {
 
     private var actionStrip: some View {
         GlassGroup(spacing: 12) {
-            HStack(spacing: 0) {
-                action("plus", "Gasto", filled: true) { addIncome = false; showAdd = true }
-                action("arrow.up.right", "Ingreso") { addIncome = true; showAdd = true }
-                action("arrow.left.arrow.right", "Transferir") { showTransfer = true }
-                action("building.columns", "Cuenta") { showAddAccount = true }
-                action("creditcard", "Deuda") { showDebt = true }
+            if dynamicTypeSize.isAccessibilitySize {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        action("plus", "Gasto", filled: true) { addIncome = false; showAdd = true }
+                        action("arrow.up.right", "Ingreso") { addIncome = true; showAdd = true }
+                        action("arrow.left.arrow.right", "Transferir") { showTransfer = true }
+                        action("building.columns", "Cuenta") { showAddAccount = true }
+                        action("creditcard", "Deuda") { showDebt = true }
+                    }
+                    .padding(.horizontal, 2)
+                }
+            } else {
+                HStack(spacing: 0) {
+                    action("plus", "Gasto", filled: true) { addIncome = false; showAdd = true }
+                    action("arrow.up.right", "Ingreso") { addIncome = true; showAdd = true }
+                    action("arrow.left.arrow.right", "Transferir") { showTransfer = true }
+                    action("building.columns", "Cuenta") { showAddAccount = true }
+                    action("creditcard", "Deuda") { showDebt = true }
+                }
             }
         }
     }
@@ -390,7 +403,9 @@ struct DashboardView: View {
                     .foregroundStyle(filled ? Color.white : theme.accent)
                     .glass(Circle(), tint: filled ? theme.orange : nil, interactive: true)
                 Text(LocalizedStringKey(title)).font(.ui(.caption, .medium)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.8)
-            }.frame(maxWidth: .infinity)
+            }
+            .frame(width: dynamicTypeSize.isAccessibilitySize ? 86 : nil,
+                   maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : .infinity)
         }.buttonStyle(Pressable())
     }
 
@@ -463,7 +478,9 @@ struct DashboardView: View {
                         Text(Spanish.monthShort.string(from: event.date).replacingOccurrences(of: ".", with: "").uppercased()).font(.ui(.caption2, .semibold)).foregroundStyle(theme.muted)
                     }.foregroundStyle(theme.ink).frame(width: 46, height: 46).background(theme.raised).clipShape(RoundedRectangle(cornerRadius: 12))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(event.title).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
+                        Text(event.title).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(LocalizedStringKey(event.detail)).font(.ui(.caption)).foregroundStyle(theme.muted)
                     }
                     Spacer()

@@ -36,6 +36,7 @@ struct MoneyPlanView: View {
     @EnvironmentObject private var store: Store
     @Environment(\.cuadraTheme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("cuadra.private") private var privateMode = false
     @State private var showCashFlow = false
     @State private var showPaycheck = false
@@ -92,9 +93,16 @@ struct MoneyPlanView: View {
                 Spacer()
                 Text(forecast.firstNegativeDate == nil ? "En ruta" : "Revisar").font(.ui(.caption, .semibold)).foregroundStyle(forecast.firstNegativeDate == nil ? theme.incomeText : theme.warnText)
             }
-            HStack(spacing: 12) {
-                metric("Saldo previsto", money(forecast.monthEndCents), warn: forecast.monthEndCents < 0)
-                metric("Punto más bajo", money(forecast.lowestCents), warn: forecast.lowestCents < 0)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 12) {
+                    metric("Saldo previsto", money(forecast.monthEndCents), warn: forecast.monthEndCents < 0)
+                    metric("Punto más bajo", money(forecast.lowestCents), warn: forecast.lowestCents < 0)
+                }
+            } else {
+                HStack(spacing: 12) {
+                    metric("Saldo previsto", money(forecast.monthEndCents), warn: forecast.monthEndCents < 0)
+                    metric("Punto más bajo", money(forecast.lowestCents), warn: forecast.lowestCents < 0)
+                }
             }
             if let date = forecast.firstNegativeDate {
                 Label(trf("Baja de cero el %@", date.formatted(.dateTime.day().month(.abbreviated).locale(AppLanguage.current.locale))), systemImage: "exclamationmark.triangle.fill")
@@ -121,7 +129,9 @@ struct MoneyPlanView: View {
                         Image(systemName: event.cents > 0 ? "arrow.down.left.circle.fill" : "arrow.up.right.circle.fill")
                             .font(.title3).foregroundStyle(event.cents > 0 ? theme.incomeText : theme.orange)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(event.title).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(1)
+                            Text(event.title).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                                .fixedSize(horizontal: false, vertical: true)
                             Text(event.date.formatted(.dateTime.day().month(.abbreviated).locale(AppLanguage.current.locale)) + (event.isEstimate ? " · " + tr("Estimado") : ""))
                                 .font(.ui(.caption)).foregroundStyle(theme.muted)
                         }
@@ -140,13 +150,22 @@ struct MoneyPlanView: View {
     private var actionRow: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Decide qué sigue").font(.ui(.headline)).foregroundStyle(theme.ink)
-            HStack(spacing: 10) {
-                planButton("Flujo", icon: "chart.line.uptrend.xyaxis", tint: theme.accent) { showCashFlow = true }
-                planButton("Tu pago", icon: "banknote.fill", tint: theme.incomeText) { showPaycheck = true }
-            }
-            HStack(spacing: 10) {
-                planButton("Deudas", icon: "creditcard.fill", tint: theme.orange) { showDebtPlan = true }
-                planButton("Metas", icon: "target", tint: theme.accent) { showGoals = true }
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: 10) {
+                    planButton("Flujo", icon: "chart.line.uptrend.xyaxis", tint: theme.accent) { showCashFlow = true }
+                    planButton("Tu pago", icon: "banknote.fill", tint: theme.incomeText) { showPaycheck = true }
+                    planButton("Deudas", icon: "creditcard.fill", tint: theme.orange) { showDebtPlan = true }
+                    planButton("Metas", icon: "target", tint: theme.accent) { showGoals = true }
+                }
+            } else {
+                HStack(spacing: 10) {
+                    planButton("Flujo", icon: "chart.line.uptrend.xyaxis", tint: theme.accent) { showCashFlow = true }
+                    planButton("Tu pago", icon: "banknote.fill", tint: theme.incomeText) { showPaycheck = true }
+                }
+                HStack(spacing: 10) {
+                    planButton("Deudas", icon: "creditcard.fill", tint: theme.orange) { showDebtPlan = true }
+                    planButton("Metas", icon: "target", tint: theme.accent) { showGoals = true }
+                }
             }
         }
     }
@@ -154,10 +173,18 @@ struct MoneyPlanView: View {
     private var signalCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Qué está moviendo la ruta", systemImage: "waveform.path.ecg").font(.ui(.headline)).foregroundStyle(theme.ink)
-            HStack {
-                signal("Entradas", value: money(forecast.incomeCents), color: theme.incomeText)
-                signal("Pagos", value: money(forecast.paymentsCents), color: theme.orange)
-                signal("Estimado", value: forecast.paceCentsPerDay > 0 ? money(forecast.paceCentsPerDay) + "/día" : "Sin datos", color: theme.muted)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 10) {
+                    signal("Entradas", value: money(forecast.incomeCents), color: theme.incomeText)
+                    signal("Pagos", value: money(forecast.paymentsCents), color: theme.orange)
+                    signal("Estimado", value: forecast.paceCentsPerDay > 0 ? money(forecast.paceCentsPerDay) + "/día" : "Sin datos", color: theme.muted)
+                }
+            } else {
+                HStack {
+                    signal("Entradas", value: money(forecast.incomeCents), color: theme.incomeText)
+                    signal("Pagos", value: money(forecast.paymentsCents), color: theme.orange)
+                    signal("Estimado", value: forecast.paceCentsPerDay > 0 ? money(forecast.paceCentsPerDay) + "/día" : "Sin datos", color: theme.muted)
+                }
             }
             if !forecast.skipped.isEmpty {
                 Text(trf("Falta una tasa para: %@", forecast.skipped.joined(separator: ", "))).font(.ui(.footnote)).foregroundStyle(theme.warnText)
