@@ -157,7 +157,7 @@ private struct PinnedAction: ViewModifier {
 }
 
 extension View {
-    /// Pins the sheet's main action at the bottom as well as in the toolbar.
+    /// Pins the sheet's main action above the keyboard and keeps the navigation bar for dismissal only.
     func pinnedAction(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         modifier(PinnedAction(title: title, enabled: enabled, action: action))
     }

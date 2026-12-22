@@ -278,9 +278,6 @@ struct RecurringSheet: View {
             .pinnedAction("Guardar", enabled: valid) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { saveTapped() }.disabled(!valid)
-                }
             }
             .onAppear {
                 if let item {
@@ -332,9 +329,6 @@ struct TransferSheet: View {
             .pinnedAction("Transferir", enabled: !(store.accounts.count < 2 || amount <= 0)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Transferir") { saveTapped() }.disabled(store.accounts.count < 2 || amount <= 0)
-                }
             }
             .onAppear {
                 if fromId.isEmpty { fromId = store.accounts.first?.id ?? "" }
@@ -363,7 +357,7 @@ struct ReconcileSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { AmountHero(title: "Saldo verificado", text: $amountText, currency: account.currency, note: differenceNote, noteColor: abs(difference) < 0.005 ? Color(hex: 0x2F9E6E) : theme.orange) }
+                Section { AmountHero(title: "Saldo verificado", text: $amountText, currency: account.currency, note: differenceNote, noteColor: abs(difference) < 0.005 ? theme.incomeText : theme.orange) }
                 Section("Conciliar cuenta") {
                     Text(account.institution + " · " + account.name).font(.ui(.headline))
                     LabeledContent("Saldo en Cuadra", value: moneyText(account.balance, currency: account.currency))
@@ -376,9 +370,6 @@ struct ReconcileSheet: View {
             .pinnedAction("Guardar conciliación", enabled: typedAmount(amountText) != nil) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar conciliación") { saveTapped() }.disabled(typedAmount(amountText) == nil)
-                }
             }
             .onAppear { amountText = "\(account.balance)" }
         }
@@ -433,9 +424,6 @@ struct RuleSheet: View {
             .pinnedAction("Guardar regla", enabled: valid) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar regla") { saveTapped() }.disabled(!valid)
-                }
             }
         }
     }

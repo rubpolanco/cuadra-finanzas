@@ -130,9 +130,6 @@ struct AddLoanSheet: View {
             .pinnedAction("Guardar", enabled: canSave) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Guardar") { saveTapped() }.disabled(!canSave)
-                }
             }
         }
     }
@@ -172,9 +169,6 @@ struct LoanRepaymentSheet: View {
             .pinnedAction("Guardar", enabled: cents > 0) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Guardar") { saveTapped() }.disabled(cents <= 0)
-                }
             }
             .onAppear { if amountText.isEmpty { amountText = String(format: "%.2f", Double(LentAndOwed.remainingCents(loan, store.loanRepayments)) / 100) } }
         }

@@ -179,31 +179,41 @@ struct MoreView: View {
     let open: (ShellSheet?) -> Void
     @Environment(\.cuadraTheme) private var theme
     @EnvironmentObject var store: Store
-    private struct Entry: Identifiable { let id: String; let title: String; let detail: String; let icon: String; let color: UInt32; let page: MorePage?; let sheet: ShellSheet? }
+    private struct Entry: Identifiable { let id: String; let title: String; let detail: String; let icon: String; let page: MorePage?; let sheet: ShellSheet? }
+    private func entryColor(_ id: String) -> Color {
+        switch id {
+        case "g", "cash": return theme.incomeText
+        case "d", "dp": return theme.dangerText
+        case "rp", "cal": return theme.orange
+        case "r": return theme.accent
+        case "ln", "s": return theme.incomeText
+        default: return theme.accent
+        }
+    }
     private let planning = [
-        Entry(id: "p", title: "Presupuesto", detail: "Planifica tu dinero", icon: "chart.pie.fill", color: 0x2F7DE1, page: .budgets, sheet: nil),
-        Entry(id: "pc", title: "Plan de tu pago", detail: "Reparte tu próximo pago", icon: "banknote.fill", color: 0x2F7DE1, page: nil, sheet: .paycheck),
-        Entry(id: "g", title: "Plan y metas", detail: "Ahorro con fecha", icon: "target", color: 0x2F9E6E, page: .goals, sheet: nil),
-        Entry(id: "d", title: "Deudas", detail: "Plan de pagos y progreso", icon: "creditcard.fill", color: 0xDB2F5F, page: .debts, sheet: nil),
-        Entry(id: "nw", title: "Patrimonio", detail: "Activos, deudas e historial", icon: "chart.xyaxis.line", color: 0x2F7DE1, page: nil, sheet: .netWorth),
-        Entry(id: "r", title: "Recurrentes", detail: "Cobros e ingresos programados", icon: "calendar.badge.clock", color: 0x8B5CF6, page: .recurring, sheet: nil),
-        Entry(id: "rp", title: "Reportes", detail: "Patrones del mes", icon: "chart.bar.fill", color: 0xE0831F, page: .reports, sheet: nil),
+        Entry(id: "p", title: "Presupuesto", detail: "Planifica tu dinero", icon: "chart.pie.fill", page: .budgets, sheet: nil),
+        Entry(id: "pc", title: "Plan de tu pago", detail: "Reparte tu próximo pago", icon: "banknote.fill", page: nil, sheet: .paycheck),
+        Entry(id: "g", title: "Plan y metas", detail: "Ahorro con fecha", icon: "target", page: .goals, sheet: nil),
+        Entry(id: "d", title: "Deudas", detail: "Plan de pagos y progreso", icon: "creditcard.fill", page: .debts, sheet: nil),
+        Entry(id: "nw", title: "Patrimonio", detail: "Activos, deudas e historial", icon: "chart.xyaxis.line", page: nil, sheet: .netWorth),
+        Entry(id: "r", title: "Recurrentes", detail: "Cobros e ingresos programados", icon: "calendar.badge.clock", page: .recurring, sheet: nil),
+        Entry(id: "rp", title: "Reportes", detail: "Patrones del mes", icon: "chart.bar.fill", page: .reports, sheet: nil),
     ]
     private var loanEntries: [Entry] {
-        LentAndOwed.enabled ? [Entry(id: "ln", title: "Prestado y debido", detail: "Lo que prestaste y lo que debes", icon: "person.2.fill", color: 0x14998C, page: nil, sheet: .loans)] : []
+        LentAndOwed.enabled ? [Entry(id: "ln", title: "Prestado y debido", detail: "Lo que prestaste y lo que debes", icon: "person.2.fill", page: nil, sheet: .loans)] : []
     }
     private let app = [
-        Entry(id: "sum", title: "Resumen del mes", detail: "Cómo te fue y a dónde se fue", icon: "chart.line.uptrend.xyaxis", color: 0x2F7DE1, page: nil, sheet: .summary),
-        Entry(id: "yr", title: "Resumen del año", detail: "Totales y exportación", icon: "calendar", color: 0x2F7DE1, page: nil, sheet: .yearSummary),
-        Entry(id: "wk", title: "Revisión semanal", detail: "Tu semana en dos minutos", icon: "calendar.badge.checkmark", color: 0x2F7DE1, page: nil, sheet: .review),
-        Entry(id: "sub", title: "Suscripciones", detail: "Cobros que se repiten", icon: "arrow.triangle.2.circlepath", color: 0x14998C, page: nil, sheet: .subscriptions),
-        Entry(id: "cal", title: "Calendario de pagos", detail: "Qué vence cada día", icon: "calendar", color: 0xE0831F, page: nil, sheet: .calendar),
-        Entry(id: "cash", title: "Flujo de caja", detail: "Tu saldo previsto", icon: "chart.line.uptrend.xyaxis", color: 0x2F9E6E, page: nil, sheet: .cashFlow),
-        Entry(id: "dp", title: "Plan de pago", detail: "Cuándo terminas de pagar tus deudas", icon: "calendar.badge.checkmark", color: 0xDB2F5F, page: nil, sheet: .debtPlan),
-        Entry(id: "c", title: "Pregunta a Cuadra", detail: "Respuestas sobre tus datos", icon: "sparkles", color: 0x8B5CF6, page: nil, sheet: .chat),
-        Entry(id: "s", title: "Espacio compartido", detail: "Gastos del hogar", icon: "person.2.fill", color: 0x14998C, page: nil, sheet: .shared),
-        Entry(id: "a", title: "Ajustes", detail: "Tema, seguridad y respaldo", icon: "gearshape.fill", color: 0x64748B, page: nil, sheet: .settings),
-        Entry(id: "i", title: "Acerca de", detail: "Versión y Tech Connect", icon: "info.circle.fill", color: 0x1D9BD1, page: nil, sheet: .about),
+        Entry(id: "sum", title: "Resumen del mes", detail: "Cómo te fue y a dónde se fue", icon: "chart.line.uptrend.xyaxis", page: nil, sheet: .summary),
+        Entry(id: "yr", title: "Resumen del año", detail: "Totales y exportación", icon: "calendar", page: nil, sheet: .yearSummary),
+        Entry(id: "wk", title: "Revisión semanal", detail: "Tu semana en dos minutos", icon: "calendar.badge.checkmark", page: nil, sheet: .review),
+        Entry(id: "sub", title: "Suscripciones", detail: "Cobros que se repiten", icon: "arrow.triangle.2.circlepath", page: nil, sheet: .subscriptions),
+        Entry(id: "cal", title: "Calendario de pagos", detail: "Qué vence cada día", icon: "calendar", page: nil, sheet: .calendar),
+        Entry(id: "cash", title: "Flujo de caja", detail: "Tu saldo previsto", icon: "chart.line.uptrend.xyaxis", page: nil, sheet: .cashFlow),
+        Entry(id: "dp", title: "Plan de pago", detail: "Cuándo terminas de pagar tus deudas", icon: "calendar.badge.checkmark", page: nil, sheet: .debtPlan),
+        Entry(id: "c", title: "Pregunta a Cuadra", detail: "Respuestas sobre tus datos", icon: "sparkles", page: nil, sheet: .chat),
+        Entry(id: "s", title: "Espacio compartido", detail: "Gastos del hogar", icon: "person.2.fill", page: nil, sheet: .shared),
+        Entry(id: "a", title: "Ajustes", detail: "Tema, seguridad y respaldo", icon: "gearshape.fill", page: nil, sheet: .settings),
+        Entry(id: "i", title: "Acerca de", detail: "Versión y Tech Connect", icon: "info.circle.fill", page: nil, sheet: .about),
     ]
     var body: some View {
         NavigationStack(path: $path) {
@@ -242,7 +252,7 @@ struct MoreView: View {
     @ViewBuilder private func row(_ entry: Entry) -> some View {
         let label = HStack(spacing: 14) {
             Image(systemName: entry.icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 32, height: 32).background(Color(hex: entry.color), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .frame(width: 32, height: 32).background(entryColor(entry.id), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
                 Text(LocalizedStringKey(entry.title)).font(.ui(.body)).foregroundStyle(theme.ink)
                 Text(LocalizedStringKey(entry.detail)).font(.ui(.caption)).foregroundStyle(theme.muted)

@@ -59,9 +59,6 @@ struct EnvelopeMoveSheet: View {
             .onChange(of: from) { _, _ in if to == from { to = rows.first { $0.category != from }?.category ?? "" } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Mover") { Task { await save() } }.disabled(cents <= 0 || cents > movable || from == to)
-                }
             }
         }
     }

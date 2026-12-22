@@ -377,9 +377,6 @@ struct AddTransactionSheet: View {
             .pinnedAction("Guardar", enabled: !(busy || merchant.trimmingCharacters(in: .whitespaces).isEmpty || parsedAmount <= 0)) { Task { await save() } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { Task { await save() } }.disabled(busy || merchant.trimmingCharacters(in: .whitespaces).isEmpty || parsedAmount <= 0)
-                }
             }
         }
     }
@@ -783,13 +780,6 @@ struct PayDebtSheet: View {
             .navigationTitle("Registrar pago")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Confirmar pago") {
-                        let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
-                        guard amount > 0 else { return }
-                        Task { await store.payDebt(debt, amount: amount); Haptics.success(); dismiss() }
-                    }.disabled((Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
-                }
             }
             .onAppear { amountText = "\(Int(debt.minimum))" }
         }
@@ -1113,9 +1103,6 @@ struct GoalContributeSheet: View {
             .navigationTitle("Aportar")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { saveTapped() }.disabled((typedAmount(amountText) ?? 0) <= 0)
-                }
             }
         }
     }
@@ -1168,9 +1155,6 @@ struct AddGoalSheet: View {
             .pinnedAction("Guardar", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { saveTapped() }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
             }
         }
     }
@@ -1222,9 +1206,6 @@ struct AddAccountSheet: View {
             .pinnedAction("Guardar cuenta", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty || institution.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar cuenta") { saveTapped() }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || institution.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
             }
         }
     }

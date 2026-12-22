@@ -55,6 +55,11 @@ jobs:
             shoot reportes $mode -cuadra.demo 1 -cuadra.page 5
             shoot recurrentes $mode -cuadra.demo 1 -cuadra.page 6
             shoot mas $mode -cuadra.demo 1 -cuadra.page 99
+            # Spanish visual coverage for the main navigation and the report flow.
+            shoot es-inicio $mode -cuadra.demo 1 -cuadra.page 0 -cuadra.lang es
+            shoot es-movimientos $mode -cuadra.demo 1 -cuadra.page 1 -cuadra.lang es
+            shoot es-mas $mode -cuadra.demo 1 -cuadra.page 99 -cuadra.lang es
+            shoot es-informe $mode -cuadra.demo 1 -cuadra.sheet informe -cuadra.lang es
             shoot acerca $mode -cuadra.demo 1 -cuadra.sheet about
             shoot ajustes $mode -cuadra.demo 1 -cuadra.sheet settings
             shoot agregar $mode -cuadra.demo 1 -cuadra.sheet add

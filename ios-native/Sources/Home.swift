@@ -477,9 +477,15 @@ struct DashboardView: View {
             header("Movimientos", action: "Ver todos") { selection = 1 }.padding(16)
             ForEach(scoped.prefix(5)) { tx in
                 Divider().overlay(theme.line)
-                TransactionRow(tx: tx)
+                TransactionRow(tx: tx, scope: rowScope(tx))
             }
         }.card(theme)
+    }
+
+    private func rowScope(_ tx: Tx) -> Scope? {
+        guard !store.scopes.isEmpty else { return nil }
+        let scope = HouseholdView.scope(of: tx, map: store.scopes, accounts: store.accounts)
+        return scope == .personal ? nil : scope
     }
 
     private func header(_ title: String, action: String, _ run: @escaping () -> Void) -> some View {

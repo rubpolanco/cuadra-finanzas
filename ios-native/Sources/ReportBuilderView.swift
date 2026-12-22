@@ -186,7 +186,7 @@ struct ReportBuilderView: View {
             }
             .sheetBackdrop()
             .onChange(of: query.range) { _, _ in query.seedCustomDays() }
-            .navigationTitle("Constructor de informes").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Reportes").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Listo") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Guardar") { presetName = ""; naming = true } }

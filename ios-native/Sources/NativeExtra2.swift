@@ -153,9 +153,6 @@ struct DebtSheet: View {
             .pinnedAction("Guardar deuda", enabled: !(name.trimmingCharacters(in: .whitespaces).isEmpty)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar deuda") { saveTapped() }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
             }
             .onAppear {
                 if let item {
@@ -219,9 +216,6 @@ struct EditTransactionSheet: View {
             .pinnedAction("Guardar", enabled: valid) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { saveTapped() }.disabled(!valid)
-                }
             }
             .onAppear {
                 merchant = tx.merchant; amountText = "\(abs(tx.amount))"; isIncome = tx.amount >= 0; category = tx.category; account = tx.accountName; reviewed = tx.reviewed; scope = tx.id.flatMap { store.scopes.transactions[$0] }
@@ -282,9 +276,6 @@ struct BudgetEditSheet: View {
             .pinnedAction("Guardar plan", enabled: true) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar plan") { saveTapped() }
-                }
             }
             .onAppear {
                 for category in categories {

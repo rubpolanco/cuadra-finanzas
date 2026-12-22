@@ -199,9 +199,6 @@ struct ChangePasswordSheet: View {
             .pinnedAction("Guardar", enabled: !(!valid || busy)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { saveTapped() }.disabled(!valid || busy)
-                }
             }
         }
         .presentationDetents([.medium])
@@ -329,9 +326,6 @@ struct AddCurrencySheet: View {
             .pinnedAction("Guardar", enabled: !(code.isEmpty || rate <= 0)) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { saveTapped() }.disabled(code.isEmpty || rate <= 0)
-                }
             }
         }
         .presentationDetents([.medium])

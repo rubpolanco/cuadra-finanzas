@@ -161,6 +161,12 @@ struct ReviewInboxView: View {
     private let pageSize = 100
     private var pending: [Tx] { store.transactions.filter { !$0.reviewed } }
 
+    private func rowScope(_ tx: Tx) -> Scope? {
+        guard !store.scopes.isEmpty else { return nil }
+        let scope = HouseholdView.scope(of: tx, map: store.scopes, accounts: store.accounts)
+        return scope == .personal ? nil : scope
+    }
+
     private func confirm(_ tx: Tx) {
         guard let id = tx.id else { return }
         Task {
@@ -184,7 +190,7 @@ struct ReviewInboxView: View {
                 Section {
                     ForEach(rows.prefix(pageSize)) { tx in
                         VStack(alignment: .leading, spacing: 6) {
-                            TransactionRow(tx: tx, showDate: true).contentShape(Rectangle()).onTapGesture { editing = tx }
+                            TransactionRow(tx: tx, showDate: true, scope: rowScope(tx)).contentShape(Rectangle()).onTapGesture { editing = tx }
                             GuessChips(guesses: guesses(tx)) { category in Task { await store.confirmGuess(tx, category: category) } }.padding(.horizontal, 16)
                             Button { confirm(tx) } label: { Label("Confirmar", systemImage: "checkmark.circle").font(.ui(.subheadline, .semibold)).frame(minHeight: 44) }
                                 .padding(.horizontal, 16)
