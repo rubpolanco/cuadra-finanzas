@@ -65,3 +65,11 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - No money math, stored formats, entitlements, migrations, network calls or user-data files changed. Existing sign out, Delete account and Erase local data behavior is unchanged.
 - Half done: CI Build and Test for `452f696` and the new Spanish screenshot run are pending. Dark XXL, dark legacy, Spanish on-screen review and physical device behavior remain unverified.
 - Owner decision in chat: requested a complete visual review and corrections in both languages. No SQL was run and no SQL is pending.
+
+## 2026-12-21, Codex continued
+
+- Head: `651cd8d` pushed to `origin/main`; app code remains `452f696` and docs are the only later change.
+- CI: Build `50934664535` is green. Test `50934664755` is queued for runner capacity, so no v92 IPA has been downloaded. Spanish screenshot workflow has not been launched yet.
+- Built: no new code after `452f696`; this entry records the external CI state while waiting for Test.
+- Half done: Test, the Spanish screenshot run, and physical-device review remain outstanding.
+- SQL run or pending: none. Flags unchanged. New user-data files: none. Existing sign out, Delete account and Erase local data behavior is unchanged.
