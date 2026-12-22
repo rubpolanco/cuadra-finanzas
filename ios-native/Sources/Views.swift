@@ -64,7 +64,10 @@ struct TransactionRow: View {
                 }
             }
             Spacer(minLength: 8)
-            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(tx.amount >= 0 ? theme.incomeText : theme.ink).lineLimit(1).fixedSize(horizontal: true, vertical: false).privacy(privateMode, radius: 5)
+            Text((tx.amount >= 0 ? "+" : "−") + moneyText(abs(tx.amount), currency: tx.currency)).font(.ui(.subheadline, .semibold)).foregroundStyle(tx.amount >= 0 ? theme.incomeText : theme.ink)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
+                .privacy(privateMode, radius: 5)
         }.padding(.vertical, 10).padding(.horizontal, 14)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenSummary)
