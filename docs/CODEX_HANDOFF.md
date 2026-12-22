@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `8a78644`, marketing version 1.1, IPA v102 is the latest green IPA. The previous header below is historical and should be read with this status line.
+Current session status: app code `a816fb3`, marketing version 1.1, IPA v103 is the latest green IPA. The previous header below is historical and should be read with this status line.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -79,6 +79,13 @@ Built and on main, all CI green, none of it verified on a device:
 - Commit `8a78644` is the audited head. Build `50971953296` completed green. IPA v102 is stored in `ipa-native/v102` and copied to `ipa-native/latest`; SHA256 `CCEFC6C6379ABEEE75340816FD9D374674EB3841BDB411FDC2C822D4FC8275D6`.
 - No secrets, SDKs, network calls, SQL, migrations, money math, stored formats, entitlements or new user-data files were introduced. Test was not used as a release gate by owner instruction.
 - Physical device, screenshot artifacts, Spanish on-screen layout, Dynamic Type, VoiceOver and private mode remain unverified.
+
+## Latest Home integration
+
+- Commit `a816fb3` is the current app head. It adds a compact `MoneyPlanCard` to Inicio so the existing Cuadra Plan is discoverable without duplicating metrics or creating a second planning flow. The same Plan remains available from Más.
+- Build `51038736359` completed green. IPA v103 is stored in `ipa-native/v103` and copied to `ipa-native/latest`; SHA256 `678E5BF78827E80E64F998CF13B6B7A748B16A0D7A24DD1451FBF5E98792059E`.
+- No money math, stored formats, entitlements, migrations, secrets, network calls, SDKs or new user-data files changed. Test was not used as a release gate by owner instruction.
+- Physical device, screenshots, Spanish on-screen layout, Dynamic Type, VoiceOver and private mode remain unverified for this Home entry point.
 
 ## 5. Halfway or unverified work (finish these first)
 
