@@ -408,9 +408,11 @@ struct DashboardView: View {
             let content = VStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 19, weight: .semibold)).frame(width: 56, height: 56)
                     .foregroundStyle(filled ? Color.white : theme.accent)
-                    .glass(Circle(), tint: filled ? theme.orange : nil, interactive: true)
+                    // The Button is the only interactive surface. A nested interactive glass effect can steal taps on iOS 26.
+                    .glass(Circle(), tint: filled ? theme.orange : nil)
                 Text(LocalizedStringKey(title)).font(.ui(.caption, .medium)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.8)
             }
+            .contentShape(Rectangle())
             Group {
                 if dynamicTypeSize.isAccessibilitySize {
                     content.frame(width: 86)
