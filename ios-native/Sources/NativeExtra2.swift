@@ -17,6 +17,7 @@ struct AccountsView: View {
     @Environment(\.cuadraTheme) var theme
     @Environment(\.dismiss) private var dismiss
     @State private var showAdd = false
+    @State private var showReconciliationCenter = false
     @State private var editing: Account?
     @State private var reconciling: Account?
     private var digitalOrigins: Set<String> { ["paypal", "wise", "revolut", "international_bank"] }
@@ -63,9 +64,16 @@ struct AccountsView: View {
             .navigationTitle("Cuentas")
             .toolbar {
                 if !embedded { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showReconciliationCenter = true } label: {
+                        Image(systemName: "checkmark.seal")
+                    }
+                    .accessibilityLabel("Centro de conciliación")
+                }
                 ToolbarItem(placement: .topBarTrailing) { Button { showAdd = true } label: { Image(systemName: "plus") }.accessibilityLabel("Nueva cuenta") }
             }
             .sheet(isPresented: $showAdd) { AddAccountSheet() }
+            .sheet(isPresented: $showReconciliationCenter) { ReconciliationCenterView() }
             .sheet(item: $editing) { account in AddAccountSheet(existing: account) }
             .sheet(item: $reconciling) { account in ReconcileSheet(account: account) }
         }

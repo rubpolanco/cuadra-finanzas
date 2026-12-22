@@ -1502,3 +1502,14 @@
 "Se borran tus cuentas, movimientos, deudas, metas y recibos de este iPhone. No se puede deshacer." = "Your accounts, entries, debts, goals, and receipts are deleted from this iPhone. This cannot be undone.";
 "Se borran tu cuenta y todos tus movimientos, cuentas, deudas, metas y recibos. El espacio compartido sigue con los demás miembros y tus gastos y pagos compartidos quedan como Miembro anterior. No se puede deshacer." = "Your account and all your entries, accounts, debts, goals, and receipts are deleted. The shared space stays with the other members, and your shared expenses and payments remain as Former member. This cannot be undone.";
 "Se borran tu cuenta y todos tus movimientos, cuentas, deudas, metas y recibos. No se puede deshacer." = "Your account and all your entries, accounts, debts, goals, and receipts are deleted. This cannot be undone.";
+"Centro de conciliación" = "Reconciliation center";
+"Revisión de saldos" = "Balance review";
+"Todas las cuentas revisadas en esta sesión" = "All accounts reviewed in this session";
+"%lld cuentas pendientes de revisar" = "%lld accounts pending review";
+"cuentas pendientes de revisar" = "accounts pending review";
+"Sin cuentas para conciliar" = "No accounts to reconcile";
+"Agrega una cuenta para comparar su saldo con un estado de cuenta." = "Add an account to compare its balance with a statement.";
+"Compara el saldo registrado en Cuadra con el saldo de tu estado de cuenta. Conciliar no crea movimientos nuevos." = "Compare the balance recorded in Cuadra with your statement balance. Reconciling does not create new transactions.";
+"Revisada en esta sesión" = "Reviewed in this session";
+"Pendiente de revisar" = "Pending review";
+"Abre la conciliación de esta cuenta" = "Open reconciliation for this account";

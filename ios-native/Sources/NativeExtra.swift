@@ -340,6 +340,7 @@ struct TransferSheet: View {
 
 struct ReconcileSheet: View {
     let account: Account
+    var onSaved: (() -> Void)? = nil
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.cuadraTheme) private var theme
@@ -352,7 +353,7 @@ struct ReconcileSheet: View {
     }
     private func saveTapped() {
         guard let value = typedAmount(amountText) else { return }
-                            gate.run { if await store.reconcile(account: account, verified: value) { dismiss() } else { errorText = "No pudimos guardar la conciliación." } }
+                            gate.run { if await store.reconcile(account: account, verified: value) { onSaved?(); dismiss() } else { errorText = "No pudimos guardar la conciliación." } }
     }
     var body: some View {
         NavigationStack {
