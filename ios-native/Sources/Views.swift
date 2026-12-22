@@ -475,7 +475,8 @@ struct AddTransactionSheet: View {
         if let income = entry.isIncome { isIncome = income }
     }
     private func save() async {
-        if receiptData != nil && !receiptConfirmed && !receiptLines.isEmpty {
+        // A low-confidence extraction must be confirmed even when the photo is not kept.
+        if !receiptConfirmed && !receiptLines.isEmpty {
             receiptReviewRequired = true
             return
         }
