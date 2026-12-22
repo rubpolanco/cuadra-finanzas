@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `acc7b7a`, marketing version 1.1, IPA v106 is the latest green IPA. The previous header below is historical and should be read with this status line.
+Current session status: app code `7e1ad33`, marketing version 1.1, IPA v106 is the latest green IPA. Build `51172199507` attempt 2 is queued after a runner cancellation; no new IPA has been produced yet. The previous header below is historical and should be read with this status line.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -97,6 +97,11 @@ Built and on main, all CI green, none of it verified on a device:
 
 - Commit `acc7b7a` lets transaction amounts use up to two lines at accessibility sizes instead of forcing a single horizontal line. Normal sizes remain compact; no money calculation or stored format changed.
 - Build `51152377803` attempt 2 completed green. IPA v106 is stored in `ipa-native/v106` and copied to `ipa-native/latest`; SHA256 `02CD022A1D98DA5D6DC0619BD5071BCEA8B155D34879DD6FDE6871828D9027DE`.
+
+## Expense button reliability
+
+- Commit `7e1ad33` removes the nested interactive glass effect from Inicio's Gasto button. The icon glass remains visual only, the Button is the sole interactive surface, and the label has an explicit rectangular hit area to avoid intermittent taps on iOS 26.
+- Build `51172199507` attempt 1 was cancelled by the runner after 15 minutes without compiling. Attempt 2 is queued. IPA v106 remains the latest green artifact.
 
 ## Dynamic Type compile follow-up
 

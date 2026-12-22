@@ -120,6 +120,12 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Build `51044036670` is queued after the fix. No IPA was downloaded; v103 remains the latest green IPA. No money math, stored formats, migrations, SDKs, network calls, secrets or user-data files changed.
 - Physical-device, screenshot, Spanish layout, Dynamic Type, VoiceOver and private mode verification remain pending.
 
+## 2026-12-22, Codex expense button reliability
+
+- Owner reported that the orange expense registration button on Inicio sometimes failed. Commit `7e1ad33` removes the nested interactive glass effect from the icon and adds an explicit rectangular hit area so the parent Button is the only interactive surface.
+- Build `51172199507` attempt 1 was cancelled by the runner after 15 minutes without compiling. Attempt 2 is queued; no IPA was downloaded and v106 remains the latest green IPA.
+- No SQL, flags, money math, stored formats, migration, SDK, network call, secret or user-data file changed. Physical device testing of the tap fix remains pending.
+
 ## 2026-12-22, Codex Dynamic Type transaction rows IPA
 
 - Build `51152377803` attempt 1 was cancelled by the runner after a 15 minute queue delay. Owner asked to build it; attempt 2 completed green for commit `acc7b7a`.
