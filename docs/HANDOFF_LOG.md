@@ -83,6 +83,13 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 
 ## 2026-12-22, Codex
 
+- Commit: `cd9b261`, features #5 and #6. Added forecast confidence copy for confirmed, scheduled, estimated and missing inputs. Added a temporary Goal Scenarios sheet with extra monthly contribution, income drop and debt payment increase what ifs. Scenario inputs use integer cents and are not persisted or uploaded.
+- Build `50958104062` completed green. Per owner request, Test was not used as a release gate. IPA v96 downloaded to `ipa-native/v96/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`. SHA256: `81BDC5C73D4FD096698CFC1ECD9F53DCBC9B4E56585A69ECCA5B969EDD8C289C`.
+- Half done: physical-device review, screenshot artifact review and verification of bilingual copy, Dynamic Type, VoiceOver and private mode remain outstanding. The confidence labels are derived from existing forecast events; they do not prove a bank-confirmed balance. Goal scenarios use the existing monthly-needed estimate and do not model taxes or investment returns.
+- Owner decision in chat: "now build #5 and #6" with the two requested feature definitions, and prior instruction to make the IPA without waiting on Test. SQL run or pending: none. Flags unchanged. New user-data files: none. Existing sign out, Delete account and Erase local data behavior is unchanged.
+
+## 2026-12-22, Codex
+
 - Commit: `b9c403d`, account Reconciliation center. It adds a dedicated Accounts entry point with a balance review summary, per-account transaction count, session review status and access to the existing verified-balance flow. No money math, stored formats, entitlements, migrations, network calls or user-data files changed.
 - CI: Build `50944177314` and Test `50944175284` are queued with no steps started. IPA was not downloaded because the Build is not green. Screenshot run `50942059953` remains in progress.
 - Half done: physical-device review is still pending. The center's reviewed state is session-only because the existing server `last_reconciled_at` metadata is not decoded into the account model; making it persistent would be a stored-format decision requiring owner approval.

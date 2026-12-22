@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `907ccb8` and IPA v95 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
+Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `cd9b261` and IPA v96 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
 ## 1. What Cuadra is
 
@@ -36,7 +36,7 @@ Repo: GitHub `rubpolanco/cuadra-finanzas`, branch `main`. Brand: navy, blue, ora
 - Push hygiene: `git fetch` and rebase before each push, never force push, retry a hung push with `timeout 60 git push`. Two files with the same name break XcodeGen. Large SwiftUI bodies can time out the type checker, so split them. `Store` is `@MainActor`.
 - CI green BEFORE the next push, per slice. Past agents sometimes pushed ahead; that left `40b4bce` red in history.
 
-## 4. Current state (app code 907ccb8, Build green, Test not used as a release gate)
+## 4. Current state (app code cd9b261, Build green, Test not used as a release gate)
 
 Built and on main, all CI green, none of it verified on a device:
 
@@ -54,6 +54,7 @@ Built and on main, all CI green, none of it verified on a device:
 - Build `50951798439` was run manually after the owner requested IPA only and completed green. IPA v93 is stored in `ipa-native/v93` and copied to `ipa-native/latest`; SHA256 `7937D51EBE8FB735577B570C120D103969D724BEE64EA4EF972C434B050281EC`. Test was not relaunched for this IPA by owner request.
 - `6ba94c0` improves statement imports. The existing preview now clearly explains duplicate omission, and the import-complete alert can undo only the most recent imported rows without changing account balances. Undo state is in memory only and is cleared by common session cleanup; no stored format, migration, network call or money math changed. Build `50953333407` completed green. IPA v94 is stored in `ipa-native/v94` and copied to `ipa-native/latest`; SHA256 `68C1B1775F9656C6632F523DAB5EC0614085D8EC3722C9FAEF2F1742E80F2AF1`. Test was not used as a release gate by owner request.
 - `907ccb8` adds feature #3, a Credit Card Center that summarizes current balance, minimum payment, statement balance when existing transactions can be matched, cycle timing and estimated interest using existing `Debt` and `CardCycle` data. It also adds feature #4, a Financial Calendar entry that combines recurring income, recurring bills and debt minimum payments and shows projected income, outflows and balance. No new stored fields, migrations, network calls, money math or user-data files were added. Build `50955714686` completed green. IPA v95 is stored in `ipa-native/v95` and copied to `ipa-native/latest`; SHA256 `D2DAF7A80B4044783390D6B04971A611C20C6FD2FDC327F40431A0C28F2953A5`. Test was not used as a release gate by owner request.
+- `cd9b261` adds feature #5, forecast confidence labels that separate the current balance, scheduled events, estimated events and missing exchange rates. It adds feature #6, a temporary Goal Scenarios sheet for extra monthly contributions, income drops and debt payment increases. Scenarios use integer cents, change nothing stored and are not uploaded. Build `50958104062` completed green. IPA v96 is stored in `ipa-native/v96` and copied to `ipa-native/latest`; SHA256 `81BDC5C73D4FD096698CFC1ECD9F53DCBC9B4E56585A69ECCA5B969EDD8C289C`. Test was not used as a release gate by owner request.
 
 ## 5. Halfway or unverified work (finish these first)
 
