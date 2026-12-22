@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `c17b655`, marketing version 1.1, IPA v104 is the latest green IPA. Dynamic Type Build `51108808316` is queued; no new IPA has been produced yet. The previous header below is historical and should be read with this status line.
+Current session status: app code `c17b655`, marketing version 1.1, IPA v105 is the latest green IPA. The previous header below is historical and should be read with this status line.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -101,7 +101,7 @@ Built and on main, all CI green, none of it verified on a device:
 ## Dynamic Type card follow-up
 
 - Commit `c17b655` adapts Home account cards and category spending rows for accessibility sizes. Account names can wrap and cards widen; category names and amounts stack instead of competing for one line.
-- Build `51108808316` is queued. IPA v104 remains the latest green artifact until it completes.
+- Build `51108808316` completed green. IPA v105 is stored in `ipa-native/v105` and copied to `ipa-native/latest`; SHA256 `1D85516D766339C9FA083281BF553BDDC831440F9F8E8088E0E06B1D07290B11`.
 - No money math, stored formats, entitlements, migrations, secrets, network calls, SDKs or new user-data files changed.
 
 ## 5. Halfway or unverified work (finish these first)
