@@ -390,6 +390,8 @@ final class Store: ObservableObject {
     @Published var syncFailed = false
     @Published var storageFailed = false
     @Published var pendingCount = 0
+    /// IDs from the most recent statement import. Session-only so undo never changes the backup format.
+    @Published private(set) var lastImportIDs: [String] = []
     /// Internal, not private, so tests can load the queue directly.
     var outbox: [PendingOp] = []
     var activeUid: String? { client.userId ?? (isLocal ? "local" : nil) }
@@ -742,7 +744,7 @@ final class Store: ObservableObject {
     private func clearInMemory() {
         ReportPresets.clear()
         GoalPaceLog.clear()
-        transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []
+        transactions = []; accounts = []; debts = []; goals = []; budgets = []; transfers = []; recurringItems = []; rules = []; debtPayments = []; lastMonthBudgets = []; lastImportIDs = []
         households = []; householdMembers = []; sharedExpenses = []; settlements = []; loans = []; loanRepayments = []; activeHouseholdId = nil; wealth = NetWorthBook(); scopes = ScopeMap(); corrections = CorrectionLog(); paycheck = PaycheckSettings(); unusual = UnusualState(); unusualOpen = []; ruleOffer = nil; householdBudgets = []; receipts = []
     }
     func enterDemo() { isDemo = true }
@@ -812,9 +814,22 @@ final class Store: ObservableObject {
             }
         }
         transactions.insert(contentsOf: added, at: 0)
+        lastImportIDs = added.compactMap(\.id)
         Diagnostics.shared.record("import_done", ["rows": String(added.count)])
         if !payload.isEmpty { await queue("POST", "/rest/v1/transactions?on_conflict=user_id,fingerprint", payload, upsert: true) }
         return added.count
+    }
+    /// Removes only the most recent import. Imported rows do not change account balances, so undo only removes the rows.
+    @discardableResult func undoLastImport() async -> Int {
+        let ids = Set(lastImportIDs)
+        guard !ids.isEmpty else { return 0 }
+        let removed = transactions.filter { tx in ids.contains(tx.id ?? "") }
+        transactions.removeAll { ids.contains($0.id ?? "") }
+        if !isDemo {
+            for id in ids { await queue("DELETE", "/rest/v1/transactions?id=eq.\(id)") }
+        }
+        lastImportIDs = []
+        return removed.count
     }
     /// Adds the round-up of one expense to the goal chosen in Settings. The expense itself and account balances are not touched.
     private func applyRoundUp(expenseCents: Int) async {

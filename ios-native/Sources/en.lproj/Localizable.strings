@@ -1513,3 +1513,6 @@
 "Revisada en esta sesión" = "Reviewed in this session";
 "Pendiente de revisar" = "Pending review";
 "Abre la conciliación de esta cuenta" = "Open reconciliation for this account";
+"Se deshicieron %lld movimientos." = "%lld transactions were undone.";
+"No pudimos deshacer la importación." = "We could not undo the import.";
+"Los duplicados se omiten antes de guardar." = "Duplicates are skipped before saving.";

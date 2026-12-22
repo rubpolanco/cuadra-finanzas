@@ -54,6 +54,13 @@ struct ImportView: View {
         .navigationTitle("Importar movimientos").navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $picking, allowedContentTypes: [.commaSeparatedText, .plainText, .data]) { result in load(result) }
         .alert("Importación lista", isPresented: Binding(get: { done != nil }, set: { if !$0 { done = nil; dismiss() } })) {
+            Button("Deshacer", role: .destructive) {
+                Task {
+                    let removed = await store.undoLastImport()
+                    done = nil
+                    message = removed > 0 ? trf("Se deshicieron %lld movimientos.", removed) : tr("No pudimos deshacer la importación.")
+                }
+            }
             Button("Listo") { done = nil; dismiss() }
         } message: { Text(trf("Se agregaron %lld movimientos.", done ?? 0)) }
     }
@@ -62,6 +69,7 @@ struct ImportView: View {
         Section {
             LabeledContent("Nuevos", value: "\(preview.fresh.count)")
             LabeledContent("Ya estaban", value: "\(preview.duplicates)")
+            if preview.duplicates > 0 { Text("Los duplicados se omiten antes de guardar.").font(.ui(.caption)).foregroundStyle(theme.muted) }
             if preview.parsed.unreadable > 0 { LabeledContent("No se pudieron leer", value: "\(preview.parsed.unreadable)") }
             if let first = preview.fresh.map(\.date).min(), let last = preview.fresh.map(\.date).max() { LabeledContent("Fechas", value: first == last ? shown(first) : trf("%@ a %@", shown(first), shown(last))) }
             LabeledContent("Gastos", value: moneyText(Double(preview.fresh.filter { $0.cents < 0 }.reduce(0) { $0 - $1.cents }) / 100, currency: currency)).privacy(privateMode)
