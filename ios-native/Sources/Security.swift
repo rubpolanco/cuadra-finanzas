@@ -85,7 +85,7 @@ struct LockView: View {
                 }
                 .foregroundStyle(.white)
                 .glass(RoundedRectangle(cornerRadius: 14, style: .continuous), tint: theme.accent, interactive: true, solid: theme.accent)
-                .accessibilityHint("Usa Face ID, Touch ID o el código del dispositivo")
+                .accessibilityHint(tr("Usa Face ID, Touch ID o el código del dispositivo"))
             }
         }
         .onAppear {

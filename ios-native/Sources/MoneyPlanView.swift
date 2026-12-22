@@ -6,7 +6,6 @@ struct MoneyPlanView: View {
     @EnvironmentObject private var store: Store
     @Environment(\.cuadraTheme) private var theme
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("cuadra.private") private var privateMode = false
     @State private var showCashFlow = false
     @State private var showPaycheck = false
