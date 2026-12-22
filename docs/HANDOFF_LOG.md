@@ -90,6 +90,13 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 
 ## 2026-12-22, Codex
 
+- Commit: `df99d0c`, features #7 and #8. Added an explainable net worth breakdown for the recorded monthly change, with spending, debt payments, asset and manual valuation changes, and a residual for account and currency movement. Added a session-only recurring review queue for new recurring charges, price increases, upcoming renewals and recurring income not found. Nothing is auto-created or auto-edited.
+- Build `50960305439` completed green. Per owner request, Test was not used as a release gate. IPA v97 downloaded to `ipa-native/v97/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`. SHA256: `6F0A858C637C1256D76034FC69D22BBD0BF59322242CA5B9250F89D9AA4E5EA7`.
+- Half done: physical-device review, screenshot artifact review and verification of bilingual copy, Dynamic Type, VoiceOver and private mode remain outstanding. The net worth breakdown is exact for the recorded total change, but the residual intentionally groups account balance and currency effects because historical account snapshots are not stored. The recurring queue is session-only and needs user confirmation before any recurring item is saved.
+- Owner decision in chat: "ahora #7 y #8" followed by the two requested feature definitions, and prior instruction to make the IPA without waiting on Test. SQL run or pending: none. Flags unchanged. New user-data files: none. Existing sign out, Delete account and Erase local data behavior is unchanged.
+
+## 2026-12-22, Codex
+
 - Commit: `b9c403d`, account Reconciliation center. It adds a dedicated Accounts entry point with a balance review summary, per-account transaction count, session review status and access to the existing verified-balance flow. No money math, stored formats, entitlements, migrations, network calls or user-data files changed.
 - CI: Build `50944177314` and Test `50944175284` are queued with no steps started. IPA was not downloaded because the Build is not green. Screenshot run `50942059953` remains in progress.
 - Half done: physical-device review is still pending. The center's reviewed state is session-only because the existing server `last_reconciled_at` metadata is not decoded into the account model; making it persistent would be a stored-format decision requiring owner approval.
