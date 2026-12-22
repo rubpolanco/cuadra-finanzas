@@ -90,6 +90,12 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Test and screenshots were not relaunched for this IPA by owner request. No app code changed in this session after `b9c403d`; no money math, stored formats, migrations, network calls or user-data files changed.
 - SQL run or pending: none. Flags unchanged. Sign out, Delete account and Erase local data behavior is unchanged. Physical-device installation remains unverified.
 
+## 2026-12-22, Codex
+
+- Commit: `6ba94c0`, feature #2 statement import hardening. Duplicate rows remain excluded before saving, and the completion alert now offers Undo for only the most recent import. Undo removes imported transaction rows and queues their deletes without changing account balances. State is memory-only and cleared with session cleanup.
+- Build `50953333407` completed green. Per owner request, Test was not used as a release gate. IPA v94 downloaded to `ipa-native/v94/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`. SHA256: `68C1B1775F9656C6632F523DAB5EC0614085D8EC3722C9FAEF2F1742E80F2AF1`.
+- No SQL run or pending, no flags changed, no new user-data files and no new network calls. Sign out, Delete account and Erase local data behavior is unchanged. Device behavior and import undo on a real account remain unverified.
+
 ## 2026-12-21, Codex continued
 
 - Head: app code `452f696` on `origin/main` with docs head `ada70d6`.

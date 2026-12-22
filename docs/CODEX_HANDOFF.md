@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `b9c403d` and IPA v93 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
+Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `6ba94c0` and IPA v94 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
 ## 1. What Cuadra is
 
@@ -36,7 +36,7 @@ Repo: GitHub `rubpolanco/cuadra-finanzas`, branch `main`. Brand: navy, blue, ora
 - Push hygiene: `git fetch` and rebase before each push, never force push, retry a hung push with `timeout 60 git push`. Two files with the same name break XcodeGen. Large SwiftUI bodies can time out the type checker, so split them. `Store` is `@MainActor`.
 - CI green BEFORE the next push, per slice. Past agents sometimes pushed ahead; that left `40b4bce` red in history.
 
-## 4. Current state (app code b9c403d, Build green, Test not run for this IPA)
+## 4. Current state (app code 6ba94c0, Build green, Test not run for this IPA)
 
 Built and on main, all CI green, none of it verified on a device:
 
@@ -52,6 +52,7 @@ Built and on main, all CI green, none of it verified on a device:
 - `452f696` is a visual consistency pass: forms with a pinned bottom action no longer repeat the same save action in the navigation bar, the More menu uses theme colors instead of per-row raw colors, Report builder is named `Reportes` in both languages, and Home plus Review Inbox transaction rows show household scope labels when present. The screenshots workflow now includes focused Spanish captures for Home, Transactions, More and Reports. Build `50934664535` and Test `50934664755` (attempt 2) are green. IPA v92 is stored in `ipa-native/v92` and `ipa-native/latest` with SHA256 `E1C6135497B142F0FD201FA6CAD98082F47F0028FF5C817EC60B7AB54A8F7514`. Screenshot run `50942059953` is in progress.
 - `b9c403d` adds a dedicated Reconciliation center from Accounts. It summarizes pending account reviews, shows the recorded balance and associated transaction count, and opens the existing statement-balance reconciliation flow. Completion status is session-only; no new persisted field, migration, network call or money calculation was added. The original push-triggered Build `50944177314` and Test `50944175284` were cancelled by runner queue with no steps started.
 - Build `50951798439` was run manually after the owner requested IPA only and completed green. IPA v93 is stored in `ipa-native/v93` and copied to `ipa-native/latest`; SHA256 `7937D51EBE8FB735577B570C120D103969D724BEE64EA4EF972C434B050281EC`. Test was not relaunched for this IPA by owner request.
+- `6ba94c0` improves statement imports. The existing preview now clearly explains duplicate omission, and the import-complete alert can undo only the most recent imported rows without changing account balances. Undo state is in memory only and is cleared by common session cleanup; no stored format, migration, network call or money math changed. Build `50953333407` completed green. IPA v94 is stored in `ipa-native/v94` and copied to `ipa-native/latest`; SHA256 `68C1B1775F9656C6632F523DAB5EC0614085D8EC3722C9FAEF2F1742E80F2AF1`. Test was not used as a release gate by owner request.
 
 ## 5. Halfway or unverified work (finish these first)
 
