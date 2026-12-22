@@ -115,6 +115,7 @@ struct CashFlowView: View {
         // Lowest inside the visible range, so the tile, sentence and dot match the chart. The 90 day engine value still drives notifications.
         let low = CashFlowForecast.lowest(in: shownDays, through: shownEnd) ?? CashFlowForecast.Day(date: r.days.first?.date ?? Date(), balanceCents: r.startCents)
         Picker("Periodo", selection: $ninety) { Text("Este mes").tag(false); Text("90 días").tag(true) }.pickerStyle(.segmented)
+        confidence(r, events: events)
         warnings(r)
         chart(shownDays, r, low: low)
         AdaptiveTiles {
@@ -128,6 +129,27 @@ struct CashFlowView: View {
             Text(trf("Reservado de tu pago hasta el %@: %@. Cuadra no paga por ti.", cashDate(reserved.until), money(reserved.cents))).font(.ui(.footnote)).foregroundStyle(theme.muted).privacy(privateMode)
         }
         Text("Es una estimación hecha con tus propios datos, no con datos del banco.").font(.ui(.footnote)).foregroundStyle(theme.muted)
+    }
+
+    private func confidence(_ result: CashFlowForecast.Result, events: [CashFlowForecast.Event]) -> some View {
+        let scheduled = events.filter { !$0.isEstimate }.count
+        let estimated = events.filter(\.isEstimate).count + (result.paceCentsPerDay > 0 ? 1 : 0)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Confianza del pronóstico").font(.ui(.headline)).foregroundStyle(theme.ink)
+            Label("Confirmado: saldo actual de tus cuentas", systemImage: "checkmark.circle.fill").foregroundStyle(theme.incomeText)
+            Label(trf("Programado: %lld movimientos", scheduled), systemImage: "calendar.badge.clock").foregroundStyle(theme.accent)
+            Label(trf("Estimado: %lld elementos", estimated), systemImage: "chart.line.uptrend.xyaxis").foregroundStyle(theme.orange)
+            if result.skipped.isEmpty == false {
+                Label(trf("Falta una tasa para: %@", result.skipped.joined(separator: ", ")), systemImage: "questionmark.circle.fill").foregroundStyle(theme.warnText)
+            }
+        }
+        .font(.ui(.caption, .semibold))
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(theme.line, lineWidth: 0.75))
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func warnings(_ r: CashFlowForecast.Result) -> some View {

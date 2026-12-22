@@ -576,6 +576,7 @@ struct GoalsView: View {
     @EnvironmentObject var store: Store
     @Environment(\.cuadraTheme) var theme
     @State private var contributing: Goal?
+    @State private var scenarioGoal: Goal?
     @State private var showAddGoal = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private func late(_ outlook: GoalPace.Outlook) -> Bool { if case .late = outlook { true } else { false } }
@@ -619,6 +620,9 @@ struct GoalsView: View {
                                     Text("Aportar").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent).padding(.horizontal, 20).frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
                                         .background(theme.accent.opacity(theme.isDark ? 0.20 : 0.12), in: Capsule())
                                 }.buttonStyle(Pressable())
+                                Button { scenarioGoal = goal } label: {
+                                    Image(systemName: "slider.horizontal.3").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.muted).frame(width: 44, height: 44)
+                                }.buttonStyle(.plain).accessibilityLabel("Escenarios de meta")
                             }
                         }.padding(18).glassCard(16).contextMenu { Button("Eliminar meta", role: .destructive) { Task { await store.deleteGoal(goal) } } }
                     }
@@ -632,6 +636,7 @@ struct GoalsView: View {
             .refreshable { await store.load() }
             .sheet(isPresented: $showAddGoal) { AddGoalSheet() }
             .sheet(item: $contributing) { goal in GoalContributeSheet(goal: goal) }
+            .sheet(item: $scenarioGoal) { goal in GoalScenarioSheet(goal: goal) }
         }
     }
 }
