@@ -215,6 +215,8 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - SQL run or pending: none. Flags unchanged. New user-data files: none. Existing sign out, Delete account and Erase local data behavior is unchanged.
 ## 2026-12-22, Codex final
 
+- Launched Live simulator run `51196035734` on `177ea57` for owner review. The simulator build and install completed and the secure tunnel is active. The viewer requires its generated share token; the token was not extracted, recorded, or sent. No app code, money math, stored formats, migrations, network calls, SDKs, flags, or user-data files changed. No IPA was produced in this session. Physical-device behavior remains unverified.
+
 - Commits: `c9fe929` added receipt extraction with review; `49aa7a2` fixed the SwiftUI saved views build. Build `50962057277` first failed because the new view file omitted SwiftUI and the transaction screen type checked too broadly. The corrected head Build `50963568259` is green.
 - Built: #9 uses the existing Vision receipt scan, adds non persistent currency and confidence hints, and blocks saving until the user confirms a scan below 80 percent confidence. #10 adds six local saved transaction views for PayPal, international accounts, subscriptions, debt payments, household transactions and needs review. Saved view definitions live in UserDefaults only, are not uploaded, and do not alter transaction or backup formats.
 - IPA: downloaded the unsigned artifact from Build `50963568259` to `ipa-native/v98/CuadraNative.ipa` and copied it to `ipa-native/latest/CuadraNative.ipa`. SHA256 `E970CEE9FBA177D69D71ABBF2832FEEFBD7F45F89CA4AE70644683953DFDAEA1` matches both files. Test was not used as a release gate by owner request.

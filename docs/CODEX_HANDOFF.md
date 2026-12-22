@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `7e1ad33`, marketing version 1.1, IPA v106 is the latest green IPA. Build `51172199507` attempt 2 is queued after a runner cancellation; no new IPA has been produced yet. The previous header below is historical and should be read with this status line.
+Current session status: app code `7e1ad33`, marketing version 1.1, IPA v106 is the latest green IPA. Live simulator run `51196035734` is active on `177ea57`; the iOS build and install completed and the authenticated tunnel is running. The viewer requires the owner to use the share link with its token; no token is recorded here. No new IPA has been produced.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 

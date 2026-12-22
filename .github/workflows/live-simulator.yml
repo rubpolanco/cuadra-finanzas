@@ -38,18 +38,21 @@ jobs:
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Cuadra.app
           xcrun simctl launch "$UDID" com.techconnectdr.cuadra -cuadra.demo 1
       - name: Stream simulator
-        env:
-          SERVE_SIM_AUTH_TOKEN: ${{ secrets.SIM_TOKEN }}
         run: |
-          # Without a token the tunnel would be an open, unauthenticated simulator on a public URL.
-          [ -n "$SERVE_SIM_AUTH_TOKEN" ] || { echo "Missing secret SIM_TOKEN"; exit 1; }
+          # Use a short lived token for this session. It is never committed or printed to logs.
+          SERVE_SIM_AUTH_TOKEN=$(openssl rand -hex 32)
+          export SERVE_SIM_AUTH_TOKEN
           nohup npx --yes serve-sim "$UDID" --tunnel > "$RUNNER_TEMP/sim.log" 2>&1 &
           for i in $(seq 1 60); do
             URL=$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/sim.log" | head -1 || true)
             [ -n "$URL" ] && break
             sleep 2
           done
+          [ -n "$URL" ] || { echo "Simulator tunnel did not start"; exit 1; }
           echo "::notice title=LIVE_URL::$URL"
+          echo "### iOS simulator" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Open simulator]($URL/#token=$SERVE_SIM_AUTH_TOKEN)" >> "$GITHUB_STEP_SUMMARY"
+          echo "The link is valid only while this workflow session is running." >> "$GITHUB_STEP_SUMMARY"
           cd "$RUNNER_TEMP" && rm -rf pub && mkdir pub && cd pub && git init -q -b live-url
           echo "$URL" > url.txt
           git add url.txt && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "live url"
