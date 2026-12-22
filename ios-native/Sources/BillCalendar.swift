@@ -77,7 +77,7 @@ struct BillCalendarView: View {
                 }.padding(16)
             }
             .background(AuroraBackground())
-            .navigationTitle("Calendario de pagos")
+            .navigationTitle("Calendario financiero")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
         }
@@ -139,16 +139,18 @@ struct BillCalendarView: View {
 
     private var summary: some View {
         let totals = BillCalendar.totals(events)
+        let net = totals.income - totals.out
         return HStack(spacing: 12) {
             tile("Salidas previstas", "−" + moneyText(totals.out))
             tile("Entradas previstas", "+" + moneyText(totals.income))
+            tile("Balance previsto", (net >= 0 ? "+" : "−") + moneyText(abs(net)), warn: net < 0)
         }
     }
 
-    private func tile(_ title: String, _ value: String) -> some View {
+    private func tile(_ title: String, _ value: String, warn: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted)
-            Text(value).font(.ui(.subheadline, .bold)).monospacedDigit().foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text(value).font(.ui(.subheadline, .bold)).monospacedDigit().foregroundStyle(warn ? theme.warnText : theme.ink).lineLimit(1).minimumScaleFactor(0.6)
         }.padding(12).frame(maxWidth: .infinity, alignment: .leading).glassCard(14)
     }
 

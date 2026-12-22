@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Hashable, Identifiable {
-    case add, addIncome, settings, shared, about, profile, chat, calendar, subscriptions, summary, review, loans, cashFlow, yearSummary, netWorth, debtPlan, paycheck, unusual
+    case add, addIncome, settings, shared, about, profile, chat, calendar, creditCards, subscriptions, summary, review, loans, cashFlow, yearSummary, netWorth, debtPlan, paycheck, unusual
     /// A form sheet opened by a launch argument, for the screenshot workflow.
     case shot(String)
     var id: Self { self }
@@ -71,6 +71,7 @@ struct AppShell: View {
         case "about": return .about
         case "chat": return .chat
         case "calendar": return .calendar
+        case "tarjetas": return .creditCards
         case "suscripciones": return .subscriptions
         case "resumen": return .summary
         case "add": return .add
@@ -158,6 +159,7 @@ struct AppShell: View {
             case .profile: ProfileView()
             case .chat: ChatView()
             case .calendar: BillCalendarView()
+            case .creditCards: CreditCardCenterView()
             case .subscriptions: SubscriptionsView()
             case .summary: MonthSummaryView()
             case .yearSummary: YearSummaryView()
@@ -207,7 +209,8 @@ struct MoreView: View {
         Entry(id: "yr", title: "Resumen del año", detail: "Totales y exportación", icon: "calendar", page: nil, sheet: .yearSummary),
         Entry(id: "wk", title: "Revisión semanal", detail: "Tu semana en dos minutos", icon: "calendar.badge.checkmark", page: nil, sheet: .review),
         Entry(id: "sub", title: "Suscripciones", detail: "Cobros que se repiten", icon: "arrow.triangle.2.circlepath", page: nil, sheet: .subscriptions),
-        Entry(id: "cal", title: "Calendario de pagos", detail: "Qué vence cada día", icon: "calendar", page: nil, sheet: .calendar),
+        Entry(id: "cal", title: "Calendario financiero", detail: "Ingresos, pagos y vencimientos", icon: "calendar", page: nil, sheet: .calendar),
+        Entry(id: "cards", title: "Tarjetas", detail: "Cortes, vencimientos y saldos", icon: "creditcard.fill", page: nil, sheet: .creditCards),
         Entry(id: "cash", title: "Flujo de caja", detail: "Tu saldo previsto", icon: "chart.line.uptrend.xyaxis", page: nil, sheet: .cashFlow),
         Entry(id: "dp", title: "Plan de pago", detail: "Cuándo terminas de pagar tus deudas", icon: "calendar.badge.checkmark", page: nil, sheet: .debtPlan),
         Entry(id: "c", title: "Pregunta a Cuadra", detail: "Respuestas sobre tus datos", icon: "sparkles", page: nil, sheet: .chat),
