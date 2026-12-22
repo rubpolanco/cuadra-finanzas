@@ -88,6 +88,14 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Face ID was already a working LocalAuthentication option. The lock screen now has a restrained animated halo and biometric ring, a glass unlock control, and a Reduce Motion path. No auth policy, keychain behavior or security boundary changed.
 - No SQL run or pending, no flags changed, no new user-data files, no new SDKs or network calls. Existing local preferences, receipt files and snapshots retain their sign out, Delete account and Erase local data cleanup behavior.
 - Half done: physical-device review, screenshots, Spanish on-screen review, Dynamic Type, VoiceOver and private mode remain unverified. Test was not used as a release gate by owner instruction.
+
+## 2026-12-22, Codex v1.1 audit
+
+- Owner requested a full visual, bug and security check after v101. Source review covered Cuadra Plan, the Face ID lock surface, localization, privacy mode, Dynamic Type usage, accessibility labels and new persistence or network paths. The native Impeccable detector could not attach because it requires a running browser page; the native review was completed from source, design tokens and iOS HIG patterns.
+- One concrete defect was found and fixed in `8a78644`: the Face ID accessibility hint lacked an English localization entry. The hint now uses `tr()` and both languages are present. No other new bug or security issue was found.
+- Build `50971953296` completed green. The polished IPA is v102 at `ipa-native/v102/CuadraNative.ipa` and `ipa-native/latest/CuadraNative.ipa`. SHA256: `CCEFC6C6379ABEEE75340816FD9D374674EB3841BDB411FDC2C822D4FC8275D6`.
+- No SQL run or pending, no flags changed, no new user-data files, no new SDKs or network calls. Existing cleanup on sign out, Delete account and Erase local data is unchanged. Test was not used as a release gate by owner instruction.
+- Half done: physical-device behavior, screenshot artifact review, Spanish on-screen layout, Dynamic Type, VoiceOver and private mode remain unverified.
 - Owner decision in chat: supplied the definitions for "Receipt extraction with review" and "Better filtering and saved views" and asked to build #9 and #10. Prior instruction remains to produce the IPA without waiting on Test.
 - SQL run or pending: none. Flags unchanged. New user data files: none. The saved view list is a UserDefaults preference, not financial data; receipts and transactions continue using existing cleanup on sign out, Delete account and Erase local data.
 - Not verified on a physical device: v98, low confidence receipt confirmation, currency hints, saved view filtering, accessibility and private mode.

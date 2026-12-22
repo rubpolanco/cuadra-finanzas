@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `67a7b5b`, marketing version 1.1, IPA v101 is the latest green IPA. The previous header below is historical and should be read with this status line.
+Current session status: app code `8a78644`, marketing version 1.1, IPA v102 is the latest green IPA. The previous header below is historical and should be read with this status line.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -72,6 +72,13 @@ Built and on main, all CI green, none of it verified on a device:
 - Marketing version is now `1.1` for the app and widget. CI keeps the monotonic Apple build number from `github.run_number`; this IPA is locally labeled v101 and the embedded CI build is 291. Build `50970781335` completed green. IPA v101 is stored in `ipa-native/v101` and copied to `ipa-native/latest`; SHA256 `F6959535DC7AF059F3B5A93D762D46F60E27FD3BD6476B35F00D26C0B7ECBC04`.
 - Face ID was already implemented. `Security.swift` now gives the lock screen a restrained breathing halo, dashed biometric ring and glass unlock control, while honoring Reduce Motion and keeping the existing LocalAuthentication flow.
 - No money math, stored formats, entitlements, migrations, network calls or user-data files changed. Physical-device behavior, screenshots, Spanish layout, Dynamic Type, VoiceOver and private mode remain unverified for this pass.
+
+## Latest audit additions
+
+- Full visual, bug and security pass completed on the v1.1 slice. The only concrete defect found was an untranslated Face ID accessibility hint; it is now routed through `tr()` and has an English entry. Impeccable's native detector could not attach because it requires a running browser page, so the native review was performed from source, tokens and existing HIG patterns.
+- Commit `8a78644` is the audited head. Build `50971953296` completed green. IPA v102 is stored in `ipa-native/v102` and copied to `ipa-native/latest`; SHA256 `CCEFC6C6379ABEEE75340816FD9D374674EB3841BDB411FDC2C822D4FC8275D6`.
+- No secrets, SDKs, network calls, SQL, migrations, money math, stored formats, entitlements or new user-data files were introduced. Test was not used as a release gate by owner instruction.
+- Physical device, screenshot artifacts, Spanish on-screen layout, Dynamic Type, VoiceOver and private mode remain unverified.
 
 ## 5. Halfway or unverified work (finish these first)
 
