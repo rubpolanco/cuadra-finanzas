@@ -118,6 +118,13 @@ struct AppShell: View {
                 .tabItem { Label("Más", systemImage: "ellipsis.circle.fill") }.tag(99)
         }
         .tint(theme.accent)
+        // Keep the primary navigation surface translucent so the iOS 26 tab bar
+        // can render its native Liquid Glass treatment over the dashboard.
+        // Settings already gets this from its navigation sheet; the main shell
+        // needs the equivalent toolbar configuration explicitly.
+        .toolbarBackground(.regularMaterial, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
+        .toolbarColorScheme(theme.isDark ? .dark : .light, for: .tabBar)
         .minimizeTabBarOnScroll()
         .task {
             // Launch arguments arrive as strings, so read the number with integer(forKey:).
