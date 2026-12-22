@@ -271,7 +271,14 @@ struct DashboardView: View {
                 HStack(spacing: 12) {
                     CategoryTile(category: row.name, size: 36)
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack { Text(tr(row.name)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(row.value)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).privacy(privateMode) }
+                        if dynamicTypeSize.isAccessibilitySize {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(tr(row.name)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                                Text(moneyText(row.value)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).privacy(privateMode)
+                            }
+                        } else {
+                            HStack { Text(tr(row.name)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Spacer(); Text(moneyText(row.value)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink).privacy(privateMode) }
+                        }
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
                                 Capsule().fill(categoryColor(row.name).opacity(0.16))
@@ -428,14 +435,18 @@ struct DashboardView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 10) {
                                 Text(monogram(account.institution)).font(.ui(.caption, .bold)).frame(width: 36, height: 36).background(Color.white.opacity(0.18)).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                                Text(account.institution).font(.ui(.subheadline, .semibold)).foregroundStyle(.white).lineLimit(1)
+                                Text(account.institution).font(.ui(.subheadline, .semibold)).foregroundStyle(.white)
+                                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
                                 Text(account.currency).font(.ui(.caption2, .semibold)).foregroundStyle(.white.opacity(0.85)).padding(.horizontal, 7).padding(.vertical, 3).background(Color.white.opacity(0.16), in: Capsule())
                             }
                             Text(moneyText(account.balance, currency: account.currency)).font(.sora(size: 24)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.white).privacy(privateMode, radius: 6)
-                            Text(account.name + (account.lastFour.map { " · \($0)" } ?? "")).font(.ui(.caption)).foregroundStyle(.white.opacity(0.78)).lineLimit(1)
+                            Text(account.name + (account.lastFour.map { " · \($0)" } ?? "")).font(.ui(.caption)).foregroundStyle(.white.opacity(0.78))
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .padding(16).frame(width: 232, alignment: .leading)
+                        .padding(16).frame(width: dynamicTypeSize.isAccessibilitySize ? 280 : 232, alignment: .leading)
                         .background(LinearGradient(colors: accountGradient(account.institution), startPoint: .topLeading, endPoint: .bottomTrailing))
                         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.18)))
