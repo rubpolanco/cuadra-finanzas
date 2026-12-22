@@ -47,6 +47,9 @@ struct NetWorthView: View {
                 .padding(14).noticeCard(14)
         }
         timelineCard(shown)
+        if let change = NetWorth.change(timeline, today: Store.today()), change.cents != 0 {
+            explanationCard(change.cents, month: Store.today().prefix(7).description)
+        }
         breakdownCard(b)
         assetsCard
         Text("Los valores de tus activos los escribes tú. Cuadra no consulta precios de mercado.").font(.ui(.footnote)).foregroundStyle(theme.muted)
@@ -117,6 +120,17 @@ struct NetWorthView: View {
         guard privateMode == false else { return tr("Los montos están ocultos.") }
         guard let first = points.first, let last = points.last else { return "" }
         return trf("De %@ a %@, tu patrimonio pasó de %@ a %@.", netWorthDayLabel(first.date), netWorthDayLabel(last.date), money(first.totalCents), money(last.totalCents))
+    }
+
+    private func explanationCard(_ delta: Int, month: String) -> some View {
+        let reasons = NetWorthExplanation.make(month: month, deltaCents: delta, transactions: store.transactions, payments: store.debtPayments, assets: store.wealth.assets, valuations: store.wealth.valuations) { Cents.clamped(store.converted(Double($0) / 100, from: $1) * 100) }
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Por qué cambió").font(.ui(.headline)).foregroundStyle(theme.ink)
+            Text("Desglose de los movimientos registrados frente al mes pasado.").font(.ui(.caption)).foregroundStyle(theme.muted)
+            ForEach(reasons) { reason in
+                HStack { Text(LocalizedStringKey(reason.title)).foregroundStyle(theme.ink); Spacer(); Text((reason.cents >= 0 ? "+" : "−") + money(abs(reason.cents))).monospacedDigit().foregroundStyle(reason.cents >= 0 ? theme.incomeText : theme.warnText).privacy(privateMode) }
+            }
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(theme.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(theme.line, lineWidth: 0.75)).accessibilityElement(children: .combine)
     }
 
     // MARK: Breakdown

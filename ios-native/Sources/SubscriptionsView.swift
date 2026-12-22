@@ -6,6 +6,7 @@ struct SubscriptionsView: View {
     @Environment(\.cuadraTheme) private var theme
     @Environment(\.dismiss) private var dismiss
     @AppStorage("cuadra.private") private var privateMode = false
+    @State private var reviewed = Set<String>()
 
     private var subscriptions: [SubscriptionDetector.Subscription] {
         SubscriptionDetector.detect(store.transactions, now: Date()) { store.converted($0, from: $1) }
@@ -19,6 +20,7 @@ struct SubscriptionsView: View {
                     if items.isEmpty {
                         EmptyState(icon: "arrow.triangle.2.circlepath", title: "Sin suscripciones detectadas", message: "Cuadra las encuentra cuando un cobro se repite cada semana, mes o año.")
                     } else {
+                        reviewQueue(items)
                         total(items)
                         ForEach(items) { row($0) }
                     }
@@ -29,6 +31,26 @@ struct SubscriptionsView: View {
             .navigationTitle("Suscripciones")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
+        }
+    }
+
+    private func reviewQueue(_ items: [SubscriptionDetector.Subscription]) -> some View {
+        let findings = RecurringReview.make(transactions: store.transactions, recurring: store.recurringItems, detected: items).filter { !reviewed.contains($0.id) }
+        return Group {
+            if !findings.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Revisar recurrentes").font(.ui(.headline)).foregroundStyle(theme.ink)
+                    Text("Cuadra no cambia tus datos sin que lo confirmes.").font(.ui(.caption)).foregroundStyle(theme.muted)
+                    ForEach(findings) { finding in
+                        HStack(spacing: 10) {
+                            Image(systemName: finding.icon).foregroundStyle(theme.orange).frame(width: 24)
+                            VStack(alignment: .leading, spacing: 2) { Text(finding.title).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text(LocalizedStringKey(finding.detail)).font(.ui(.caption)).foregroundStyle(theme.muted) }
+                            Spacer()
+                            Button("Revisado") { reviewed.insert(finding.id) }.font(.ui(.caption, .semibold)).foregroundStyle(theme.accent).buttonStyle(.plain)
+                        }.frame(minHeight: 44)
+                    }
+                }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(theme.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(theme.line, lineWidth: 0.75))
+            }
         }
     }
 

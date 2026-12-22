@@ -1551,3 +1551,16 @@
 "Aporte mensual" = "Monthly contribution";
 "Llegas a la meta" = "Goal reached";
 "Con estos cambios no hay un aporte mensual suficiente para proyectar una fecha." = "With these changes there is not enough monthly contribution to project a date.";
+"Por qué cambió" = "Why it changed";
+"Desglose de los movimientos registrados frente al mes pasado." = "Breakdown of recorded movements versus last month.";
+"Gastos registrados" = "Recorded spending";
+"Pagos de deudas" = "Debt payments";
+"Activos y ajustes manuales" = "Assets and manual adjustments";
+"Cuentas y movimiento de moneda" = "Accounts and currency movement";
+"Revisar recurrentes" = "Review recurring items";
+"Cuadra no cambia tus datos sin que lo confirmes." = "Cuadra does not change your data without your confirmation.";
+"Nuevo cobro recurrente detectado" = "New recurring charge detected";
+"El precio subió desde el último cobro" = "The price increased since the last charge";
+"Renovación próxima" = "Renewal coming up";
+"Ingreso recurrente no encontrado" = "Recurring income not found";
+"Revisado" = "Reviewed";
