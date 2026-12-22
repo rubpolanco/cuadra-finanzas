@@ -76,6 +76,13 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 
 ## 2026-12-22, Codex
 
+- Commit: `907ccb8`, features #3 and #4. Added the Credit Card Center using existing debt and card-cycle data, plus a Financial Calendar entry with recurring income, recurring bills, debt minimum payments and projected balance. No money math, stored formats, entitlements, migrations, network calls or user-data files changed.
+- Build `50955714686` completed green. Per owner request, Test was not used as a release gate. IPA v95 downloaded to `ipa-native/v95/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`. SHA256: `D2DAF7A80B4044783390D6B04971A611C20C6FD2FDC327F40431A0C28F2953A5`.
+- Half done: physical-device review, screenshot artifact review and verification of the new bilingual layout, Dynamic Type, VoiceOver and private mode remain outstanding. Credit limits and utilization were intentionally not added because the existing debt model has no stored credit-limit field; adding one would require owner approval for a data-format change.
+- Owner decision in chat: "now build #3 and #4" and prior instruction to make the IPA without waiting on Test. SQL run or pending: none. Flags unchanged. New user-data files: none. Existing sign out, Delete account and Erase local data behavior is unchanged.
+
+## 2026-12-22, Codex
+
 - Commit: `b9c403d`, account Reconciliation center. It adds a dedicated Accounts entry point with a balance review summary, per-account transaction count, session review status and access to the existing verified-balance flow. No money math, stored formats, entitlements, migrations, network calls or user-data files changed.
 - CI: Build `50944177314` and Test `50944175284` are queued with no steps started. IPA was not downloaded because the Build is not green. Screenshot run `50942059953` remains in progress.
 - Half done: physical-device review is still pending. The center's reviewed state is session-only because the existing server `last_reconciled_at` metadata is not decoded into the account model; making it persistent would be a stored-format decision requiring owner approval.
