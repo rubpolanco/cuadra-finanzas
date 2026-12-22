@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `c17b655`, marketing version 1.1, IPA v105 is the latest green IPA. The previous header below is historical and should be read with this status line.
+Current session status: app code `acc7b7a`, marketing version 1.1, IPA v105 is the latest green IPA. Build `51152377803` is queued; no new IPA has been produced yet. The previous header below is historical and should be read with this status line.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -92,6 +92,11 @@ Built and on main, all CI green, none of it verified on a device:
 - Commit `c9f3729` adapts Inicio quick actions, upcoming payment titles and the Cuadra Plan route metrics, actions, signals and event titles for accessibility Dynamic Type sizes. It restructures rows instead of shrinking financial values or clipping labels.
 - Build `51041212629` is queued. IPA v103 remains the latest green artifact until this Build completes.
 - No money math, stored formats, entitlements, migrations, secrets, network calls, SDKs or new user-data files changed.
+
+## Dynamic Type transaction rows
+
+- Commit `acc7b7a` lets transaction amounts use up to two lines at accessibility sizes instead of forcing a single horizontal line. Normal sizes remain compact; no money calculation or stored format changed.
+- Build `51152377803` is queued. IPA v105 remains the latest green artifact until it completes.
 
 ## Dynamic Type compile follow-up
 

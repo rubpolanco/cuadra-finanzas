@@ -120,6 +120,12 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Build `51044036670` is queued after the fix. No IPA was downloaded; v103 remains the latest green IPA. No money math, stored formats, migrations, SDKs, network calls, secrets or user-data files changed.
 - Physical-device, screenshot, Spanish layout, Dynamic Type, VoiceOver and private mode verification remain pending.
 
+## 2026-12-22, Codex Dynamic Type transaction rows
+
+- Commit `acc7b7a` updates `TransactionRow` so accessibility-size amounts can wrap to two lines and do not force horizontal clipping. Normal sizes remain unchanged.
+- Build `51152377803` is queued. No IPA was downloaded; v105 remains the latest green IPA. No SQL, flags, SDK, network call, migration, secret or user-data file changed.
+- Physical-device, screenshot, Spanish layout, Dynamic Type, VoiceOver and private mode verification remain pending.
+
 ## 2026-12-22, Codex Dynamic Type cards IPA
 
 - Build `51108808316` completed green for commit `c17b655`. IPA v105 was downloaded to `ipa-native/v105/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`.
