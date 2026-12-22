@@ -107,6 +107,13 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - No SQL was run or is pending, no flags changed, and no new SDK, network call, migration, secret or user-data file was introduced. Existing sign out, Delete account and Erase local data cleanup remains unchanged. Test was not used as a release gate by owner instruction.
 - Half done: physical-device, screenshot, Spanish layout, Dynamic Type, VoiceOver and private mode checks for the new Home entry remain unverified.
 
+## 2026-12-22, Codex Dynamic Type
+
+- Commit `c9f3729` adapts key accessibility-size layouts in Inicio and Cuadra Plan. Quick actions become horizontally scrollable with full labels, Plan metrics and actions stack, signal columns stack, and upcoming titles can wrap to three lines. Existing font scaling and money calculations remain unchanged.
+- Build `51041212629` was triggered by the push and is still queued at session close. No IPA was downloaded; v103 remains the latest green IPA in `ipa-native/v103` and `ipa-native/latest`.
+- No SQL was run or is pending, no flags changed, and no new SDK, network call, migration, secret or user-data file was introduced. Existing cleanup on sign out, Delete account and Erase local data is unchanged. Test was not used as a release gate by owner instruction.
+- Not verified on a physical device or screenshot run: accessibility-size Home and Plan, Spanish layout, VoiceOver, private mode and the pending CI result.
+
 ## 2026-12-22, Codex continued
 
 - Audit requested: full visual, bug and security review, then v99. Found and fixed a low-confidence receipt review bypass in `8759e82`: confirmation is now required even when the receipt photo is not retained. Build `50966145378` completed green. IPA v99 SHA256: `91D6C4951A25B7AE3C35FE8B33E2A2F32CD2D0741701A0386413278CBA606167`.
