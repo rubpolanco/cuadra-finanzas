@@ -73,3 +73,11 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Built: no new code after `452f696`; this entry records the external CI state while waiting for Test.
 - Half done: Test, the Spanish screenshot run, and physical-device review remain outstanding.
 - SQL run or pending: none. Flags unchanged. New user-data files: none. Existing sign out, Delete account and Erase local data behavior is unchanged.
+
+## 2026-12-21, Codex continued
+
+- Head: app code `452f696` on `origin/main` with docs head `ada70d6`.
+- CI: Build `50934664535` green. Test `50934664755` attempt 1 was cancelled by runner queue with no steps; attempt 2 completed green. IPA v92 downloaded from the green Build and copied to `ipa-native/v92/CuadraNative.ipa` and `ipa-native/latest/CuadraNative.ipa`; SHA256 `E1C6135497B142F0FD201FA6CAD98082F47F0028FF5C817EC60B7AB54A8F7514`.
+- Built: no additional app code beyond `452f696`. Launched screenshot run `50942059953` on `ada70d6`; it includes the focused Spanish captures added in the visual pass.
+- Half done: screenshot artifact review and physical-device review remain outstanding. The screenshot workflow is currently in progress.
+- SQL run or pending: none. Flags unchanged. New user-data files: none. Existing sign out, Delete account and Erase local data behavior is unchanged.
