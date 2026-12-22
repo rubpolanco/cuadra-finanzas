@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `fb37370`, marketing version 1.1, IPA v104 is the latest green IPA. The previous header below is historical and should be read with this status line.
+Current session status: app code `c17b655`, marketing version 1.1, IPA v104 is the latest green IPA. Dynamic Type Build `51108808316` is queued; no new IPA has been produced yet. The previous header below is historical and should be read with this status line.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -97,6 +97,12 @@ Built and on main, all CI green, none of it verified on a device:
 
 - Build `51041212629` failed at `Home.swift:407` because SwiftUI does not accept the combined optional width and maxWidth frame arguments. Commit `fb37370` replaces that with a type-safe conditional Group: accessibility sizes use a fixed 86 point action tile, other sizes retain the expanding row.
 - Build `51044036670` completed green. IPA v104 is stored in `ipa-native/v104` and copied to `ipa-native/latest`; SHA256 `2CEEB8376BC7B495EA6FD7F07569A65BC45F9A387A519E1B7749A1D8266EADE6`.
+
+## Dynamic Type card follow-up
+
+- Commit `c17b655` adapts Home account cards and category spending rows for accessibility sizes. Account names can wrap and cards widen; category names and amounts stack instead of competing for one line.
+- Build `51108808316` is queued. IPA v104 remains the latest green artifact until it completes.
+- No money math, stored formats, entitlements, migrations, secrets, network calls, SDKs or new user-data files changed.
 
 ## 5. Halfway or unverified work (finish these first)
 

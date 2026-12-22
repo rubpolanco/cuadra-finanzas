@@ -120,6 +120,12 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Build `51044036670` is queued after the fix. No IPA was downloaded; v103 remains the latest green IPA. No money math, stored formats, migrations, SDKs, network calls, secrets or user-data files changed.
 - Physical-device, screenshot, Spanish layout, Dynamic Type, VoiceOver and private mode verification remain pending.
 
+## 2026-12-22, Codex Dynamic Type cards
+
+- Commit `c17b655` adapts Home account cards and category spending rows for accessibility sizes. Account names and account labels can wrap, account cards widen, and category names and amounts stack instead of competing for one line.
+- Build `51108808316` is queued. No IPA was downloaded; v104 remains the latest green IPA. No SQL was run or is pending, and no money math, stored formats, migration, SDK, network call, secret or user-data file changed.
+- Physical-device, screenshot, Spanish layout, Dynamic Type, VoiceOver and private mode verification remain pending.
+
 ## 2026-12-22, Codex Dynamic Type IPA
 
 - Build `51044036670` completed green after the `fb37370` compile fix. The unsigned artifact was downloaded to `ipa-native/v104/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`.
