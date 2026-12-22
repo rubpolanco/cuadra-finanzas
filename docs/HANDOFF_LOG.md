@@ -120,6 +120,12 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Build `51044036670` is queued after the fix. No IPA was downloaded; v103 remains the latest green IPA. No money math, stored formats, migrations, SDKs, network calls, secrets or user-data files changed.
 - Physical-device, screenshot, Spanish layout, Dynamic Type, VoiceOver and private mode verification remain pending.
 
+## 2026-12-22, Codex Dynamic Type IPA
+
+- Build `51044036670` completed green after the `fb37370` compile fix. The unsigned artifact was downloaded to `ipa-native/v104/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`.
+- SHA256 for both files: `2CEEB8376BC7B495EA6FD7F07569A65BC45F9A387A519E1B7749A1D8266EADE6`.
+- No SQL was run or is pending, no flags changed, and no new SDK, network call, migration, secret or user-data file was introduced. Physical-device, screenshot, Spanish layout, Dynamic Type, VoiceOver and private mode verification remain pending.
+
 ## 2026-12-22, Codex continued
 
 - Audit requested: full visual, bug and security review, then v99. Found and fixed a low-confidence receipt review bypass in `8759e82`: confirmation is now required even when the receipt photo is not retained. Build `50966145378` completed green. IPA v99 SHA256: `91D6C4951A25B7AE3C35FE8B33E2A2F32CD2D0741701A0386413278CBA606167`.
