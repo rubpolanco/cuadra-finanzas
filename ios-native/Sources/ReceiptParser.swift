@@ -9,6 +9,25 @@ enum ReceiptParser {
         Result(merchant: merchant(lines), cents: total(lines), date: date(lines))
     }
 
+    /// Currency is deliberately a hint. The user still confirms it in the form before saving.
+    static func currency(_ lines: [String]) -> String? {
+        let text = lines.joined(separator: " ").uppercased()
+        if text.contains("USD") || text.contains("US$") || text.contains("DÓLAR") || text.contains("DOLAR") { return "USD" }
+        if text.contains("EUR") || text.contains("€") || text.contains("EURO") { return "EUR" }
+        if text.contains("DOP") || text.contains("RD$") || text.contains("PESO") { return "DOP" }
+        return nil
+    }
+
+    /// Low confidence means at least one field needed manual confirmation.
+    static func confidence(_ result: Result, lines: [String]) -> Int {
+        var score = 0
+        if result.merchant != nil { score += 35 }
+        if result.cents != nil { score += 45 }
+        if result.date != nil { score += 10 }
+        if currency(lines) != nil { score += 10 }
+        return score
+    }
+
     private static let skipForMerchant = ["factura", "ncf", "rnc", "fecha", "tel", "hora", "caja", "cajero", "gracias", "cliente", "ticket", "recibo", "www", "http", "@", "sucursal", "direccion", "dirección"]
 
     /// The first line that looks like a business name: mostly letters, not a label.

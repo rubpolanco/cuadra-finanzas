@@ -1564,3 +1564,13 @@
 "Renovación próxima" = "Renewal coming up";
 "Ingreso recurrente no encontrado" = "Recurring income not found";
 "Revisado" = "Reviewed";
+"Vistas guardadas" = "Saved views";
+"Vistas" = "Views";
+"Administrar vistas guardadas" = "Manage saved views";
+"PayPal" = "PayPal";
+"Usar estos datos" = "Use these details";
+"La lectura tiene %lld%% de confianza. Revisa comercio, monto, moneda, fecha y categoría antes de guardar." = "The scan has %lld%% confidence. Review merchant, amount, currency, date, and category before saving.";
+"Confirma los datos del recibo" = "Confirm receipt details";
+"Restaurar vistas predeterminadas" = "Restore default views";
+"Cuentas internacionales" = "International accounts";
+"Revisar ahora" = "Review now";

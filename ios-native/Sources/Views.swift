@@ -93,6 +93,9 @@ struct TransactionsView: View {
     @State private var selected = Set<String>()
     @State private var undo: UndoState?
     @State private var scopeFilter: Scope? = Scope(rawValue: ShotArgs.string("cuadra.scope") ?? "")
+    @State private var savedViews = TransactionViewPresets.load()
+    @State private var activeView: TransactionViewPreset?
+    @State private var showSavedViews = false
     private var scoped: [Tx] { store.scoped(store.transactions, scopeFilter) }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var receiptTxIds: Set<String> { Set(store.receipts.map(\.txId)) }
@@ -100,6 +103,9 @@ struct TransactionsView: View {
     private var filtered: [Tx] {
         var base = onlyPending ? scoped.filter { !$0.reviewed } : scoped
         if onlyReceipts { let ids = receiptTxIds; base = base.filter { $0.id.map(ids.contains) ?? false } }
+        if let activeView {
+            base = base.filter { TransactionViewPresets.matches(activeView, tx: $0, accounts: store.accounts, recurring: store.recurringItems, debts: store.debts, scope: rowScope($0)) }
+        }
         guard !search.isEmpty else { return base }
         let query = search.lowercased()
         // Receipt text and accents: "Cafetería" finds "cafeteria", and words printed on the receipt find the entry.
@@ -134,14 +140,25 @@ struct TransactionsView: View {
                 summaryTile("Entró", "+" + moneyText(income), theme.incomeText)
                 summaryTile("Salió", "−" + moneyText(spent), theme.ink)
             }
-            GlassGroup(spacing: 8) {
-                HStack(spacing: 8) {
+                GlassGroup(spacing: 8) {
+                    HStack(spacing: 8) {
                     filterChip("Todos", selected: !onlyPending) { onlyPending = false }
                     filterChip("Por revisar", count: pendingCount, selected: onlyPending) { onlyPending = true }
                     if !store.receipts.isEmpty || onlyReceipts { filterChip("Con recibo", selected: onlyReceipts) { onlyReceipts.toggle() } }
                     Spacer(minLength: 0)
                 }
             }.sensoryFeedback(.selection, trigger: onlyPending)
+            if !savedViews.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(savedViews) { view in
+                            filterChip(view.name, selected: activeView?.id == view.id) { activeView = activeView?.id == view.id ? nil : view }
+                        }
+                        Button { showSavedViews = true } label: { Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44) }
+                            .accessibilityLabel("Administrar vistas guardadas")
+                    }.padding(.horizontal, 16)
+                }
+            }
             ScopeFilterBar(selection: $scopeFilter)
         }.padding(.horizontal, 16).padding(.vertical, 10)
     }
@@ -206,6 +223,7 @@ struct TransactionsView: View {
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
             .sheet(item: $editingTx) { tx in EditTransactionSheet(tx: tx) }
             .sheet(item: $sharing) { tx in ShareToHouseholdSheet(tx: tx) }
+            .sheet(isPresented: $showSavedViews) { TransactionViewsSheet(values: savedViews) { values in savedViews = values; TransactionViewPresets.save(values); if let activeView, !values.contains(activeView) { self.activeView = nil } } }
             .fileImporter(isPresented: $showImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
                 if case .success(let url) = result { Task { await importCsv(url) } }
             }
@@ -265,6 +283,9 @@ struct AddTransactionSheet: View {
     @State private var receiptNote: String?
     @State private var askKeepPhoto = false
     @State private var receiptSaveFailed = false
+    @State private var receiptReviewRequired = false
+    @State private var receiptConfirmed = false
+    @State private var receiptConfidence = 0
     @AppStorage("cuadra.receipts.prompted") private var keepPrompted = false
     init(isIncome: Bool) { _isIncome = State(initialValue: isIncome) }
     private func typeChip(_ title: String, income: Bool) -> some View {
@@ -367,6 +388,12 @@ struct AddTransactionSheet: View {
             .alert("El movimiento se guardó", isPresented: $receiptSaveFailed) {
                 Button("Cerrar") { dismiss() }
             } message: { Text("No pudimos guardar la foto del recibo.") }
+            .alert("Confirma los datos del recibo", isPresented: $receiptReviewRequired) {
+                Button("Usar estos datos") { receiptConfirmed = true }
+                Button("Revisar ahora", role: .cancel) { receiptConfirmed = false }
+            } message: {
+                Text(trf("La lectura tiene %lld%% de confianza. Revisa comercio, monto, moneda, fecha y categoría antes de guardar.", receiptConfidence))
+            }
             .task(id: smartText) { await refineSmart(smartText) }
             .onDisappear { voice.stop() }
             .onAppear {
@@ -412,6 +439,10 @@ struct AddTransactionSheet: View {
         if let cents = result.cents { amountText = String(format: "%.2f", Double(cents) / 100) }
         if let name = result.merchant { merchant = name; if let learned = Learner.suggest(merchant: name, income: false, history: store.transactions) { category = learned.category } }
         if let iso = result.date, let day = Fmt.day.date(from: iso) { date = day }
+        if let code = ReceiptParser.currency(lines), Store.currencyCodes.contains(code) { currency = code }
+        receiptConfidence = ReceiptParser.confidence(result, lines: lines)
+        receiptConfirmed = receiptConfidence >= 80
+        receiptReviewRequired = receiptConfidence < 80
         Haptics.success()
     }
     private var parsedAmount: Double { Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0 }
@@ -439,6 +470,10 @@ struct AddTransactionSheet: View {
         if let income = entry.isIncome { isIncome = income }
     }
     private func save() async {
+        if receiptData != nil && !receiptConfirmed && !receiptLines.isEmpty {
+            receiptReviewRequired = true
+            return
+        }
         busy = true; defer { busy = false }
         let formatter = Fmt.day
         let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
