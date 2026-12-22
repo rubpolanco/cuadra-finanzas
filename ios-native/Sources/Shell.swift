@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ShellSheet: Hashable, Identifiable {
-    case add, addIncome, settings, shared, about, profile, chat, calendar, creditCards, subscriptions, summary, review, loans, cashFlow, yearSummary, netWorth, debtPlan, paycheck, unusual
+    case add, addIncome, settings, shared, about, profile, chat, calendar, creditCards, subscriptions, summary, review, loans, cashFlow, yearSummary, netWorth, debtPlan, paycheck, unusual, plan
     /// A form sheet opened by a launch argument, for the screenshot workflow.
     case shot(String)
     var id: Self { self }
@@ -81,6 +81,7 @@ struct AppShell: View {
         case "flujo": return .cashFlow
         case "patrimonio": return .netWorth
         case "plan-pago": return .debtPlan
+        case "plan": return .plan
         case "plan-de-tu-pago": return .paycheck
         case "inusuales": return .unusual
         case "anual": return .yearSummary
@@ -177,6 +178,7 @@ struct AppShell: View {
             case .paycheck: PaycheckPlanView()
             case .unusual: UnusualView()
             case .netWorth: NetWorthView()
+            case .plan: MoneyPlanView()
             case .shot(let name): ShotSheet(name: name)
             }
         }
@@ -219,6 +221,7 @@ struct MoreView: View {
         Entry(id: "cal", title: "Calendario financiero", detail: "Ingresos, pagos y vencimientos", icon: "calendar", page: nil, sheet: .calendar),
         Entry(id: "cards", title: "Tarjetas", detail: "Cortes, vencimientos y saldos", icon: "creditcard.fill", page: nil, sheet: .creditCards),
         Entry(id: "cash", title: "Flujo de caja", detail: "Tu saldo previsto", icon: "chart.line.uptrend.xyaxis", page: nil, sheet: .cashFlow),
+        Entry(id: "plan", title: "Plan de dinero", detail: "Qué pasa después y qué hacer", icon: "point.3.connected.trianglepath.dotted", page: nil, sheet: .plan),
         Entry(id: "dp", title: "Plan de pago", detail: "Cuándo terminas de pagar tus deudas", icon: "calendar.badge.checkmark", page: nil, sheet: .debtPlan),
         Entry(id: "c", title: "Pregunta a Cuadra", detail: "Respuestas sobre tus datos", icon: "sparkles", page: nil, sheet: .chat),
         Entry(id: "s", title: "Espacio compartido", detail: "Gastos del hogar", icon: "person.2.fill", page: nil, sheet: .shared),

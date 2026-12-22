@@ -58,17 +58,39 @@ final class LockWindow {
 
 struct LockView: View {
     @Environment(\.cuadraTheme) var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onUnlock: () -> Void
+    @State private var breathing = false
     var body: some View {
         ZStack {
             theme.navy.ignoresSafeArea()
-            VStack(spacing: 18) {
-                CuadraMark(size: 80, tile: true)
+            Circle()
+                .fill(theme.accent.opacity(0.18))
+                .frame(width: 280, height: 280)
+                .blur(radius: 36)
+                .scaleEffect(breathing ? 1.08 : 0.92)
+                .opacity(breathing ? 0.85 : 0.55)
+            VStack(spacing: 20) {
+                ZStack {
+                    Circle().stroke(Color.white.opacity(0.12), lineWidth: 1)
+                    Circle().stroke(theme.accent.opacity(0.58), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [7, 11]))
+                        .rotationEffect(.degrees(breathing ? 360 : 0))
+                    CuadraMark(size: 80, tile: true)
+                }
+                .frame(width: 132, height: 132)
+                .scaleEffect(breathing ? 1.02 : 0.98)
                 Text("Cuadra está bloqueada").font(.ui(.title3, .semibold)).foregroundStyle(.white)
                 Button(action: onUnlock) {
-                    Label("Desbloquear", systemImage: "faceid").font(.ui(.headline)).padding(.horizontal, 22).frame(minHeight: 48).background(theme.accent).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 12))
+                    Label("Desbloquear", systemImage: "faceid").font(.ui(.headline)).padding(.horizontal, 22).frame(minHeight: 48)
                 }
+                .foregroundStyle(.white)
+                .glass(RoundedRectangle(cornerRadius: 14, style: .continuous), tint: theme.accent, interactive: true, solid: theme.accent)
+                .accessibilityHint("Usa Face ID, Touch ID o el código del dispositivo")
             }
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { breathing = true }
         }
     }
 }
