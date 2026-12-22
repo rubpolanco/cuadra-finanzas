@@ -83,6 +83,13 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - New user-data files: none. The new state is in-memory only and is cleared when the center closes; existing account and transaction cleanup on sign out, Delete account and Erase local data is unchanged.
 - Not verified on a device: the new center, bilingual layout, accessibility behavior and the existing v92 app.
 
+## 2026-12-22, Codex
+
+- Owner requested: "solo haz el ipa" and asked to stop waiting on the broader review workflows. The native Build workflow was run alone as `50951798439` and completed green.
+- IPA v93 downloaded to `ipa-native/v93/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`. SHA256: `7937D51EBE8FB735577B570C120D103969D724BEE64EA4EF972C434B050281EC`.
+- Test and screenshots were not relaunched for this IPA by owner request. No app code changed in this session after `b9c403d`; no money math, stored formats, migrations, network calls or user-data files changed.
+- SQL run or pending: none. Flags unchanged. Sign out, Delete account and Erase local data behavior is unchanged. Physical-device installation remains unverified.
+
 ## 2026-12-21, Codex continued
 
 - Head: app code `452f696` on `origin/main` with docs head `ada70d6`.
