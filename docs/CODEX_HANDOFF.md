@@ -101,7 +101,7 @@ Built and on main, all CI green, none of it verified on a device:
 ## Expense button reliability
 
 - Commit `7e1ad33` removes the nested interactive glass effect from Inicio's Gasto button. The icon glass remains visual only, the Button is the sole interactive surface, and the label has an explicit rectangular hit area to avoid intermittent taps on iOS 26.
-- Build `51172199507` attempt 1 was cancelled by the runner after 15 minutes without compiling. Attempt 2 is queued. IPA v106 remains the latest green artifact.
+- Build `51172199507` attempts 1 and 2 were cancelled by the runner after 15 minutes without compiling. Attempt 3 is queued. IPA v106 remains the latest green artifact.
 
 ## Dynamic Type compile follow-up
 

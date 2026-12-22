@@ -123,7 +123,7 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 ## 2026-12-22, Codex expense button reliability
 
 - Owner reported that the orange expense registration button on Inicio sometimes failed. Commit `7e1ad33` removes the nested interactive glass effect from the icon and adds an explicit rectangular hit area so the parent Button is the only interactive surface.
-- Build `51172199507` attempt 1 was cancelled by the runner after 15 minutes without compiling. Attempt 2 is queued; no IPA was downloaded and v106 remains the latest green IPA.
+- Build `51172199507` attempts 1 and 2 were cancelled by the runner after 15 minutes without compiling. Attempt 3 is queued; no IPA was downloaded and v106 remains the latest green IPA.
 - No SQL, flags, money math, stored formats, migration, SDK, network call, secret or user-data file changed. Physical device testing of the tap fix remains pending.
 
 ## 2026-12-22, Codex Dynamic Type transaction rows IPA
