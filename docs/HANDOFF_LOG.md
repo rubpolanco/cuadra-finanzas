@@ -76,6 +76,16 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 
 ## 2026-12-22, Codex
 
+- Commits: `c9fe929` added receipt extraction with review; `49aa7a2` fixed the SwiftUI saved views build. Build `50962057277` first failed because the new view file omitted SwiftUI and the transaction screen type checked too broadly. The corrected head Build `50963568259` is green.
+- Built: #9 uses the existing Vision receipt scan, adds non persistent currency and confidence hints, and blocks saving until the user confirms a scan below 80 percent confidence. #10 adds six local saved transaction views for PayPal, international accounts, subscriptions, debt payments, household transactions and needs review. Saved view definitions live in UserDefaults only, are not uploaded, and do not alter transaction or backup formats.
+- IPA: downloaded the unsigned artifact from Build `50963568259` to `ipa-native/v98/CuadraNative.ipa` and copied it to `ipa-native/latest/CuadraNative.ipa`. SHA256 `E970CEE9FBA177D69D71ABBF2832FEEFBD7F45F89CA4AE70644683953DFDAEA1` matches both files. Test was not used as a release gate by owner request.
+- Half done: physical device review, screenshot artifact review, Spanish on screen review, Dynamic Type, VoiceOver and private mode behavior for these two slices remain unverified. Receipt extraction is intentionally a hint and requires confirmation at low confidence; saved views are device local and reset only if the user removes or restores them.
+- Owner decision in chat: supplied the definitions for "Receipt extraction with review" and "Better filtering and saved views" and asked to build #9 and #10. Prior instruction remains to produce the IPA without waiting on Test.
+- SQL run or pending: none. Flags unchanged. New user data files: none. The saved view list is a UserDefaults preference, not financial data; receipts and transactions continue using existing cleanup on sign out, Delete account and Erase local data.
+- Not verified on a physical device: v98, low confidence receipt confirmation, currency hints, saved view filtering, accessibility and private mode.
+
+## 2026-12-22, Codex
+
 - Commit: `907ccb8`, features #3 and #4. Added the Credit Card Center using existing debt and card-cycle data, plus a Financial Calendar entry with recurring income, recurring bills, debt minimum payments and projected balance. No money math, stored formats, entitlements, migrations, network calls or user-data files changed.
 - Build `50955714686` completed green. Per owner request, Test was not used as a release gate. IPA v95 downloaded to `ipa-native/v95/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`. SHA256: `D2DAF7A80B4044783390D6B04971A611C20C6FD2FDC327F40431A0C28F2953A5`.
 - Half done: physical-device review, screenshot artifact review and verification of the new bilingual layout, Dynamic Type, VoiceOver and private mode remain outstanding. Credit limits and utilization were intentionally not added because the existing debt model has no stored credit-limit field; adding one would require owner approval for a data-format change.
@@ -124,3 +134,12 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Built: no additional app code beyond `452f696`. Launched screenshot run `50942059953` on `ada70d6`; it includes the focused Spanish captures added in the visual pass.
 - Half done: screenshot artifact review and physical-device review remain outstanding. The screenshot workflow is currently in progress.
 - SQL run or pending: none. Flags unchanged. New user-data files: none. Existing sign out, Delete account and Erase local data behavior is unchanged.
+## 2026-12-22, Codex final
+
+- Commits: `c9fe929` added receipt extraction with review; `49aa7a2` fixed the SwiftUI saved views build. Build `50962057277` first failed because the new view file omitted SwiftUI and the transaction screen type checked too broadly. The corrected head Build `50963568259` is green.
+- Built: #9 uses the existing Vision receipt scan, adds non persistent currency and confidence hints, and blocks saving until the user confirms a scan below 80 percent confidence. #10 adds six local saved transaction views for PayPal, international accounts, subscriptions, debt payments, household transactions and needs review. Saved view definitions live in UserDefaults only, are not uploaded, and do not alter transaction or backup formats.
+- IPA: downloaded the unsigned artifact from Build `50963568259` to `ipa-native/v98/CuadraNative.ipa` and copied it to `ipa-native/latest/CuadraNative.ipa`. SHA256 `E970CEE9FBA177D69D71ABBF2832FEEFBD7F45F89CA4AE70644683953DFDAEA1` matches both files. Test was not used as a release gate by owner request.
+- Half done: physical device review, screenshot artifact review, Spanish on screen review, Dynamic Type, VoiceOver and private mode behavior for these two slices remain unverified. Receipt extraction is intentionally a hint and requires confirmation at low confidence; saved views are device local and reset only if the user removes or restores them.
+- Owner decision in chat: supplied the definitions for "Receipt extraction with review" and "Better filtering and saved views" and asked to build #9 and #10. Prior instruction remains to produce the IPA without waiting on Test.
+- SQL run or pending: none. Flags unchanged. New user data files: none. The saved view list is a UserDefaults preference, not financial data; receipts and transactions continue using existing cleanup on sign out, Delete account and Erase local data.
+- Not verified on a physical device: v98, low confidence receipt confirmation, currency hints, saved view filtering, accessibility and private mode.
