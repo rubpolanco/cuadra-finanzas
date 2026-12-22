@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `452f696` and IPA v91. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
+Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `b9c403d` and IPA v92 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
 ## 1. What Cuadra is
 
@@ -36,7 +36,7 @@ Repo: GitHub `rubpolanco/cuadra-finanzas`, branch `main`. Brand: navy, blue, ora
 - Push hygiene: `git fetch` and rebase before each push, never force push, retry a hung push with `timeout 60 git push`. Two files with the same name break XcodeGen. Large SwiftUI bodies can time out the type checker, so split them. `Store` is `@MainActor`.
 - CI green BEFORE the next push, per slice. Past agents sometimes pushed ahead; that left `40b4bce` red in history.
 
-## 4. Current state (app code 452f696, IPA v92, screenshots running)
+## 4. Current state (app code b9c403d, Build and Test queued, screenshots running)
 
 Built and on main, all CI green, none of it verified on a device:
 
@@ -50,6 +50,7 @@ Built and on main, all CI green, none of it verified on a device:
 - `4841ed2` declares `com.techconnectdr.cuadra.receipts` as Cuadra's exported package type instead of relying on a dynamic extension type. `b21f8ca` schedules debts due on days 29 to 31 on the clamped month end for a rolling six months. `fd4cb34` serializes reminder replacement and clear operations so concurrent refreshes cannot interleave. Build `50856533868` and Test `50856534073` are green on that head. No package contents, money math, stored format, entitlement or migration changed.
 - `07eca27` makes the Home cash flow metrics stack at large Dynamic Type sizes instead of shrinking monetary values and adds a directed XXL screenshot hook. Screenshot run `50900067150` is green and its light and dark captures show the amounts stacked, complete and legible. Those captures exposed a truncated metric title; `0cef46d` lets the title wrap. Build `50918267012` and Test `50918266997` are green on the final app head. The final one-line title wrap was not re-captured. The unsigned IPA from Build `50918267012` is stored locally as v91 and copied to `ipa-native/latest`; both files have SHA256 `73E5FFF7161494FE3A2F8710B9B6FB09B08D9A595205F6F98A23B18A4D05EB9A`.
 - `452f696` is a visual consistency pass: forms with a pinned bottom action no longer repeat the same save action in the navigation bar, the More menu uses theme colors instead of per-row raw colors, Report builder is named `Reportes` in both languages, and Home plus Review Inbox transaction rows show household scope labels when present. The screenshots workflow now includes focused Spanish captures for Home, Transactions, More and Reports. Build `50934664535` and Test `50934664755` (attempt 2) are green. IPA v92 is stored in `ipa-native/v92` and `ipa-native/latest` with SHA256 `E1C6135497B142F0FD201FA6CAD98082F47F0028FF5C817EC60B7AB54A8F7514`. Screenshot run `50942059953` is in progress.
+- `b9c403d` adds a dedicated Reconciliation center from Accounts. It summarizes pending account reviews, shows the recorded balance and associated transaction count, and opens the existing statement-balance reconciliation flow. Completion status is session-only; no new persisted field, migration, network call or money calculation was added. Build `50944177314` and Test `50944175284` are queued with no steps started yet, so no IPA was downloaded for this commit.
 
 ## 5. Halfway or unverified work (finish these first)
 

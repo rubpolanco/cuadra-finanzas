@@ -74,6 +74,15 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Half done: Test, the Spanish screenshot run, and physical-device review remain outstanding.
 - SQL run or pending: none. Flags unchanged. New user-data files: none. Existing sign out, Delete account and Erase local data behavior is unchanged.
 
+## 2026-12-22, Codex
+
+- Commit: `b9c403d`, account Reconciliation center. It adds a dedicated Accounts entry point with a balance review summary, per-account transaction count, session review status and access to the existing verified-balance flow. No money math, stored formats, entitlements, migrations, network calls or user-data files changed.
+- CI: Build `50944177314` and Test `50944175284` are queued with no steps started. IPA was not downloaded because the Build is not green. Screenshot run `50942059953` remains in progress.
+- Half done: physical-device review is still pending. The center's reviewed state is session-only because the existing server `last_reconciled_at` metadata is not decoded into the account model; making it persistent would be a stored-format decision requiring owner approval.
+- Owner decision in chat: "Build #1" selected the Reconciliation center as the next feature. SQL run or pending: none. Flags unchanged.
+- New user-data files: none. The new state is in-memory only and is cleared when the center closes; existing account and transaction cleanup on sign out, Delete account and Erase local data is unchanged.
+- Not verified on a device: the new center, bilingual layout, accessibility behavior and the existing v92 app.
+
 ## 2026-12-21, Codex continued
 
 - Head: app code `452f696` on `origin/main` with docs head `ada70d6`.
