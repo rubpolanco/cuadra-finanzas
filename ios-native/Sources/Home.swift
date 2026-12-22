@@ -398,14 +398,19 @@ struct DashboardView: View {
     }
     private func action(_ icon: String, _ title: String, filled: Bool = false, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            VStack(spacing: 6) {
+            let content = VStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 19, weight: .semibold)).frame(width: 56, height: 56)
                     .foregroundStyle(filled ? Color.white : theme.accent)
                     .glass(Circle(), tint: filled ? theme.orange : nil, interactive: true)
                 Text(LocalizedStringKey(title)).font(.ui(.caption, .medium)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .frame(width: dynamicTypeSize.isAccessibilitySize ? 86 : nil,
-                   maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : .infinity)
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    content.frame(width: 86)
+                } else {
+                    content.frame(maxWidth: .infinity)
+                }
+            }
         }.buttonStyle(Pressable())
     }
 
