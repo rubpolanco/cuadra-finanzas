@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `eb394da`, IPA v100 is the latest green IPA. The previous header below is historical and should be read with this status line.
+Current session status: app code `67a7b5b`, marketing version 1.1, IPA v101 is the latest green IPA. The previous header below is historical and should be read with this status line.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -64,6 +64,13 @@ Built and on main, all CI green, none of it verified on a device:
 
 - `8759e82` closes a receipt review bypass: low confidence extraction now requires confirmation even when the user chooses not to keep the receipt photo. Build `50966145378` completed green. IPA v99 is stored in `ipa-native/v99`; SHA256 `91D6C4951A25B7AE3C35FE8B33E2A2F32CD2D0741701A0386413278CBA606167`.
 - `eb394da` restores the translucent material on the primary tab bar with the same system material path used by the settings sheet, allowing iOS 26 to render native Liquid Glass while keeping the iOS 18 fallback. Build `50966930383` completed green. IPA v100 is stored in `ipa-native/v100` and copied to `ipa-native/latest`; SHA256 `9CD81B74FA4740E5DA98FAA2077189F85E692BF71FEEC57777D79B46CBB8D3AD`.
+- No money math, stored formats, entitlements, migrations, network calls or user-data files changed. Physical-device behavior, screenshots, Spanish layout, Dynamic Type, VoiceOver and private mode remain unverified for this pass.
+
+## Current session additions
+
+- `67a7b5b` launches Cuadra Plan as a cohesive decision surface over the existing cash flow forecast, paycheck planner, debt payoff planner and goals. It adds no second source of truth, no stored planning format, no migration and no network call. The More menu includes `Plan de dinero`, and the launch hook accepts `cuadra.sheet=plan`.
+- Marketing version is now `1.1` for the app and widget. CI keeps the monotonic Apple build number from `github.run_number`; this IPA is locally labeled v101 and the embedded CI build is 291. Build `50970781335` completed green. IPA v101 is stored in `ipa-native/v101` and copied to `ipa-native/latest`; SHA256 `F6959535DC7AF059F3B5A93D762D46F60E27FD3BD6476B35F00D26C0B7ECBC04`.
+- Face ID was already implemented. `Security.swift` now gives the lock screen a restrained breathing halo, dashed biometric ring and glass unlock control, while honoring Reduce Motion and keeping the existing LocalAuthentication flow.
 - No money math, stored formats, entitlements, migrations, network calls or user-data files changed. Physical-device behavior, screenshots, Spanish layout, Dynamic Type, VoiceOver and private mode remain unverified for this pass.
 
 ## 5. Halfway or unverified work (finish these first)
