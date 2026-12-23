@@ -387,6 +387,9 @@ final class Store: ObservableObject {
     @Published var localOffer: LocalOffer?
     @Published var signedIn = false
     @Published var loading = false
+    /// Serializes callers that explicitly wait for an in-flight load. Without this reservation,
+    /// two sign-in callbacks could both observe loading == false and start duplicate downloads.
+    private var waitingLoad = false
     @Published var syncFailed = false
     @Published var storageFailed = false
     @Published var pendingCount = 0
@@ -597,7 +600,9 @@ final class Store: ObservableObject {
     func load(waitForRunning: Bool = false) async {
         if loading {
             guard waitForRunning else { return }
-            while loading { try? await Task.sleep(nanoseconds: 50_000_000) }
+            while loading || waitingLoad { try? await Task.sleep(nanoseconds: 50_000_000) }
+            waitingLoad = true
+            defer { waitingLoad = false }
         }
         loading = true; defer { loading = false }
         if isDemo {
