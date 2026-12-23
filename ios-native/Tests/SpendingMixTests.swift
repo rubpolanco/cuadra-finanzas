@@ -13,7 +13,7 @@ import Testing
         let data = [tx("A", -50, "2026-11-01"), tx("B", -30, "2026-11-02"), tx("C", -10, "2026-11-03"), tx("D", -5, "2026-11-04"),
                     tx("E", -3, "2026-11-05"), tx("F", -2, "2026-11-06"), tx("Ingresos", 900, "2026-11-01"), tx("A", -999, "2026-10-01")]
         let parts = SpendingMix.split(data, monthPrefix: "2026-11", convert: id)
-        #expect(parts.map(\.name) == ["A", "B", "C", "D", "Otros"])
+        #expect(parts.map(\.name) == ["A", "B", "C", "D", "Otros gastos agrupados"])
         #expect(parts.last?.isOther == true && parts.last?.amount == 5)
         #expect(abs(parts.reduce(0) { $0 + $1.share } - 1) < 0.0001)
     }

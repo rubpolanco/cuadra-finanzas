@@ -36,7 +36,7 @@ enum SpendingMix {
         for (index, item) in ranked.enumerated() {
             if index < top { out.append(Segment(name: item.name, amount: item.value, share: item.value / total, isOther: false)) } else { rest += item.value }
         }
-        if rest > 0 { out.append(Segment(name: "Otros", amount: rest, share: rest / total, isOther: true)) }
+        if rest > 0 { out.append(Segment(name: "Otros gastos agrupados", amount: rest, share: rest / total, isOther: true)) }
         return out
     }
 
