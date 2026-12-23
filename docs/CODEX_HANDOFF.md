@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `86e0740`, docs head `e1adf74`, marketing version 1.1, IPA v113 is the latest green IPA. The dashboard and loans screens now defer offscreen content with `LazyVStack`; Builds `51387759369` and `51390366565` were cancelled before starting, and fresh Build `51399459704` is queued on the macOS runner. Test `51387758993` was cancelled because Test is not the release gate. No v114 IPA is available yet.
+Current session status: app code `3e5624c`, docs head `2d7f828`, marketing version 1.1, IPA v113 remains the latest delivered IPA by owner direction. The dashboard and loans screens defer offscreen content, and loan rows now show paid progress. Builds `51438894236` was cancelled after the queue stalled; fresh Build `51439705159` is queued on the macOS runner. Test `51438894149` was cancelled because Test is not the release gate. No v114 IPA is available yet.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -154,7 +154,12 @@ Built and on main, all CI green, none of it verified on a device:
 ## v114 loans performance pass
 
 - Commit `86e0740` changes only the outer loans list from `VStack` to `LazyVStack`, deferring offscreen person and loan cards while preserving the existing layout, actions and data. No money math, stored formats, migrations, network calls, SDKs, flags or user-data files changed.
-- Builds `51387759369` and `51390366565` were cancelled before starting with no job logs; fresh manual Build `51399459704` is queued on the macOS runner. Test `51387758993` was cancelled by owner policy. No v114 IPA is available yet; v113 remains the latest green IPA. Physical-device behavior and screenshot artifact review remain unverified.
+- Builds `51438894236` was cancelled after the queue stalled; fresh manual Build `51439705159` is queued on the macOS runner. Test `51438894149` was cancelled by owner policy. No v114 IPA is available yet; v113 remains the latest delivered IPA. Physical-device behavior and screenshot artifact review remain unverified.
+
+## v114 debt progress polish
+
+- Commit `3e5624c` adds a native repayment progress bar to each loan row, using existing integer-cent repayment totals only for display. It adds no stored fields, migrations, network calls, SDKs, flags or new user-data files.
+- Build `51438894236` was cancelled after the macOS queue stalled; fresh manual Build `51439705159` is queued. Test `51438894149` was cancelled by owner policy. No v114 IPA is available yet. Physical-device behavior and screenshot artifact review remain unverified.
 
 ## 5. Halfway or unverified work (finish these first)
 
