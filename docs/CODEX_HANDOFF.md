@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `ae72368`, marketing version 1.1, IPA v107 is the latest green IPA. Build `51207138970` completed green; IPA v107 is stored locally and copied to `ipa-native/latest`. Simulator run `51199067763` was cancelled after review to free runner capacity. Test `51207139040` was cancelled because Test is not the release gate.
+Current session status: app code `38aeff1`, marketing version 1.1, IPA v108 is the latest green IPA. Build `51211042375` completed green; IPA v108 is stored locally and copied to `ipa-native/latest`. Test `51211042221` was cancelled because Test is not the release gate.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -107,6 +107,12 @@ Built and on main, all CI green, none of it verified on a device:
 
 - Commit `ae72368` strengthens the Home Unusual spending and Paycheck planner cards with semantic icon badges, a visible unusual finding count, and an accessibility-size fallback for the Unusual header. The Paycheck card keeps the existing data and actions. Build `51207138970` completed green. IPA v107 is stored in `ipa-native/v107` and copied to `ipa-native/latest/CuadraNative.ipa`; SHA256 `3BAA8B4CE63172D1E88DB617455E85ECB481B5F09D8F59DCE647C632D9257B00`.
 - No money math, stored formats, entitlements, migrations, secrets, SDKs, network calls or user-data files changed. Test `51207139040` was cancelled by owner policy. Screenshot artifact review and physical-device review remain outstanding.
+
+## v108 loan repayment date guard
+
+- Commit `38aeff1` prevents a loan repayment from being dated before the loan itself. The date picker starts at the loan date, the save action is disabled with a localized explanation when invalid, and `Store.recordLoanRepayment` validates again before queuing or storing the row. Added a focused unit test; no money math, stored formats, migrations, network calls, SDKs, flags or user-data files changed.
+- Build `51211042375` completed green. IPA v108 is stored in `ipa-native/v108` and copied to `ipa-native/latest/CuadraNative.ipa`; SHA256 `D5C553FE2BD13058B1163EBA2F9A2F869A0FE9E1E59260504E57DFA64E42EC4A`.
+- Test `51211042221` was cancelled by owner policy. Screenshot artifact review, Dynamic Type and physical-device review remain outstanding. SQL run or pending: none. Existing sign out, Delete account and Erase local data cleanup is unchanged. No new user-data files were added.
 
 ## Dynamic Type compile follow-up
 
