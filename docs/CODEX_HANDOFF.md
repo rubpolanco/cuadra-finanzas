@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `471575b`, docs head `56b6293`, marketing version 1.1, IPA v111 is the latest green IPA. Build `51240399209` was cancelled after the macOS queue stalled; manual Build `51338946556` is now queued from `main`. Test `51240399161` was cancelled because Test is not the release gate. No v112 IPA is available yet.
+Current session status: app code `471575b`, docs head `65c73cf`, marketing version 1.1, IPA v112 is the latest green IPA. Manual Build `51339907331` completed green; IPA v112 is stored locally and copied to `ipa-native/latest`. Test `51240399161` was cancelled because Test is not the release gate.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -144,7 +144,7 @@ Built and on main, all CI green, none of it verified on a device:
 ## v112 grouped spending label fix
 
 - Commit `471575b` renames only the display label for SpendingMix's rolled-up remainder from `Otros` to `Otros gastos agrupados`, with the English localization `Grouped other spending`. The saved category name `Otros`, amounts, stored formats, money math, migrations, network calls, SDKs, flags and user-data files are unchanged.
-- Build `51240399209` was cancelled after the macOS runner queue stalled. Manual Build `51338946556` is currently queued from `main`. Test `51240399161` was cancelled by owner policy. No v112 IPA is available yet; IPA v111 remains the latest green artifact. Physical-device behavior and screenshot artifact review remain unverified.
+- Build `51240399209` and manual retry `51338946556` were cancelled after the macOS runner queue stalled. Manual Build `51339907331` completed green from `main`. IPA v112 is stored in `ipa-native/v112` and copied to `ipa-native/latest`; SHA256 `393B51B1ED6452231F41F2631F7B3B22614CC15BAC9F4B8A053EB869B8E94F1D`. Test `51240399161` was cancelled by owner policy. Physical-device behavior and screenshot artifact review remain unverified.
 
 ## 5. Halfway or unverified work (finish these first)
 
