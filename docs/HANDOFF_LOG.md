@@ -215,6 +215,10 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - SQL run or pending: none. Flags unchanged. New user-data files: none. Existing sign out, Delete account and Erase local data behavior is unchanged.
 ## 2026-12-22, Codex final
 
+- Commit `ae72368` is the v107 visual pass for the Unusual spending and Paycheck planner Home cards. It adds semantic icon badges, a visible unusual-finding count, and an accessibility-size fallback for the Unusual header. Paycheck keeps its existing data and actions while gaining a clearer income badge. No money math, stored formats, migrations, network calls, SDKs, flags or user-data files changed.
+- Build `51207138970` is queued on the macOS runner, so no v107 IPA is available yet. The completed simulator run `51199067763` was cancelled after review to free runner capacity. Screenshot artifact download for `50807745100` timed out before files were written, so the visual review was source-level only this session.
+- Owner decision: "keep working on v107" and confirmed starting with the handoff's screenshot and visual pass. SQL run or pending: none. New user-data files: none. Existing cleanup on sign out, Delete account and Erase local data is unchanged. Physical-device behavior and screenshot artifact review remain unverified.
+
 - Launched Live simulator run `51196035734` on `177ea57` for owner review. The simulator build and install completed and the secure tunnel is active. The viewer requires its generated share token; the token was not extracted, recorded, or sent. No app code, money math, stored formats, migrations, network calls, SDKs, flags, or user-data files changed. No IPA was produced in this session. Physical-device behavior remains unverified.
 
 - Commits: `c9fe929` added receipt extraction with review; `49aa7a2` fixed the SwiftUI saved views build. Build `50962057277` first failed because the new view file omitted SwiftUI and the transaction screen type checked too broadly. The corrected head Build `50963568259` is green.
