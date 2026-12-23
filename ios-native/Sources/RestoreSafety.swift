@@ -58,7 +58,7 @@ extension Store {
         guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return false }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let stamp = DateFormatter()
-        stamp.locale = Locale(identifier: "en_US_POSIX"); stamp.dateFormat = "yyyyMMdd-HHmmss"
+        stamp.locale = Locale(identifier: "en_US_POSIX"); stamp.calendar = Calendar(identifier: .gregorian); stamp.dateFormat = "yyyyMMdd-HHmmss"
         let name = "\(Self.preRestorePrefix)\(stamp.string(from: now)).json"
         guard var copy = backupFile(to: dir, name: name) else { return false }
         var keepOutOfCloud = URLResourceValues(); keepOutOfCloud.isExcludedFromBackup = true
