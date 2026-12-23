@@ -118,7 +118,7 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 ## 2026-12-23, Codex v114 feature pass
 
 - Owner clarified to skip delivering v113, keep adding features and polish, then attempt v114. Commit `3e5624c` adds a repayment progress bar to loan rows using existing repayment totals for display only.
-- Build `51438894236` was cancelled after the macOS queue stalled; fresh manual Build `51439705159` is queued. Test `51438894149` was cancelled according to owner policy. IPA v114 is pending; v113 remains the latest delivered IPA. No SQL was run or is pending, flags are unchanged, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device and full screenshot artifact review remain unverified.
+- Builds `51438894236` and `51439705159` were cancelled before starting with no job logs; fresh manual Build `51447440561` is queued. IPA v114 is pending; v113 remains the latest delivered IPA. No SQL was run or is pending, flags are unchanged, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device and full screenshot artifact review remain unverified.
 
 ## 2026-12-22, Codex continued
 
