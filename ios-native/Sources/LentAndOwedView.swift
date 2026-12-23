@@ -16,7 +16,7 @@ struct LoansView: View {
             let groups = groups
             let totals = LentAndOwed.totals(groups)
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 12) {
                         totalCard("Te deben", totals.lentCents, color: theme.accent)
                         totalCard("Debes", totals.owedCents, color: theme.orange)
