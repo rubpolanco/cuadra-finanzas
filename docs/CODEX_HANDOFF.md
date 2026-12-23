@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `a947e7f`, docs head `65c73cf`, marketing version 1.1, IPA v112 is the latest green IPA. The dashboard performance pass changed the Home content stack to `LazyVStack`; Build `51342034087` is queued on the macOS runner. Test `51342033857` was cancelled because Test is not the release gate. No v113 IPA is available yet.
+Current session status: app code `a947e7f`, docs head `9406e5c`, marketing version 1.1, IPA v113 is the latest green IPA. The dashboard performance pass changed the Home content stack to `LazyVStack`; Build `51342034087` completed green and IPA v113 is stored locally and copied to `ipa-native/latest`. Test `51342033857` was cancelled because Test is not the release gate.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -149,7 +149,7 @@ Built and on main, all CI green, none of it verified on a device:
 ## v113 dashboard performance pass
 
 - Commit `a947e7f` changes only the Home screen's eager `VStack` content stack to `LazyVStack`, deferring offscreen card construction while preserving the existing order, layout, actions and data. No money math, stored formats, migrations, network calls, SDKs, flags or user-data files changed.
-- Build `51342034087` is queued on the macOS runner. Test `51342033857` was cancelled by owner policy. No v113 IPA is available yet; v112 remains the latest green IPA. Physical-device behavior and screenshot artifact review remain unverified.
+- Build `51342034087` completed green. IPA v113 is stored in `ipa-native/v113` and copied to `ipa-native/latest`; SHA256 `53C421485213995E4B09FD2C8E49B8173B30F36944ACCAF1C8FEB8EFED69CD95`. Test `51342033857` was cancelled by owner policy. Physical-device behavior and screenshot artifact review remain unverified.
 
 ## 5. Halfway or unverified work (finish these first)
 
