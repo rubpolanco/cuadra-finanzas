@@ -983,6 +983,7 @@ final class Store: ObservableObject {
     /// A payment above what is left only closes the loan.
     @discardableResult func recordLoanRepayment(_ loan: Loan, cents: Int, date: String) async -> Bool {
         guard LentAndOwed.enabled, !isDemo, let loanId = loan.id, let index = loans.firstIndex(where: { $0.id == loanId }) else { return false }
+        guard LentAndOwed.repaymentDateIsValid(loans[index], date: date) else { return false }
         let applied = LentAndOwed.appliedCents(cents, remaining: LentAndOwed.remainingCents(loans[index], loanRepayments))
         guard applied > 0 else { return false }
         let id = UUID().uuidString

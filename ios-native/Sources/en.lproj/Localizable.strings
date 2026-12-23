@@ -909,6 +909,7 @@
 "Eliminar pago" = "Delete payment";
 "Sugerido: %@" = "Suggested: %@";
 "Revisa el monto." = "Check the amount.";
+"La fecha no puede ser anterior al préstamo." = "The date cannot be before the loan.";
 "Hay cambios sin subir" = "Some changes are not uploaded";
 "Cerrar sesión y perderlos" = "Sign out and lose them";
 "%lld cambios no se han subido a tu cuenta. Si cierras sesión se borran de este teléfono." = "%lld changes have not been uploaded to your account. If you sign out they are deleted from this phone.";

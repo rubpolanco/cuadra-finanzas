@@ -27,6 +27,12 @@ struct LentAndOwedTests {
         #expect(LentAndOwed.appliedCents(2_000, remaining: 3_000) == 2_000)
         #expect(LentAndOwed.appliedCents(-5, remaining: 3_000) == 0)
     }
+    @Test func repaymentDateCannotPredateLoan() {
+        let l = loan("a", date: "2026-12-10")
+        #expect(!LentAndOwed.repaymentDateIsValid(l, date: "2026-12-09"))
+        #expect(LentAndOwed.repaymentDateIsValid(l, date: "2026-12-10"))
+        #expect(LentAndOwed.repaymentDateIsValid(l, date: "2026-12-11"))
+    }
     @Test func groupsByPersonIgnoringCaseWithTotalsPerDirection() {
         let loans = [loan("a", "Ana", "lent", 10_000), loan("b", " ana ", "owed", 4_000), loan("c", "Luis", "lent", 30_000), loan("d", "Zoe", "lent", 500, status: "settled")]
         let g = LentAndOwed.groups(loans, [rep("a", 2_000)], convert: same)

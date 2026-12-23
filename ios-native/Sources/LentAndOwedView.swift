@@ -146,27 +146,34 @@ struct LoanRepaymentSheet: View {
     @State private var gate = SaveGate()
 
     private var cents: Int { Cents.from(typedAmount(amountText) ?? 0) }
+    private var dateText: String { Fmt.day.string(from: date) }
+    private var canSave: Bool { cents > 0 && LentAndOwed.repaymentDateIsValid(loan, date: dateText) }
+    private var loanDate: Date { Fmt.day.date(from: loan.date) ?? .distantPast }
     private func saveTapped() {
-        guard cents > 0 else { return }
+        guard canSave else { return }
         let amount = cents
-                            gate.run { if await store.recordLoanRepayment(loan, cents: amount, date: Fmt.day.string(from: date)) { dismiss() } else { failed = true } }
+                            gate.run { if await store.recordLoanRepayment(loan, cents: amount, date: dateText) { dismiss() } else { failed = true } }
     }
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     TextField("Monto", text: $amountText).keyboardType(.decimalPad)
-                    DatePicker("Fecha", selection: $date, in: ...Date(), displayedComponents: .date)
+                    DatePicker("Fecha", selection: $date, in: loanDate...Date(), displayedComponents: .date)
                 } footer: {
                     Text(trf("Pendiente: %@", moneyText(Double(LentAndOwed.remainingCents(loan, store.loanRepayments)) / 100, currency: loan.currency)))
                 }.listRowBackground(RowGlass())
-                if failed { Text("Revisa el monto.").foregroundStyle(theme.warnText) }
+                if !LentAndOwed.repaymentDateIsValid(loan, date: dateText) {
+                    Text("La fecha no puede ser anterior al préstamo.").foregroundStyle(theme.warnText)
+                } else if failed {
+                    Text("Revisa el monto.").foregroundStyle(theme.warnText)
+                }
             }
             .scrollContentBackground(.hidden)
             .background(AuroraBackground())
             .navigationTitle("Registrar pago")
             .navigationBarTitleDisplayMode(.inline)
-            .pinnedAction("Guardar", enabled: cents > 0) { saveTapped() }
+            .pinnedAction("Guardar", enabled: canSave) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Cancelar") { dismiss() } }
             }

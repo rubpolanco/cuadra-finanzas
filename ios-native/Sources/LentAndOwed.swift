@@ -54,6 +54,12 @@ enum LentAndOwed {
     /// What to store for a repayment: a payment above the remaining amount only closes the loan.
     static func appliedCents(_ requested: Int, remaining: Int) -> Int { max(0, min(requested, remaining)) }
 
+    /// Repayments cannot be dated before the loan was created.
+    /// Dates use the canonical yyyy-MM-dd representation, so text comparison is chronological.
+    static func repaymentDateIsValid(_ loan: Loan, date: String) -> Bool {
+        date >= loan.date
+    }
+
     /// Open loans grouped by person (names compare ignoring case and outer spaces), largest total first.
     static func groups(_ loans: [Loan], _ repayments: [LoanRepayment], convert: Aggregates.Convert) -> [Group] {
         var byPerson: [String: [Loan]] = [:]
