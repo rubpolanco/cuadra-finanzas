@@ -271,3 +271,7 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 
 - Owner selected Codemagic after GitHub Actions exhausted macOS capacity. Commit `84fe308` adds root `codemagic.yaml` workflow `cuadra-native-unsigned`, reproducing the existing native XcodeGen, `xcodebuild`, entitlement ad hoc signing and unsigned IPA packaging path on a macOS M2 builder.
 - No secrets, API keys, SDKs, app network calls, entitlements, migrations or flags changed. No SQL was run. No new files store user data; existing sign out, Delete account and Erase local data cleanup is unchanged. Owner must connect the repository and launch the workflow in Codemagic. No Codemagic build or v114 IPA is verified yet. Physical-device behavior and screenshot artifact review remain unverified.
+## 2026-12-23, Codex v115 bulk undo fix
+
+- Owner decision: "keep building features and fixes for v115, let's forget on building 114". Commit `1f96612` fixes bulk category Undo so only markers introduced by that action are removed; existing manual markers remain protected. Added a focused regression test. No money math, stored format, migration, network call, SDK, flag or user-data file changed.
+- Build `51465914961` is queued. Test `51465914945` is running and has completed checkout, Xcode selection, XcodeGen and simulator selection so far. No IPA was downloaded or delivered. SQL run or pending: none. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device, screenshot, Spanish layout, Dynamic Type and VoiceOver behavior remain unverified.

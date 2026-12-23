@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `4e28505`, Codemagic config `84fe308`, marketing version 1.1, IPA v113 remains the latest delivered IPA by owner direction. The dashboard and loans screens defer offscreen content, and loan rows now show paid progress. GitHub Build `51448204488` remains blocked in the macOS queue. A Codemagic native unsigned workflow is now ready; no v114 IPA is available yet.
+Current session status: app code `1f96612`, Codemagic config `84fe308`, marketing version 1.1, IPA v113 remains the latest delivered IPA by owner direction. v115 fixes bulk category undo markers without changing money or stored formats. Build `51465914961` is queued and Test `51465914945` is running. No v115 IPA is available yet.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -170,6 +170,11 @@ Built and on main, all CI green, none of it verified on a device:
 
 - Commit `84fe308` adds root `codemagic.yaml` workflow `cuadra-native-unsigned`. It runs XcodeGen, the same native `xcodebuild` command, ad hoc entitlement signing and unsigned IPA packaging on a Codemagic macOS M2 machine. It adds no SDK, network call in the app, secret, entitlement or stored data.
 - Owner must connect `rubpolanco/cuadra-finanzas` in Codemagic and start `cuadra-native-unsigned`. No Codemagic build has been run from this session, so no v114 IPA is available yet. Physical-device behavior and screenshot artifact review remain unverified.
+
+## v115 bulk edit undo fix
+
+- Commit `1f96612` clears only the new manual category markers created by a bulk category edit when the user taps Undo. Markers that existed before the edit remain, so future rule application still respects prior user choices. The fix adds a small regression test and changes no transaction format, money math, migration, network call, SDK, flag or user-data file.
+- Test `51465914945` is in progress after checkout, project generation and simulator selection. Build `51465914961` is queued. No v115 IPA is available yet; physical-device and screenshot artifact review remain unverified.
 
 ## 5. Halfway or unverified work (finish these first)
 
