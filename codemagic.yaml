@@ -1,0 +1,38 @@
+workflows:
+  cuadra-native-unsigned:
+    name: Cuadra native unsigned IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          cd "$CM_BUILD_DIR/ios-native"
+          xcodegen generate
+      - name: Build unsigned app
+        script: |
+          cd "$CM_BUILD_DIR/ios-native"
+          xcodebuild \
+            -project Cuadra.xcodeproj \
+            -scheme Cuadra \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CURRENT_PROJECT_VERSION="${BUILD_NUMBER:-1}" \
+            build
+      - name: Package unsigned IPA
+        script: |
+          cd "$CM_BUILD_DIR/ios-native"
+          rm -rf Payload CuadraNative.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Cuadra.app Payload/
+          codesign --force --sign - --entitlements Config/CuadraWidget.entitlements Payload/Cuadra.app/PlugIns/CuadraWidget.appex
+          codesign --force --sign - --entitlements Config/Cuadra.entitlements Payload/Cuadra.app
+          zip -qry CuadraNative.ipa Payload
+    artifacts:
+      - $CM_BUILD_DIR/ios-native/CuadraNative.ipa
