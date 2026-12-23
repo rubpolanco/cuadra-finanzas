@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `dd6b3e4`, marketing version 1.1, IPA v109 is the latest green IPA. Build `51214732191` completed green; IPA v109 is stored locally and copied to `ipa-native/latest`. Test `51214732244` was cancelled because Test is not the release gate. Screenshot run `51214057424` is still capturing on the simulator.
+Current session status: app code `dd6b3e4`, marketing version 1.1, IPA v110 is the latest green IPA. Manual Build `51223518582` completed green; IPA v110 is stored locally and copied to `ipa-native/latest`. Screenshot run `51214057424` was cancelled after nearly an hour in its capture loop to free the runner; no screenshot artifact was produced.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -118,7 +118,12 @@ Built and on main, all CI green, none of it verified on a device:
 
 - Commit `dd6b3e4` fixes the restore safety-copy timestamp to use the Gregorian calendar while retaining the existing `yyyyMMdd-HHmmss` file format. This closes one smaller defect without changing money math, stored formats, migrations, network calls, SDKs, flags or user-data files.
 - Build `51214732191` completed green. IPA v109 is stored in `ipa-native/v109` and copied to `ipa-native/latest/CuadraNative.ipa`; SHA256 `9938FF97283FBF274E38792C3B9644E8292D08AC2B252B998DAA9097BB925196`. Test `51214732244` was cancelled by owner policy.
-- Screenshot run `51214057424` built the simulator successfully and is still running its capture matrix. Receipt package review found no source-level issue; existing tests cover package type, manifest, hash integrity, duplicate handling, traversal and symlink rejection, file protection and cleanup. Physical-device Files, AirDrop and import-picker behavior remain unverified. SQL run or pending: none. No new user-data files were added and existing cleanup on sign out, Delete account and Erase local data is unchanged.
+- Screenshot run `51214057424` built the simulator successfully but was cancelled after nearly an hour in its capture loop, before artifact upload. Receipt package review found no source-level issue; existing tests cover package type, manifest, hash integrity, duplicate handling, traversal and symlink rejection, file protection and cleanup. Physical-device Files, AirDrop and import-picker behavior remain unverified. SQL run or pending: none. No new user-data files were added and existing cleanup on sign out, Delete account and Erase local data is unchanged.
+
+## v110 release build
+
+- No app code changed after `dd6b3e4`; the owner asked to finish the pass and compile v110. Manual Build `51223518582` completed green from the current head. IPA v110 is stored in `ipa-native/v110` and copied to `ipa-native/latest/CuadraNative.ipa`; SHA256 `EB34E973AFCBC5CD536A587AF30820E630DD9C9AE8C4B2EA1499C069A5715BEA`.
+- The long screenshot run `51214057424` was cancelled after nearly an hour in `Capture screens` with no failure reported and no artifact uploaded. Local screenshots remain source-level evidence only. Test was not launched for this manual IPA by owner policy. No SQL, migrations, flags, SDKs, network calls or user-data files changed.
 
 ## Dynamic Type compile follow-up
 
