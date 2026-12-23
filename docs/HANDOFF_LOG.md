@@ -263,3 +263,7 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Owner decision in chat: supplied the definitions for "Receipt extraction with review" and "Better filtering and saved views" and asked to build #9 and #10. Prior instruction remains to produce the IPA without waiting on Test.
 - SQL run or pending: none. Flags unchanged. New user data files: none. The saved view list is a UserDefaults preference, not financial data; receipts and transactions continue using existing cleanup on sign out, Delete account and Erase local data.
 - Not verified on a physical device: v98, low confidence receipt confirmation, currency hints, saved view filtering, accessibility and private mode.
+## 2026-12-23, Codex native IPA runner fallback
+
+- Owner asked for another way to compile the IPA after repeated macOS runner queue cancellations. Commit `4e28505` changes only `.github/workflows/build-ios-native.yml` from `macos-15` to `macos-latest`; the native XcodeGen/build/sign/package path is unchanged. The legacy Capacitor workflow was intentionally not substituted.
+- Build `51448204488` is queued on `macos-latest` with no job steps started yet. This indicates GitHub macOS capacity is still the blocker; no v114 IPA was produced. No SQL was run, no flags or entitlements changed, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device behavior and screenshot artifact review remain unverified.
