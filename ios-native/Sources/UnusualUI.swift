@@ -18,12 +18,7 @@ struct UnusualCard: View {
             if !list.isEmpty {
                 Button { show = true } label: {
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Text("Cargos inusuales").font(.ui(.headline)).foregroundStyle(theme.ink)
-                            Spacer()
-                            Text("Ver todos").font(.ui(.footnote, .semibold)).foregroundStyle(theme.accent)
-                            Image(systemName: "chevron.right").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted).accessibilityHidden(true)
-                        }
+                        header(count: list.count)
                         ForEach(list.prefix(3)) { row($0) }
                     }
                     .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
@@ -33,6 +28,40 @@ struct UnusualCard: View {
             }
         }
         .sheet(isPresented: $show) { UnusualView() }
+    }
+
+    @ViewBuilder private func header(count: Int) -> some View {
+        let identity = HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.magnifyingglass")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(theme.warnText)
+                .frame(width: 34, height: 34)
+                .background(theme.warnText.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .accessibilityHidden(true)
+            Text("Cargos inusuales").font(.ui(.headline)).foregroundStyle(theme.ink)
+        }
+        let countBadge = Text("\(count)")
+            .font(.ui(.caption, .bold)).monospacedDigit()
+            .foregroundStyle(theme.warnText)
+            .padding(.horizontal, 9).padding(.vertical, 5)
+            .background(theme.warnText.opacity(0.12), in: Capsule())
+            .accessibilityHidden(true)
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                identity
+                Spacer(minLength: 6)
+                countBadge
+                Text("Ver todos").font(.ui(.footnote, .semibold)).foregroundStyle(theme.accent)
+                Image(systemName: "chevron.right").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted).accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack { identity; Spacer(minLength: 6); countBadge }
+                HStack(spacing: 4) {
+                    Text("Ver todos").font(.ui(.footnote, .semibold)).foregroundStyle(theme.accent)
+                    Image(systemName: "chevron.right").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted).accessibilityHidden(true)
+                }
+            }
+        }
     }
 
     private func row(_ f: UnusualSpending.Finding) -> some View {

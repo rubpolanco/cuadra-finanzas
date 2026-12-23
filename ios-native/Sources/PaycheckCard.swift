@@ -17,7 +17,15 @@ struct PaycheckCard: View {
             let amount = moneyText(Double(check.cents) / 100)
             Button { show = true } label: {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Tu próximo pago").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted)
+                    HStack(spacing: 10) {
+                        Image(systemName: "banknote.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(theme.incomeText)
+                            .frame(width: 34, height: 34)
+                            .background(theme.incomeText.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .accessibilityHidden(true)
+                        Text("Tu próximo pago").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted)
+                    }
                     Text(title).font(.ui(.headline)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
                     Text(amount).font(.sora(size: 26, .bold)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).privacy(privateMode)
                     Label("Planificar", systemImage: "chevron.right").labelStyle(TrailingIconLabel()).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent)
