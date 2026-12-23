@@ -113,7 +113,7 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 ## 2026-12-23, Codex continued
 
 - Commit `86e0740` changes the loans screen's outer list to `LazyVStack`, deferring offscreen loan groups without changing the visual structure or any data behavior.
-- Build `51387759369` was cancelled after the queue stalled; fresh manual Build `51390366565` is queued on the macOS runner. Test `51387758993` was cancelled according to owner policy. IPA v114 is pending; v113 remains the latest green IPA. No SQL was run or is pending, flags are unchanged, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device and full screenshot artifact review remain unverified.
+- Builds `51387759369` and `51390366565` were cancelled before starting with no job logs; fresh manual Build `51399459704` is queued on the macOS runner. Test `51387758993` was cancelled according to owner policy. IPA v114 is pending; v113 remains the latest green IPA. No SQL was run or is pending, flags are unchanged, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device and full screenshot artifact review remain unverified.
 
 ## 2026-12-22, Codex continued
 
