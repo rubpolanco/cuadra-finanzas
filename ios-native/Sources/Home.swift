@@ -102,7 +102,7 @@ struct DashboardView: View {
         let upcoming = upcomingEvents(store, days: 45)
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 18) {
                     monthHeader
                     if !store.scopes.isEmpty { ScopeFilterBar(selection: $scopeFilter) }
                     if !store.rejected.isEmpty { rejectedCard }
