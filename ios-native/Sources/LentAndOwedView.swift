@@ -60,12 +60,16 @@ struct LoansView: View {
 
     private func loanRow(_ loan: Loan) -> some View {
         let remaining = LentAndOwed.remainingCents(loan, store.loanRepayments)
+        let paidRatio = min(max(Double(loan.amountCents - remaining) / Double(max(loan.amountCents, 1)), 0), 1)
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(loan.isLent ? "Le prestaste" : "Te prestó").font(.ui(.subheadline)).foregroundStyle(theme.ink)
                 Spacer()
                 Text(moneyText(Double(remaining) / 100, currency: loan.currency)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(loan.isLent ? theme.accent : theme.orange)
             }
+            ProgressView(value: paidRatio)
+                .tint(loan.isLent ? theme.accent : theme.orange)
+                .accessibilityValue("\(Int((paidRatio * 100).rounded()))%")
             if remaining < loan.amountCents {
                 Text(trf("De %@ en total", moneyText(Double(loan.amountCents) / 100, currency: loan.currency))).font(.ui(.caption)).foregroundStyle(theme.muted)
             }
