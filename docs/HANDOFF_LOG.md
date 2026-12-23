@@ -267,3 +267,7 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 
 - Owner asked for another way to compile the IPA after repeated macOS runner queue cancellations. Commit `4e28505` changes only `.github/workflows/build-ios-native.yml` from `macos-15` to `macos-latest`; the native XcodeGen/build/sign/package path is unchanged. The legacy Capacitor workflow was intentionally not substituted.
 - Build `51448204488` is queued on `macos-latest` with no job steps started yet. This indicates GitHub macOS capacity is still the blocker; no v114 IPA was produced. No SQL was run, no flags or entitlements changed, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device behavior and screenshot artifact review remain unverified.
+## 2026-12-23, Codex Codemagic fallback
+
+- Owner selected Codemagic after GitHub Actions exhausted macOS capacity. Commit `84fe308` adds root `codemagic.yaml` workflow `cuadra-native-unsigned`, reproducing the existing native XcodeGen, `xcodebuild`, entitlement ad hoc signing and unsigned IPA packaging path on a macOS M2 builder.
+- No secrets, API keys, SDKs, app network calls, entitlements, migrations or flags changed. No SQL was run. No new files store user data; existing sign out, Delete account and Erase local data cleanup is unchanged. Owner must connect the repository and launch the workflow in Codemagic. No Codemagic build or v114 IPA is verified yet. Physical-device behavior and screenshot artifact review remain unverified.

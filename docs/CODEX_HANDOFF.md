@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `3e5624c`, workflow fallback `4e28505`, marketing version 1.1, IPA v113 remains the latest delivered IPA by owner direction. The dashboard and loans screens defer offscreen content, and loan rows now show paid progress. Native Build `51448204488` uses `macos-latest` but is still queued, confirming GitHub macOS runner capacity is the blocker. No v114 IPA is available yet.
+Current session status: app code `4e28505`, Codemagic config `84fe308`, marketing version 1.1, IPA v113 remains the latest delivered IPA by owner direction. The dashboard and loans screens defer offscreen content, and loan rows now show paid progress. GitHub Build `51448204488` remains blocked in the macOS queue. A Codemagic native unsigned workflow is now ready; no v114 IPA is available yet.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -165,6 +165,11 @@ Built and on main, all CI green, none of it verified on a device:
 
 - Commit `4e28505` changes only the native IPA workflow runner from `macos-15` to `macos-latest`. XcodeGen, the native Xcode build, unsigned packaging and artifact name are unchanged. The legacy Capacitor workflow was not used because it would not compile the current native app.
 - Build `51448204488` is still queued on `macos-latest`, so this alternate runner confirms the current blocker is GitHub macOS capacity rather than an app compile error. No v114 IPA is available yet.
+
+## v114 Codemagic fallback
+
+- Commit `84fe308` adds root `codemagic.yaml` workflow `cuadra-native-unsigned`. It runs XcodeGen, the same native `xcodebuild` command, ad hoc entitlement signing and unsigned IPA packaging on a Codemagic macOS M2 machine. It adds no SDK, network call in the app, secret, entitlement or stored data.
+- Owner must connect `rubpolanco/cuadra-finanzas` in Codemagic and start `cuadra-native-unsigned`. No Codemagic build has been run from this session, so no v114 IPA is available yet. Physical-device behavior and screenshot artifact review remain unverified.
 
 ## 5. Halfway or unverified work (finish these first)
 
