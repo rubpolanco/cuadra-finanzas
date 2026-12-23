@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `ae72368`, marketing version 1.1, IPA v106 is the latest green IPA. v107 visual polish is pushed and Build `51207138970` is queued on the macOS runner. Simulator run `51199067763` was cancelled after review to free runner capacity. No new IPA has been produced.
+Current session status: app code `ae72368`, marketing version 1.1, IPA v107 is the latest green IPA. Build `51207138970` completed green; IPA v107 is stored locally and copied to `ipa-native/latest`. Simulator run `51199067763` was cancelled after review to free runner capacity. Test `51207139040` was cancelled because Test is not the release gate.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -102,6 +102,11 @@ Built and on main, all CI green, none of it verified on a device:
 
 - Commit `7e1ad33` removes the nested interactive glass effect from Inicio's Gasto button. The icon glass remains visual only, the Button is the sole interactive surface, and the label has an explicit rectangular hit area to avoid intermittent taps on iOS 26.
 - Build `51172199507` attempts 1 and 2 were cancelled by the runner after 15 minutes without compiling. Attempt 3 remains queued. Manual Build `51186508194` is also queued with no runner assigned. IPA v106 remains the latest green artifact.
+
+## v107 visual card pass
+
+- Commit `ae72368` strengthens the Home Unusual spending and Paycheck planner cards with semantic icon badges, a visible unusual finding count, and an accessibility-size fallback for the Unusual header. The Paycheck card keeps the existing data and actions. Build `51207138970` completed green. IPA v107 is stored in `ipa-native/v107` and copied to `ipa-native/latest/CuadraNative.ipa`; SHA256 `3BAA8B4CE63172D1E88DB617455E85ECB481B5F09D8F59DCE647C632D9257B00`.
+- No money math, stored formats, entitlements, migrations, secrets, SDKs, network calls or user-data files changed. Test `51207139040` was cancelled by owner policy. Screenshot artifact review and physical-device review remain outstanding.
 
 ## Dynamic Type compile follow-up
 
