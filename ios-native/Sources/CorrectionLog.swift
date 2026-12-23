@@ -44,6 +44,11 @@ struct CorrectionLog: Codable, Equatable {
         if editedIds.count > Self.maxEdited { editedIds.removeFirst(editedIds.count - Self.maxEdited) }
     }
 
+    mutating func removeEdited(_ ids: Set<String>) {
+        guard !ids.isEmpty else { return }
+        editedIds.removeAll { ids.contains($0) }
+    }
+
     /// Times this merchant was moved to `category`.
     func count(merchant: String, to category: String) -> Int {
         let wanted = Self.key(merchant)

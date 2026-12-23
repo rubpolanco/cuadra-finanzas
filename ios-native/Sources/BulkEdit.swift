@@ -58,7 +58,7 @@ extension Store {
     }
 
     /// Puts rows back as `before` had them (category, reviewed, tags).
-    func restoreRows(_ before: [Tx]) async {
+    func restoreRows(_ before: [Tx], clearHandEdited: Set<String> = []) async {
         var wanted: [String: Tx] = [:]
         for row in before { if let id = row.id { wanted[id] = row } }
         var list = transactions
@@ -74,6 +74,10 @@ extension Store {
             groups[key] = group
         }
         transactions = list
+        if !clearHandEdited.isEmpty {
+            corrections.removeEdited(clearHandEdited)
+            saveCorrections()
+        }
         for key in groups.keys.sorted() {
             guard let group = groups[key] else { continue }
             for path in BulkPaths.paths(table: "transactions", ids: group.ids) { await queue("PATCH", path, ["category": group.category, "reviewed": group.reviewed]) }

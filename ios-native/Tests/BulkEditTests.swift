@@ -152,6 +152,16 @@ struct BulkEditTests {
         #expect(changes.map { $0.tx.id } == ["b"])
         #expect(store.transactions[0].category == "Vida y ocio")
     }
+
+    @Test func undoingBulkCategoryClearsOnlyNewHandEditMarks() async {
+        let store = makeStore("unit-test-bulk-11", [row("a"), row("b")])
+        defer { store.signOutAll() }
+        store.corrections.markEdited(["a"])
+        let before = await store.bulkUpdate(ids: ["a", "b"], category: "Transporte")
+        #expect(Set(store.corrections.editedIds) == ["a", "b"])
+        await store.restoreRows(before, clearHandEdited: ["b"])
+        #expect(store.corrections.editedIds == ["a"])
+    }
 }
 
 @Suite(.serialized) @MainActor

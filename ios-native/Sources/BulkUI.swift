@@ -43,11 +43,16 @@ struct BulkChrome: ViewModifier {
     @State private var confirmDelete = false
 
     private func exit() { selecting = false; selected = [] }
-    private func report(_ before: [Tx]) {
+    private func report(_ before: [Tx], clearHandEdited: Set<String> = []) {
         guard !before.isEmpty else { return }
-        undo = UndoState(message: trf("Se actualizaron %lld movimientos", before.count)) { await store.restoreRows(before) }
+        undo = UndoState(message: trf("Se actualizaron %lld movimientos", before.count)) { await store.restoreRows(before, clearHandEdited: clearHandEdited) }
     }
-    private func applyCategory(_ category: String) { let ids = selected; exit(); Task { report(await store.bulkUpdate(ids: ids, category: category)) } }
+    private func applyCategory(_ category: String) {
+        let ids = selected
+        let previouslyEdited = Set(store.corrections.editedIds)
+        exit()
+        Task { report(await store.bulkUpdate(ids: ids, category: category), clearHandEdited: ids.subtracting(previouslyEdited)) }
+    }
     private func applyTags(_ tags: [String]) { let ids = selected; exit(); Task { report(await store.bulkUpdate(ids: ids, addTags: tags)) } }
     private func markReviewed() { let ids = selected; exit(); Task { report(await store.bulkUpdate(ids: ids, reviewed: true)) } }
     private func deleteSelected() { let ids = selected; exit(); Task { await store.bulkDelete(ids: ids) } }
