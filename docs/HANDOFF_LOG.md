@@ -110,6 +110,11 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Owner asked to keep polishing visually and for performance. Commit `a947e7f` changes the Home screen's eager `VStack` to `LazyVStack`, deferring offscreen dashboard card construction without changing layout, actions or data.
 - Build `51342034087` completed green. IPA v113 was downloaded to `ipa-native/v113/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`. SHA256: `53C421485213995E4B09FD2C8E49B8173B30F36944ACCAF1C8FEB8EFED69CD95`. Test `51342033857` was cancelled according to owner policy. No SQL was run or is pending, flags are unchanged, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device and full screenshot artifact review remain unverified.
 
+## 2026-12-23, Codex continued
+
+- Commit `86e0740` changes the loans screen's outer list to `LazyVStack`, deferring offscreen loan groups without changing the visual structure or any data behavior.
+- Build `51387759369` is queued on the macOS runner. Test `51387758993` was cancelled according to owner policy. IPA v114 is pending; v113 remains the latest green IPA. No SQL was run or is pending, flags are unchanged, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device and full screenshot artifact review remain unverified.
+
 ## 2026-12-22, Codex continued
 
 - Owner said: “Let’s keep going.” Commit `a816fb3` adds a compact Money Plan entry to Inicio, linked to the existing Plan de dinero screen. This improves discoverability without duplicating calculations, persistence or network behavior.
