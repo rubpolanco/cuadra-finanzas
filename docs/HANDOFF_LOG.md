@@ -105,6 +105,11 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Owner direction: "ok let's keep building". Commit `471575b` disambiguates the SpendingMix rollup label as `Otros gastos agrupados` with the English entry `Grouped other spending`; the user's saved `Otros` category and all money, storage and import behavior remain unchanged.
 - Build `51240399209` and manual retry `51338946556` were cancelled after the macOS queue stalled. Manual Build `51339907331` completed green from `main`. IPA v112 was downloaded to `ipa-native/v112/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`. SHA256: `393B51B1ED6452231F41F2631F7B3B22614CC15BAC9F4B8A053EB869B8E94F1D`. Test `51240399161` was cancelled according to owner policy. No SQL was run or is pending, flags are unchanged, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device and full screenshot artifact review remain unverified.
 
+## 2026-12-23, Codex visual and performance pass
+
+- Owner asked to keep polishing visually and for performance. Commit `a947e7f` changes the Home screen's eager `VStack` to `LazyVStack`, deferring offscreen dashboard card construction without changing layout, actions or data.
+- Build `51342034087` is queued on the macOS runner. Test `51342033857` was cancelled according to owner policy. IPA v113 is pending; v112 remains the latest green IPA. No SQL was run or is pending, flags are unchanged, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device and full screenshot artifact review remain unverified.
+
 ## 2026-12-22, Codex continued
 
 - Owner said: “Let’s keep going.” Commit `a816fb3` adds a compact Money Plan entry to Inicio, linked to the existing Plan de dinero screen. This improves discoverability without duplicating calculations, persistence or network behavior.
