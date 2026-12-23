@@ -100,6 +100,11 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - SQL run or pending: none. Flags unchanged. New user data files: none. The saved view list is a UserDefaults preference, not financial data; receipts and transactions continue using existing cleanup on sign out, Delete account and Erase local data.
 - Not verified on a physical device: v98, low confidence receipt confirmation, currency hints, saved view filtering, accessibility and private mode.
 
+## 2026-12-23, Codex continued
+
+- Owner direction: "ok let's keep building". Commit `471575b` disambiguates the SpendingMix rollup label as `Otros gastos agrupados` with the English entry `Grouped other spending`; the user's saved `Otros` category and all money, storage and import behavior remain unchanged.
+- Build `51240399209` is queued on the macOS runner for the app head. Test `51240399161` was cancelled according to owner policy. IPA v112 is pending; v111 remains the latest green IPA. No SQL was run or is pending, flags are unchanged, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device and full screenshot artifact review remain unverified.
+
 ## 2026-12-22, Codex continued
 
 - Owner said: “Let’s keep going.” Commit `a816fb3` adds a compact Money Plan entry to Inicio, linked to the existing Plan de dinero screen. This improves discoverability without duplicating calculations, persistence or network behavior.
