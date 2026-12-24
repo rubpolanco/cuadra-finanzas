@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `1f96612`, Codemagic config `84fe308`, marketing version 1.1, IPA v113 remains the latest delivered IPA by owner direction. v115 fixes bulk category undo markers without changing money or stored formats. Build `51465914961` is queued and Test `51465914945` is running. No v115 IPA is available yet.
+Current session status: app code `9218720`, Codemagic config `0679865`, marketing version 1.1. IPA v115 is the latest delivered IPA from Codemagic build `6b2c67742ec2fb6a1d43fce5`; it is stored in `ipa-native/v115` and `ipa-native/latest` with SHA256 `1CF800AB4FFBF6ADCD7FAAE7D7F2A255032703A410E486B7E5E4A930DC892ABE`. The build passed after pinning Codemagic to its Liquid Glass compatible Xcode and exposing the existing correction persistence helper to the bulk restore extension. No money or stored formats changed.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -61,6 +61,11 @@ Built and on main, all CI green, none of it verified on a device:
 - `c9fe929` and `49aa7a2` add feature #9, receipt extraction review. Vision parsing now hints currency and calculates confidence; scans below 80 percent require an explicit confirmation before the transaction can be saved, and all fields remain editable. They add feature #10, six local saved transaction views for PayPal, international accounts, subscriptions, debt payments, household entries and needs review, with a small manager to restore or remove views. No receipt format, transaction format, money math, migration, network call or new user data file changed. Build `50963568259` completed green. IPA v98 is stored in `ipa-native/v98` and copied to `ipa-native/latest`; SHA256 `E970CEE9FBA177D69D71ABBF2832FEEFBD7F45F89CA4AE70644683953DFDAEA1`. Test was not used as a release gate by owner request.
 
 ## Current session additions
+
+- Commit `4e39af7` briefly pinned Codemagic to Xcode 16.4 for a retry; that build failed because Cuadra uses Liquid Glass APIs unavailable in Xcode 16.4. Commit `0679865` restored `xcode: latest`, which selected Xcode 27.2 and supports those APIs.
+- Commit `9218720` changes only the access level of the existing `saveCorrections()` helper so `BulkEdit.swift` can persist its already existing correction cleanup. Codemagic build `6b2c67742ec2fb6a1d43fce5` completed green and published `CuadraNative.ipa`.
+- IPA v115 is stored in `ipa-native/v115/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`. SHA256: `1CF800AB4FFBF6ADCD7FAAE7D7F2A255032703A410E486B7E5E4A930DC892ABE`.
+- No SQL was run or is pending, no flags changed, and no new files store user data. Existing sign out, Delete account and Erase local data cleanup is unchanged. Test and screenshot workflows were not used as release gates by owner direction. Physical-device installation and full screenshot review remain unverified.
 
 - `8759e82` closes a receipt review bypass: low confidence extraction now requires confirmation even when the user chooses not to keep the receipt photo. Build `50966145378` completed green. IPA v99 is stored in `ipa-native/v99`; SHA256 `91D6C4951A25B7AE3C35FE8B33E2A2F32CD2D0741701A0386413278CBA606167`.
 - `eb394da` restores the translucent material on the primary tab bar with the same system material path used by the settings sheet, allowing iOS 26 to render native Liquid Glass while keeping the iOS 18 fallback. Build `50966930383` completed green. IPA v100 is stored in `ipa-native/v100` and copied to `ipa-native/latest`; SHA256 `9CD81B74FA4740E5DA98FAA2077189F85E692BF71FEEC57777D79B46CBB8D3AD`.

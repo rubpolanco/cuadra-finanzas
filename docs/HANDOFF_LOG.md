@@ -100,6 +100,14 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - SQL run or pending: none. Flags unchanged. New user data files: none. The saved view list is a UserDefaults preference, not financial data; receipts and transactions continue using existing cleanup on sign out, Delete account and Erase local data.
 - Not verified on a physical device: v98, low confidence receipt confirmation, currency hints, saved view filtering, accessibility and private mode.
 
+## 2026-12-23, Codex Codemagic v115
+
+- Owner decision: "keep building features and fixes for v115, let's forget on building 114" and then requested that Codemagic create and download v115.
+- Commits: `4e39af7` temporarily pinned Codemagic to Xcode 16.4 for a retry; that build failed because Liquid Glass APIs are unavailable there. `0679865` restored `xcode: latest`, selecting Xcode 27.2. `9218720` made the existing `saveCorrections()` helper accessible to the bulk restore extension, fixing the only compiler error without changing behavior or stored data.
+- Codemagic build `6b2c67742ec2fb6a1d43fce5` completed green. The unsigned IPA was downloaded and stored at `ipa-native/v115/CuadraNative.ipa`, then copied to `ipa-native/latest/CuadraNative.ipa`. SHA256: `1CF800AB4FFBF6ADCD7FAAE7D7F2A255032703A410E486B7E5E4A930DC892ABE`.
+- No SQL was run or is pending. Flags, entitlements, migrations, money math, stored formats, SDKs and app network calls are unchanged. No new files store user data; existing sign out, Delete account and Erase local data cleanup is unchanged.
+- Test and screenshot workflows were not used as release gates by owner direction. Physical-device installation, Spanish layout, Dynamic Type, VoiceOver, private mode and full screenshot artifact review remain unverified.
+
 ## 2026-12-23, Codex continued
 
 - Owner direction: "ok let's keep building". Commit `471575b` disambiguates the SpendingMix rollup label as `Otros gastos agrupados` with the English entry `Grouped other spending`; the user's saved `Otros` category and all money, storage and import behavior remain unchanged.
