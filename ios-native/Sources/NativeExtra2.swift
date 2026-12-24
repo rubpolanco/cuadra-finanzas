@@ -322,11 +322,11 @@ struct BudgetEditSheet: View {
                     } header: { Text("Sugerencias") } footer: { Text("Solo se aplican si las eliges. No cambian tus movimientos.") }
                         .listRowBackground(RowGlass())
                 }
-                Section("Vista del plan") {
+                Section {
                     LabeledContent("Gastos fijos", value: moneyText(fixedPlan))
                     LabeledContent("Gastos flexibles", value: moneyText(flexiblePlan))
                     LabeledContent("Categorías con rollover", value: "\(rollovers.values.filter { $0 }.count)")
-                } footer: { Text("Usa esta vista para equilibrar lo esencial y lo que puede variar.") }
+                } header: { Text("Vista del plan") } footer: { Text("Usa esta vista para equilibrar lo esencial y lo que puede variar.") }
                     .listRowBackground(RowGlass())
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
