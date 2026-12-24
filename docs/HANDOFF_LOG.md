@@ -315,3 +315,10 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Local feature, still unpushed: the budget editor can add a custom category name to the draft and persist it through the existing budget save. No new category table, migration, network call or user-data file was added. No CI or IPA was started.
 
 - Local feature, still unpushed: Presupuesto now opens a temporary monthly review sheet with counts for unreviewed transactions, categories over plan and spending without a matching budget line. No new state is saved and no CI or IPA was started.
+
+## 2026-12-24, Codex Codemagic v116
+
+- Commit `3a16c1b` fixes the budget editor rollover toggle compile error by using the valid SwiftUI `.labelsHidden()` modifier and an explicit VoiceOver label. The first Codemagic attempt failed at `NativeExtra2.swift:320`; the retry completed green as Codemagic build `6b2d4cad2ec2fb6a1d44665c`.
+- IPA v116 was downloaded from Codemagic and stored at `ipa-native/v116/CuadraNative.ipa`; the same file was copied to `ipa-native/latest/CuadraNative.ipa`. Size is 6,549,617 bytes and SHA256 is `9486E22F411E0B971FADFBA466BB010B6BA1710529BAEC8CEAA8DE2B30074947`. The IPA is unsigned.
+- No money math, stored formats, migrations, entitlements, flags, network calls, SDKs or user-data files changed. Existing sign out, Delete account and Erase local data cleanup is unchanged. SQL run or pending: none. Owner decision: “adelante construyendo la mas reciente, hazlo en codemagic”.
+- Physical-device install, screenshots, full bilingual visual review, Dynamic Type and VoiceOver behavior remain unverified. The Codemagic artifact itself is verified by download and hash.

@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `9218720`, Codemagic config `0679865`, marketing version 1.1. IPA v115 is the latest delivered IPA from Codemagic build `6b2c67742ec2fb6a1d43fce5`; it is stored in `ipa-native/v115` and `ipa-native/latest` with SHA256 `1CF800AB4FFBF6ADCD7FAAE7D7F2A255032703A410E486B7E5E4A930DC892ABE`. The build passed after pinning Codemagic to its Liquid Glass compatible Xcode and exposing the existing correction persistence helper to the bulk restore extension. No money or stored formats changed.
+Current session status: app code `3a16c1b`, Codemagic config `0679865`, marketing version 1.1. IPA v116 is the latest delivered IPA from Codemagic build `6b2d4cad2ec2fb6a1d44665c`; it is stored in `ipa-native/v116` and `ipa-native/latest` with SHA256 `9486E22F411E0B971FADFBA466BB010B6BA1710529BAEC8CEAA8DE2B30074947`. The build includes the rollover toggle accessibility fix and passed after correcting the SwiftUI `labelsHidden` call. No money, stored formats, migrations, flags, network calls, SDKs or user-data files changed.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -188,6 +188,10 @@ Built and on main, all CI green, none of it verified on a device:
 
 - Commit `84fe308` adds root `codemagic.yaml` workflow `cuadra-native-unsigned`. It runs XcodeGen, the same native `xcodebuild` command, ad hoc entitlement signing and unsigned IPA packaging on a Codemagic macOS M2 machine. It adds no SDK, network call in the app, secret, entitlement or stored data.
 - Owner must connect `rubpolanco/cuadra-finanzas` in Codemagic and start `cuadra-native-unsigned`. No Codemagic build has been run from this session, so no v114 IPA is available yet. Physical-device behavior and screenshot artifact review remain unverified.
+
+## v116 Codemagic build
+
+- Commit `3a16c1b` fixes the rollover toggle accessibility modifier in the budget editor. The first Codemagic attempt failed at `NativeExtra2.swift:320` because `labelsHidden` was passed a Boolean; the corrected call uses `.labelsHidden()` with an explicit VoiceOver label. Manual Codemagic build `6b2d4cad2ec2fb6a1d44665c` completed green and published the unsigned IPA. IPA v116 is stored in `ipa-native/v116` and copied to `ipa-native/latest`; SHA256 `9486E22F411E0B971FADFBA466BB010B6BA1710529BAEC8CEAA8DE2B30074947`. Physical-device, screenshot artifact, full bilingual visual and Dynamic Type review remain unverified.
 
 ## v115 bulk edit undo fix
 
