@@ -1,5 +1,19 @@
 import SwiftUI
 
+enum ReconciliationState {
+    private static let prefix = "cuadra.reconciliation.checked."
+
+    static func load(uid: String?, month: String = Fmt.month.string(from: Date()), defaults: UserDefaults = .standard) -> Set<String> {
+        guard let uid, !uid.isEmpty else { return [] }
+        return Set(defaults.stringArray(forKey: prefix + uid + "." + month) ?? [])
+    }
+
+    static func save(_ ids: Set<String>, uid: String?, month: String = Fmt.month.string(from: Date()), defaults: UserDefaults = .standard) {
+        guard let uid, !uid.isEmpty else { return }
+        defaults.set(Array(ids).sorted(), forKey: prefix + uid + "." + month)
+    }
+}
+
 /// A focused review surface for comparing recorded account balances with a statement.
 /// It deliberately stays local and reuses the existing reconciliation write path.
 struct ReconciliationCenterView: View {
@@ -46,8 +60,10 @@ struct ReconciliationCenterView: View {
             .sheet(item: $selected) { account in
                 ReconcileSheet(account: account) {
                     checked.insert(key(for: account))
+                    ReconciliationState.save(checked, uid: store.activeUid)
                 }
             }
+            .onAppear { checked = ReconciliationState.load(uid: store.activeUid) }
         }
     }
 

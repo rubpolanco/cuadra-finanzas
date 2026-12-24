@@ -1638,3 +1638,5 @@
 "La proyección no incluye cuentas o pagos sin tipo de cambio." = "The projection excludes accounts or payments without an exchange rate.";
 "Tiempo estimado" = "Estimated time";
 "%lld meses" = "%lld months";
+"Ingresos registrados" = "Recorded income";
+"Saldos de cuentas y moneda" = "Account balances and currency";
