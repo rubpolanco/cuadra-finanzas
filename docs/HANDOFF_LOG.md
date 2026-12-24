@@ -329,3 +329,9 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Iteration 2 commit 229973d adds explainable forecast change reasons to the cash-flow confidence card and shows estimated goal timing in months. Added GoalScenarioTests for extra contributions and adverse income or debt changes. Money remains integer cents; no stored formats, migrations, entitlements, flags, network calls, SDKs or user-data files changed.
 - No SQL was run. Existing sign out, Delete account and Erase local data cleanup is unchanged. No Codemagic build or IPA was started by design; the six-build pause is active and four iterations remain.
 - CI is not run locally because Swift is unavailable. Physical-device behavior, screenshots, full bilingual visual review, Dynamic Type and VoiceOver behavior for these changes remain unverified.
+
+## 2026-12-24, Codex six-iteration batch, iteration 3
+
+- Commit e943c12 fixes debt payment overages: if a payment is larger than the outstanding balance, the applied payment, stored payment history and new balance now use the same integer-cent amount. Added DebtPaymentTests. This is a consistency correction, not a stored-format change.
+- No SQL was run. No new user-data file, network call, SDK, entitlement, migration or flag was added. Existing sign out, Delete account and Erase local data cleanup is unchanged.
+- No CI, Codemagic build or IPA was started; the six-build pause remains active with three iterations left. Physical-device, screenshot, bilingual, Dynamic Type and VoiceOver verification remain pending.
