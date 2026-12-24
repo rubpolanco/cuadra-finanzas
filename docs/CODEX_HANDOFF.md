@@ -62,6 +62,9 @@ Built and on main, all CI green, none of it verified on a device:
 
 ## Current session additions
 
+- Working tree feature pass: the budget editor now offers display-only recommendations from the last three completed months, with per-category apply actions, plus a fixed versus flexible plan summary and rollover count. Recommendations use whole cents through `BudgetMath.averageCents`; no transaction, budget, migration or network format changed. A focused `BudgetMathTests` case covers the average helper.
+- CI has not run yet because this session has no Swift toolchain; the latest green release remains Codemagic v115 (`6b2c67742ec2fb6a1d43fce5`). No IPA was requested in this pass. Localization entries were added for every new Spanish string. Physical-device, screenshot, Dynamic Type and VoiceOver review of this new sheet remain pending.
+
 - Commit `4e39af7` briefly pinned Codemagic to Xcode 16.4 for a retry; that build failed because Cuadra uses Liquid Glass APIs unavailable in Xcode 16.4. Commit `0679865` restored `xcode: latest`, which selected Xcode 27.2 and supports those APIs.
 - Commit `9218720` changes only the access level of the existing `saveCorrections()` helper so `BulkEdit.swift` can persist its already existing correction cleanup. Codemagic build `6b2c67742ec2fb6a1d43fce5` completed green and published `CuadraNative.ipa`.
 - IPA v115 is stored in `ipa-native/v115/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`. SHA256: `1CF800AB4FFBF6ADCD7FAAE7D7F2A255032703A410E486B7E5E4A930DC892ABE`.

@@ -245,6 +245,23 @@ struct BudgetEditSheet: View {
     private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
     private var income: Double { Aggregates.totals(store.transactions, monthPrefix: Fmt.month.string(from: Date())) { store.converted($0, from: $1) }.income }
     private var assigned: Double { categories.reduce(0) { $0 + (Double((texts[$1] ?? "").replacingOccurrences(of: ",", with: ".")) ?? 0) } }
+    private var historyMonths: [String] {
+        let calendar = Calendar.current
+        return (1...3).compactMap { offset in
+            guard let date = calendar.date(byAdding: .month, value: -offset, to: Date()) else { return nil }
+            return Fmt.month.string(from: date)
+        }
+    }
+    private func recommendation(for category: String) -> Int? {
+        let aliases = Catalog.budgetCategories(for: category)
+        let samples = historyMonths.map { month in
+            Cents.from(Aggregates.spent(in: aliases, monthPrefix: month, store.transactions) { store.converted($0, from: $1) })
+        }.filter { $0 > 0 }
+        return BudgetMath.averageCents(samples)
+    }
+    private var fixedCategories: Set<String> { ["Vivienda", "Hogar y servicios", "Salud" ] }
+    private var fixedPlan: Double { categories.filter { fixedCategories.contains($0) }.reduce(0) { $0 + (Double((texts[$1] ?? "").replacingOccurrences(of: ",", with: ".")) ?? 0) } }
+    private var flexiblePlan: Double { max(0, assigned - fixedPlan) }
     private func saveTapped() {
         let formatter = Fmt.month
                             let items = categories.map { category in (category: category, cents: BudgetMath.plannedCents(texts[category] ?? ""), rollover: rollovers[category] ?? false) }
@@ -278,6 +295,39 @@ struct BudgetEditSheet: View {
                         }
                     }
                 }.listRowBackground(RowGlass())
+                if categories.contains(where: { recommendation(for: $0) != nil }) {
+                    Section {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Basado en tus últimos tres meses")
+                                .font(.ui(.caption, .semibold))
+                                .foregroundStyle(theme.muted)
+                            ForEach(categories, id: \.self) { category in
+                                if let cents = recommendation(for: category) {
+                                    HStack(spacing: 10) {
+                                        Circle().fill(categoryColor(category)).frame(width: 8, height: 8)
+                                        Text(tr(category)).font(.ui(.subheadline, .medium))
+                                        Spacer(minLength: 6)
+                                        Text(moneyText(Double(cents) / 100)).font(.ui(.subheadline, .semibold)).monospacedDigit()
+                                        Button("Usar") { texts[category] = String(format: "%.2f", Double(cents) / 100) }
+                                            .font(.ui(.caption, .semibold))
+                                            .foregroundStyle(theme.accent)
+                                            .buttonStyle(.borderless)
+                                    }
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityHint("Aplica este promedio al plan")
+                                }
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    } header: { Text("Sugerencias") } footer: { Text("Solo se aplican si las eliges. No cambian tus movimientos.") }
+                        .listRowBackground(RowGlass())
+                }
+                Section("Vista del plan") {
+                    LabeledContent("Gastos fijos", value: moneyText(fixedPlan))
+                    LabeledContent("Gastos flexibles", value: moneyText(flexiblePlan))
+                    LabeledContent("Categorías con rollover", value: "\(rollovers.values.filter { $0 }.count)")
+                } footer: { Text("Usa esta vista para equilibrar lo esencial y lo que puede variar.") }
+                    .listRowBackground(RowGlass())
             }
             .sheetBackdrop().dismissKeyboardOnScroll()
             .navigationTitle("Editar presupuesto")

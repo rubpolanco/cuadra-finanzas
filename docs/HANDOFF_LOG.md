@@ -283,3 +283,9 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 
 - Owner decision: "keep building features and fixes for v115, let's forget on building 114". Commit `1f96612` fixes bulk category Undo so only markers introduced by that action are removed; existing manual markers remain protected. Added a focused regression test. No money math, stored format, migration, network call, SDK, flag or user-data file changed.
 - Build `51465914961` is queued. Test `51465914945` is running and has completed checkout, Xcode selection, XcodeGen and simulator selection so far. No IPA was downloaded or delivered. SQL run or pending: none. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device, screenshot, Spanish layout, Dynamic Type and VoiceOver behavior remain unverified.
+
+## 2026-12-24, Codex budget polish
+
+- Working tree changes add budget recommendations from the last three completed months in `BudgetEditSheet`. Each category can be applied independently, and a plan summary separates fixed expenses, flexible expenses and rollover categories. Recommendations are display-only until the owner taps Use and saves the existing plan.
+- `BudgetMath.averageCents` keeps the helper in integer cents and has a focused test. No money math outside this new display helper, stored formats, migrations, flags, network calls, SDKs or user-data files changed. Every new Spanish string has an English localization entry.
+- CI has not run yet because the local machine has no Swift toolchain. The latest green release remains Codemagic v115 (`6b2c67742ec2fb6a1d43fce5`); no IPA was requested in this pass. SQL run or pending: none. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device behavior, screenshots, Dynamic Type, VoiceOver, private mode and bilingual visual review for this sheet remain unverified.

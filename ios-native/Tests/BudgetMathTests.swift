@@ -15,6 +15,11 @@ import Testing
         #expect(BudgetMath.carryIn(rollover: true, planned: 0, spentLastMonth: 0) == 0)
     }
 
+    @Test func averageCentsStaysInWholeCents() {
+        #expect(BudgetMath.averageCents([100, 201, 302]) == 201)
+        #expect(BudgetMath.averageCents([]) == nil)
+    }
+
     @Test func assignStateFollowsIncomeMinusPlan() {
         #expect(BudgetMath.assignState(income: 1_000, planned: 1_200) == .over)
         #expect(BudgetMath.assignState(income: 1_000, planned: 1_000) == .balanced)
