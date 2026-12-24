@@ -335,3 +335,9 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Commit e943c12 fixes debt payment overages: if a payment is larger than the outstanding balance, the applied payment, stored payment history and new balance now use the same integer-cent amount. Added DebtPaymentTests. This is a consistency correction, not a stored-format change.
 - No SQL was run. No new user-data file, network call, SDK, entitlement, migration or flag was added. Existing sign out, Delete account and Erase local data cleanup is unchanged.
 - No CI, Codemagic build or IPA was started; the six-build pause remains active with three iterations left. Physical-device, screenshot, bilingual, Dynamic Type and VoiceOver verification remain pending.
+
+## 2026-12-24, Codex six-iteration batch, iteration 4
+
+- Commit 12e89b7 persists recurring review queue decisions per signed-in or local user, so findings marked as reviewed do not reappear on every visit. Added RecurringReviewTests to confirm user scoping. Receipt extraction and saved transaction views were reviewed and already cover confirmation, PayPal, international accounts, subscriptions, debt payments, household and needs-review filters, so no duplicate implementation was added.
+- No SQL was run. No new network call, SDK, entitlement, migration or user-data file was added; the preference is UserDefaults only and is scoped by user id. Existing sign out, Delete account and Erase local data cleanup remains unchanged.
+- No CI, Codemagic build or IPA was started; the six-build pause remains active with two iterations left. Physical-device, screenshot, bilingual, Dynamic Type and VoiceOver verification remain pending.
