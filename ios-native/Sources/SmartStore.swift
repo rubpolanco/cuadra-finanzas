@@ -5,7 +5,8 @@ extension Store {
 
     func reloadCorrections() { corrections = activeUid.flatMap { Persistence.loadCorrections(uid: $0) } ?? CorrectionLog() }
 
-    private func saveCorrections() {
+    // Shared with the bulk restore path so local correction cleanup is persisted.
+    func saveCorrections() {
         guard !isDemo, let uid = activeUid else { return }
         if !Persistence.saveCorrections(corrections, uid: uid) { storageFailed = true }
     }
