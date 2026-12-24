@@ -313,3 +313,5 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Local feature, still unpushed: existing custom budget category names now remain visible in the budget list and editor, alongside the standard lines. The feature only reads current and previous budget rows and adds no persistence schema. No CI or IPA was started.
 
 - Local feature, still unpushed: the budget editor can add a custom category name to the draft and persist it through the existing budget save. No new category table, migration, network call or user-data file was added. No CI or IPA was started.
+
+- Local feature, still unpushed: Presupuesto now opens a temporary monthly review sheet with counts for unreviewed transactions, categories over plan and spending without a matching budget line. No new state is saved and no CI or IPA was started.

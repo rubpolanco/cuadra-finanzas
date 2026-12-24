@@ -1622,3 +1622,14 @@
 "La categoría se guardará junto con tu plan al pulsar Guardar." = "The category will be saved with your plan when you tap Save.";
 "Nombre de categoría" = "Category name";
 "Categoría personalizada" = "Custom category";
+"Asigna una categoría para verlos en el presupuesto" = "Assign a category to see it in the budget";
+"Sin pendientes" = "No pending items";
+"Revisión" = "Review";
+"Movimientos sin revisar" = "Transactions to review";
+"%lld puntos necesitan atención" = "%lld items need attention";
+"Revisión del mes" = "Monthly review";
+"Confirma categoría y cuenta" = "Confirm the category and account";
+"Categorías excedidas" = "Categories over plan";
+"Puntos necesitan atención" = "Items need attention";
+"Ajusta el plan o revisa el gasto" = "Adjust the plan or review the spending";
+"Gastos sin categoría de plan" = "Spending without a budget category";

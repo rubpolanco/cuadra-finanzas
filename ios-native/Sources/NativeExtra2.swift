@@ -394,6 +394,55 @@ struct BudgetEditSheet: View {
     private func bindingBool(for category: String) -> Binding<Bool> { Binding(get: { rollovers[category] ?? false }, set: { rollovers[category] = $0 }) }
 }
 
+struct BudgetReviewSheet: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.cuadraTheme) private var theme
+    private var month: String { Fmt.month.string(from: Date()) }
+    private var unreviewed: Int { store.transactions.filter { $0.occurredOn.hasPrefix(month) && !$0.reviewed }.count }
+    private var overPlan: Int {
+        store.budgets.filter { row in
+            let spent = Aggregates.spent(in: Catalog.budgetCategories(for: row.category), monthPrefix: month, store.transactions) { store.converted($0, from: $1) }
+            return spent > Double(row.plannedCents) / 100
+        }.count
+    }
+    private var unplanned: Int {
+        let planned = Set(store.budgets.map(\.category))
+        return Catalog.frequent(store.transactions.filter { $0.occurredOn.hasPrefix(month) && $0.amount < 0 }, income: false, limit: 100)
+            .filter { category in
+                !planned.contains(category) && !store.budgets.contains { row in Catalog.budgetCategories(for: row.category).contains(category) }
+            }.count
+    }
+    private var total: Int { unreviewed + overPlan + unplanned }
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Revisión del mes").font(.ui(.title2, .bold)).foregroundStyle(theme.ink)
+                        Text(total == 0 ? "Todo está al día." : trf("%lld puntos necesitan atención", total)).font(.ui(.subheadline)).foregroundStyle(total == 0 ? theme.incomeText : theme.muted)
+                    }
+                    .padding(18).frame(maxWidth: .infinity, alignment: .leading).noticeCard(16)
+                    reviewRow(icon: "checkmark.circle", title: "Movimientos sin revisar", count: unreviewed, note: "Confirma categoría y cuenta")
+                    reviewRow(icon: "exclamationmark.triangle", title: "Categorías excedidas", count: overPlan, note: "Ajusta el plan o revisa el gasto")
+                    reviewRow(icon: "questionmark.circle", title: "Gastos sin categoría de plan", count: unplanned, note: "Asigna una categoría para verlos en el presupuesto")
+                }.padding(16)
+            }
+            .background(AuroraBackground())
+            .navigationTitle("Revisión")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
+        }
+    }
+    private func reviewRow(icon: String, title: String, count: Int, note: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).font(.ui(.headline)).foregroundStyle(count == 0 ? theme.incomeText : theme.orange).frame(width: 32, height: 32).background((count == 0 ? theme.incomeText : theme.orange).opacity(0.12), in: Circle())
+            VStack(alignment: .leading, spacing: 3) { Text(title).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text(count == 0 ? "Sin pendientes" : note).font(.ui(.caption)).foregroundStyle(theme.muted) }
+            Spacer(minLength: 8)
+            Text("\(count)").font(.ui(.headline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
+        }.padding(14).noticeCard(14).accessibilityElement(children: .combine)
+    }
+}
+
 /// Statement close, first day to buy and days to pay, as on the web.
 func closingInfo(_ debt: Debt) -> String? {
     guard let closingDay = debt.closingDay else { return nil }
