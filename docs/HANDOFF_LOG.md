@@ -289,3 +289,8 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Working tree changes add budget recommendations from the last three completed months in `BudgetEditSheet`. Each category can be applied independently, and a plan summary separates fixed expenses, flexible expenses and rollover categories. Recommendations are display-only until the owner taps Use and saves the existing plan.
 - `BudgetMath.averageCents` keeps the helper in integer cents and has a focused test. No money math outside this new display helper, stored formats, migrations, flags, network calls, SDKs or user-data files changed. Every new Spanish string has an English localization entry.
 - CI has not run yet because the local machine has no Swift toolchain. The latest green release remains Codemagic v115 (`6b2c67742ec2fb6a1d43fce5`); no IPA was requested in this pass. SQL run or pending: none. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device behavior, screenshots, Dynamic Type, VoiceOver, private mode and bilingual visual review for this sheet remain unverified.
+
+## 2026-12-24, Codex Impeccable doctor
+
+- Owner approved the Impeccable compaction. `DESIGN.md` is now the generated 130 byte map and the original 3697 byte design system is preserved at `.impeccable/design-full.md`.
+- This was documentation maintenance only. No app code, money math, stored formats, migrations, flags, network calls, SDKs or user-data files changed. CI was not triggered; the latest green release remains Codemagic v115. SQL run or pending: none. Device behavior remains unverified.

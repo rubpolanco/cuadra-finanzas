@@ -62,6 +62,7 @@ Built and on main, all CI green, none of it verified on a device:
 
 ## Current session additions
 
+- Impeccable doctor was run against the repo. With owner approval, `DESIGN.md` was compacted to a 130 byte map and the complete 3697 byte source moved to `.impeccable/design-full.md`; no product code or visual behavior changed.
 - Working tree feature pass: the budget editor now offers display-only recommendations from the last three completed months, with per-category apply actions, plus a fixed versus flexible plan summary and rollover count. Recommendations use whole cents through `BudgetMath.averageCents`; no transaction, budget, migration or network format changed. A focused `BudgetMathTests` case covers the average helper.
 - CI has not run yet because this session has no Swift toolchain; the latest green release remains Codemagic v115 (`6b2c67742ec2fb6a1d43fce5`). No IPA was requested in this pass. Localization entries were added for every new Spanish string. Physical-device, screenshot, Dynamic Type and VoiceOver review of this new sheet remain pending.
 
