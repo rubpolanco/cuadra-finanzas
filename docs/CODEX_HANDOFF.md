@@ -1,6 +1,13 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code f43d22f plus an uncommitted five-iteration batch in progress. IPA v117 remains the latest delivered artifact. Iterations 1 through 4 add user-scoped Home paycheck placement, reversible per-pay-date dismissal for estimated paycheck cards, cash-flow event filters, and an explainable Plan priority card showing active debt and open goal context. Iteration 5 completed the local static audit and localization review; no build is being started until the owner authorizes the final Codemagic run after this batch is reviewed. The artifact is unsigned and still needs physical-device verification.
+Current session status: five-iteration batch complete on app code 7f53d08. The batch adds user-scoped Home paycheck placement, reversible per-pay-date dismissal for estimated paycheck cards, cash-flow event filters, and an explainable Plan priority card showing active debt and open goal context, followed by a security, localization and scope audit. Codemagic build 6b2d872c2ec2fb6a1d448244 is green and IPA v118 is stored locally. The artifact is unsigned and still needs physical-device verification.
+
+## Current session additions
+
+- Commits `8415171` and `7f53d08` complete the five requested feature slices. The first Codemagic attempt `6b2d86172ec2fb6a1d4481bc` failed on a missing return in `PaycheckStore.swift`; `7f53d08` corrected it and the successful retry is `6b2d872c2ec2fb6a1d448244`.
+- IPA v118 is stored at `ipa-native/v118/CuadraNative.ipa` and `ipa-native/latest/CuadraNative.ipa`, unsigned, 6,593,667 bytes, SHA256 `537649BA899772C04980110D110E0F1CFE5F078E7D01B8950278393581ED8238`.
+- No money math, stored formats, migrations, entitlements, flags, network calls, SDKs or SQL changed. No SQL was run or is pending. New UserDefaults preferences for Home-card placement and paycheck dismissal are user-scoped and are removed by the existing sign-out, Delete account and Erase local data cleanup paths.
+- Dynamic Type, VoiceOver, private mode, screenshot rendering, bilingual visual layout and physical-device behavior remain unverified on hardware.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
