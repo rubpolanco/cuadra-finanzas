@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code 129e303, Codemagic v116 remains the latest delivered IPA, and the six-iteration batch is complete locally. Iterations covered paycheck candidates, forecast confidence, debt payment consistency, recurring review persistence, and explainable net worth plus reconciliation. Final audit is in progress before the next single IPA build.
+Current session status: app code f43d22f, Codemagic build 6b2d4cad2ec2fb6a1d44665c completed green and IPA v117 is the latest delivered artifact. The six-iteration batch and final local visual, security and performance audit are complete. Iterations covered paycheck candidates, forecast confidence, debt payment consistency, recurring review persistence, and explainable net worth plus reconciliation. The artifact is unsigned and still needs physical-device verification.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
