@@ -1633,3 +1633,8 @@
 "Puntos necesitan atención" = "Items need attention";
 "Ajusta el plan o revisa el gasto" = "Adjust the plan or review the spending";
 "Gastos sin categoría de plan" = "Spending without a budget category";
+"Incluye gasto variable estimado de %@ por día." = "Includes estimated variable spending of %@ per day.";
+"No hay movimientos futuros confirmados para mover la línea." = "There are no confirmed future movements to move the line.";
+"La proyección no incluye cuentas o pagos sin tipo de cambio." = "The projection excludes accounts or payments without an exchange rate.";
+"Tiempo estimado" = "Estimated time";
+"%lld meses" = "%lld months";

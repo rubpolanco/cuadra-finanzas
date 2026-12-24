@@ -142,6 +142,16 @@ struct CashFlowView: View {
             if result.skipped.isEmpty == false {
                 Label(trf("Falta una tasa para: %@", result.skipped.joined(separator: ", ")), systemImage: "questionmark.circle.fill").foregroundStyle(theme.warnText)
             }
+            Divider().overlay(theme.line)
+            Text("Por qué cambió").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+            if result.paceCentsPerDay > 0 {
+                Text(trf("Incluye gasto variable estimado de %@ por día.", moneyText(Double(result.paceCentsPerDay) / 100))).foregroundStyle(theme.muted)
+            } else if scheduled == 0 && result.skipped.isEmpty {
+                Text("No hay movimientos futuros confirmados para mover la línea.").foregroundStyle(theme.muted)
+            }
+            if !result.skipped.isEmpty {
+                Text("La proyección no incluye cuentas o pagos sin tipo de cambio.").foregroundStyle(theme.warnText)
+            }
         }
         .font(.ui(.caption, .semibold))
         .fixedSize(horizontal: false, vertical: true)

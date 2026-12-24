@@ -24,6 +24,9 @@ struct GoalScenarioSheet: View {
                 }
                 Section("Resultado") {
                     LabeledContent("Aporte mensual", value: moneyText(Double(result.monthlyCents) / 100, currency: goal.currency))
+                    if let months = result.months, months > 0 {
+                        LabeledContent("Tiempo estimado", value: trf("%lld meses", months))
+                    }
                     if let finish = result.finish {
                         LabeledContent("Llegas a la meta", value: finish.formatted(.dateTime.month(.wide).year().locale(AppLanguage.current.locale)))
                     } else {
