@@ -242,6 +242,7 @@ struct BudgetEditSheet: View {
     @State private var rollovers: [String: Bool] = [:]
     @State private var gate = SaveGate()
     @Environment(\.cuadraTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
     private var income: Double { Aggregates.totals(store.transactions, monthPrefix: Fmt.month.string(from: Date())) { store.converted($0, from: $1) }.income }
     private var assigned: Double { categories.reduce(0) { $0 + (Double((texts[$1] ?? "").replacingOccurrences(of: ",", with: ".")) ?? 0) } }
@@ -306,9 +307,9 @@ struct BudgetEditSheet: View {
                     ForEach(categories, id: \.self) { category in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(tr(category)).fontWeight(.semibold) }
-                            HStack {
+                            (dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))) {
                                 TextField(trf("Plan (%@)", Money.symbol), text: binding(for: category)).keyboardType(.decimalPad)
-                                Toggle("Rollover", isOn: bindingBool(for: category)).labelsHidden()
+                                Toggle("Rollover", isOn: bindingBool(for: category)).labelsHidden(!dynamicTypeSize.isAccessibilitySize)
                             }
                             Text(LocalizedStringKey(rollovers[category] == true ? "El sobrante pasa al mes siguiente" : "Sin rollover")).font(.ui(.caption)).foregroundStyle(.secondary)
                         }

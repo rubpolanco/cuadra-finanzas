@@ -308,3 +308,4 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - No money math, stored format, migration, flag, network call, SDK or user-data file changed. No CI or IPA was started for this slice. SQL run or pending: none. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device, screenshots, Dynamic Type and VoiceOver remain unverified.
 
 - Local follow-up, still unpushed to honor the three-build pause: the budget editor can copy the previous month's existing plan into its draft form, including rollover toggles. It remains unsaved until the existing Save action. No CI or IPA was started.
+- Local accessibility polish, still unpushed: the plan amount and rollover controls stack at accessibility Dynamic Type sizes and reveal the rollover label, preventing compressed controls. No CI or IPA was started.
