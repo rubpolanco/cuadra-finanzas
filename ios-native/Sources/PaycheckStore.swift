@@ -56,7 +56,7 @@ extension Store {
         // A recent income without a recurring definition is not enough evidence to call it a paycheck.
         // Keep the pure detector's fallback for its standalone use, but never surface that guess in the app.
         guard recurringItems.contains(where: { $0.active && $0.type == "income" }) else { return [] }
-        PaycheckPlan.detect(transactions: transactions, recurring: recurringItems, today: now, convert: paycheckConvert, calendar: calendar)
+        return PaycheckPlan.detect(transactions: transactions, recurring: recurringItems, today: now, convert: paycheckConvert, calendar: calendar)
     }
 
     /// The paycheck the screen and Ask work on: the first one without a confirmed plan, else the first one.
