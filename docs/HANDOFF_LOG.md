@@ -294,3 +294,8 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 
 - Owner approved the Impeccable compaction. `DESIGN.md` is now the generated 130 byte map and the original 3697 byte design system is preserved at `.impeccable/design-full.md`.
 - This was documentation maintenance only. No app code, money math, stored formats, migrations, flags, network calls, SDKs or user-data files changed. CI was not triggered; the latest green release remains Codemagic v115. SQL run or pending: none. Device behavior remains unverified.
+
+## 2026-12-24, Codex budget health
+
+- Commit pending: the budget screen gains a compact health card that flags categories over plan or with recent spending but no plan. It is derived from existing data, session-only, and read-only until the user edits the plan. New English localization entries were added.
+- No stored format, money math, migration, flag, network call, SDK or user-data file changed. CI will be the compile and test check because Swift is unavailable locally. SQL run or pending: none. Existing cleanup on sign out, Delete account and Erase local data is unchanged. Physical-device, screenshots, Dynamic Type and VoiceOver behavior remain unverified.

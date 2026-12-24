@@ -1611,3 +1611,7 @@
 "Gastos fijos" = "Fixed expenses"
 "Aplica este promedio al plan" = "Apply this average to the plan"
 "Vista del plan" = "Plan view"
+
+"Salud del presupuesto" = "Budget health"
+"Tu plan está alineado con tus gastos recientes." = "Your plan is aligned with your recent spending."
+"%lld categorías necesitan revisión" = "%lld categories need review"

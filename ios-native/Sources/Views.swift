@@ -514,6 +514,27 @@ struct BudgetsView: View {
         return Aggregates.spent(in: aliases, monthPrefix: monthPrefix ?? monthKey, store.transactions) { store.converted($0, from: $1) }
     }
     private var lastMonthKey: String { Fmt.month.string(from: Calendar.current.date(byAdding: .month, value: -1, to: Date()) ?? Date()) }
+    private var historyMonths: [String] {
+        (1...3).compactMap { offset in
+            guard let date = Calendar.current.date(byAdding: .month, value: -offset, to: Date()) else { return nil }
+            return Fmt.month.string(from: date)
+        }
+    }
+    private func historicalAverage(_ category: String) -> Int? {
+        let aliases = Catalog.budgetCategories(for: category)
+        let samples = historyMonths.map { month in
+            Cents.from(Aggregates.spent(in: aliases, monthPrefix: month, store.transactions) { store.converted($0, from: $1) })
+        }.filter { $0 > 0 }
+        return BudgetMath.averageCents(samples)
+    }
+    private var attentionCategories: [String] {
+        categories.filter { category in
+            let plan = store.budgets.first { $0.category == category }?.plannedCents ?? 0
+            let used = Cents.from(spent(category))
+            let history = historicalAverage(category) ?? 0
+            return used > plan || (plan == 0 && history > 0)
+        }
+    }
     private func carry(_ category: String, planned: Double) -> Double {
         // Last month's own plan when it was saved; otherwise this month's stands in for it.
         let lastPlan = store.lastMonthBudgets.first { $0.category == category }.map { Double($0.plannedCents) / 100 } ?? planned
@@ -546,6 +567,30 @@ struct BudgetsView: View {
                     }
                     Button { showPaycheck = true } label: { Label("Plan de tu pago", systemImage: "banknote").font(.ui(.subheadline, .semibold)).lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44) }
                         .glassButton()
+                    if !store.budgets.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label("Salud del presupuesto", systemImage: attentionCategories.isEmpty ? "checkmark.circle.fill" : "eye.circle.fill")
+                                .font(.ui(.subheadline, .semibold))
+                                .foregroundStyle(attentionCategories.isEmpty ? theme.incomeText : theme.orange)
+                            if attentionCategories.isEmpty {
+                                Text("Tu plan está alineado con tus gastos recientes.")
+                                    .font(.ui(.caption))
+                                    .foregroundStyle(theme.muted)
+                            } else {
+                                Text(trf("%lld categorías necesitan revisión", attentionCategories.count))
+                                    .font(.ui(.caption, .semibold))
+                                    .foregroundStyle(theme.ink)
+                                Text(attentionCategories.map(tr).joined(separator: " · "))
+                                    .font(.ui(.caption))
+                                    .foregroundStyle(theme.muted)
+                                    .lineLimit(2)
+                            }
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .noticeCard(14)
+                        .accessibilityElement(children: .combine)
+                    }
                     if store.budgets.isEmpty {
                         EmptyState(icon: "chart.pie", title: "Define tu presupuesto", message: "Asigna un monto a cada categoría y mira cuánto te queda en el mes.", action: "Definir presupuesto") { showBudgetEdit = true }
                     } else {
