@@ -1618,3 +1618,7 @@
 "Promedio reciente %@" = "Recent average %@";
 "Usar el plan anterior" = "Use last month's plan";
 "Carga el plan anterior sin guardarlo" = "Loads last month's plan without saving it";
+"Agregar categoría" = "Add category";
+"La categoría se guardará junto con tu plan al pulsar Guardar." = "The category will be saved with your plan when you tap Save.";
+"Nombre de categoría" = "Category name";
+"Categoría personalizada" = "Custom category";

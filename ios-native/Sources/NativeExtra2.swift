@@ -240,6 +240,8 @@ struct BudgetEditSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var texts: [String: String] = [:]
     @State private var rollovers: [String: Bool] = [:]
+    @State private var addedCategories: [String] = []
+    @State private var newCategoryText = ""
     @State private var gate = SaveGate()
     @Environment(\.cuadraTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -247,6 +249,7 @@ struct BudgetEditSheet: View {
     private var categories: [String] {
         var result = defaultCategories
         for category in (store.budgets + store.lastMonthBudgets).map(\.category) where !category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !result.contains(category) { result.append(category) }
+        for category in addedCategories where !result.contains(category) { result.append(category) }
         return result
     }
     private var income: Double { Aggregates.totals(store.transactions, monthPrefix: Fmt.month.string(from: Date())) { store.converted($0, from: $1) }.income }
@@ -320,6 +323,24 @@ struct BudgetEditSheet: View {
                         }
                     }
                 }.listRowBackground(RowGlass())
+                Section {
+                    HStack(spacing: 10) {
+                        TextField("Nombre de categoría", text: $newCategoryText)
+                            .textInputAutocapitalization(.sentences)
+                        Button {
+                            let name = newCategoryText.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard name.count >= 2, !categories.contains(name) else { return }
+                            addedCategories.append(name)
+                            texts[name] = ""
+                            newCategoryText = ""
+                        } label: {
+                            Image(systemName: "plus.circle.fill").font(.ui(.title3, .semibold))
+                        }
+                        .disabled(newCategoryText.trimmingCharacters(in: .whitespacesAndNewlines).count < 2 || categories.contains(newCategoryText.trimmingCharacters(in: .whitespacesAndNewlines)))
+                        .accessibilityLabel("Agregar categoría")
+                    }
+                } header: { Text("Categoría personalizada") } footer: { Text("La categoría se guardará junto con tu plan al pulsar Guardar.") }
+                    .listRowBackground(RowGlass())
                 if categories.contains(where: { recommendation(for: $0) != nil }) {
                     Section {
                         VStack(alignment: .leading, spacing: 10) {
