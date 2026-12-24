@@ -68,11 +68,18 @@ extension Store {
     /// The paycheck the Home card is about: nothing is confirmed for it and it arrived in the last 3 days or arrives within the next 3.
     func paycheckForCard(now: Date = Date(), calendar: Calendar = .current) -> PaycheckPlan.Paycheck? {
         let today = calendar.startOfDay(for: now)
+        let dismissed = PaycheckDismissals.dates(uid: activeUid)
         return paycheckCandidates(now: now, calendar: calendar).first { check in
+            guard !dismissed.contains(PaycheckSettings.key(check.date, calendar: calendar)) else { return false }
             guard paycheck.confirmed[PaycheckSettings.key(check.date, calendar: calendar)] == nil else { return false }
             let away = calendar.dateComponents([.day], from: today, to: check.date).day ?? 99
             return check.expected ? away <= 3 : true
         }
+    }
+
+    /// Hides one paycheck card without deleting or changing its transaction or recurring income.
+    func dismissPaycheckCard(on date: Date, calendar: Calendar = .current) {
+        PaycheckDismissals.add(PaycheckSettings.key(date, calendar: calendar), uid: activeUid)
     }
 
     func paycheckNextDate(after payDate: Date, calendar: Calendar = .current) -> Date {

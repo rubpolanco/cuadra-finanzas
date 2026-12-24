@@ -769,7 +769,8 @@ final class Store: ObservableObject {
     /// Signs out and deletes this account's data from the phone, including writes not yet uploaded.
     /// Screens go through SignOutFlow first, which uploads and asks; call this directly only after the user agreed.
     func signOutAll() {
-        if let uid = client.userId { Persistence.clear(uid: uid, receiptsBase: receiptsBase); Persistence.removeUnreadable(uid: uid) }
+        if let uid = client.userId { Persistence.clear(uid: uid, receiptsBase: receiptsBase); Persistence.removeUnreadable(uid: uid); HomeCardPreferences.clear(uid: uid); PaycheckDismissals.clear(uid: uid) }
+        if isLocal { HomeCardPreferences.clear(uid: "local"); PaycheckDismissals.clear(uid: "local") }
         Store.removeBackupFiles()
         Task { await Reminders.clear(); await UnusualNotice.cancelAll() }
         Task { await PaycheckNotice.clear() }

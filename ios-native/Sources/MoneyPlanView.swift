@@ -55,6 +55,7 @@ struct MoneyPlanView: View {
                     if output.hasData {
                         routeHeader
                         routeCard
+                        priorityCard
                         nextCard
                         actionRow
                         signalCard
@@ -145,6 +146,34 @@ struct MoneyPlanView: View {
             }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(18)
+    }
+
+    private var priorityCard: some View {
+        let debt = store.debts.filter { $0.currentCents > 0 }.reduce(0.0) { $0 + store.converted(Double($1.currentCents) / 100, from: $1.currency) }
+        let openGoals = store.goals.filter { $0.targetCents > $0.currentCents }.count
+        let title = forecast.firstNegativeDate == nil ? "Mantén la ruta" : "Protege tu saldo"
+        let message = forecast.firstNegativeDate == nil
+            ? (debt > 0 ? "Puedes seguir el flujo y priorizar tus deudas activas." : "No hay una alerta inmediata en tu proyección.")
+            : "Revisa el primer movimiento que baja tu saldo antes de aumentar aportes o pagos."
+        return VStack(alignment: .leading, spacing: 10) {
+            Label(title, systemImage: forecast.firstNegativeDate == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .font(.ui(.headline)).foregroundStyle(forecast.firstNegativeDate == nil ? theme.incomeText : theme.warnText)
+            Text(message).font(.ui(.subheadline)).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+            AdaptiveTiles {
+                planMetric("Deuda activa", moneyText(debt), warn: debt > 0)
+                planMetric("Metas abiertas", "\(openGoals)", warn: false)
+            }
+        }
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard(18)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func planMetric(_ title: String, _ value: String, warn: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(LocalizedStringKey(title)).font(.ui(.caption)).foregroundStyle(theme.muted)
+            Text(value).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(warn ? theme.orange : theme.ink).privacy(privateMode)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var actionRow: some View {

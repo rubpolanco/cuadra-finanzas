@@ -42,6 +42,15 @@ struct PaycheckCard: View {
                 .accessibilityHint(Text("Abre el plan de tu pago"))
             }
             .buttonStyle(.plain)
+            .overlay(alignment: .topTrailing) {
+                Menu {
+                    Button("Ocultar este pago", systemImage: "eye.slash") { store.dismissPaycheckCard(on: check.date) }
+                } label: {
+                    Image(systemName: "ellipsis.circle").font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.muted).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Opciones del pago")
+                .padding(6)
+            }
             .sheet(isPresented: $show) { PaycheckPlanView() }
         }
     }

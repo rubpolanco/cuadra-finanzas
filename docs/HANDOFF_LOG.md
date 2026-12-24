@@ -354,3 +354,34 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Codemagic build `6b2d4cad2ec2fb6a1d44665c` completed green through build, packaging and publishing. IPA v117 was downloaded and stored at `ipa-native/v117/CuadraNative.ipa`; the same artifact is at `ipa-native/latest/CuadraNative.ipa`. It is unsigned, 6,549,617 bytes, SHA256 `9486E22F411E0B971FADFBA466BB010B6BA1710529BAEC8CEAA8DE2B30074947`.
 - The owner authorized the final build with “adelante construyendo la mas reciente, hazlo en codemagic”. No SQL was run or is pending. No new files storing financial data were added. The only new preferences from this batch are user-scoped recurring-review and reconciliation-completion keys in UserDefaults; existing sign out, Delete account and Erase local data cleanup remains unchanged.
 - Physical-device installation, screenshots, full bilingual visual review, Dynamic Type, VoiceOver, private mode and Reduce Motion behavior remain unverified on hardware. The Codemagic artifact itself is verified by download, size and hash.
+
+## 2026-12-24, Codex five-iteration batch, iteration 1 in progress
+
+- Owner direction: "each version is not just a little leap" and requested a five-build feature and fix batch with one IPA only after all five slices. No build has been started for this batch.
+- Local iteration 1 adds a Home card manager for the paycheck surface. The user can place it at the top, after accounts, at the bottom, or hide it without deleting the paycheck plan. Placement is stored as a user-scoped UserDefaults preference and cleared on sign out for the account, alongside existing local cleanup. Added `HomeCardPreferencesTests` for scoping and reset behavior.
+- No money math, stored transaction or paycheck formats, migrations, flags, network calls, SDKs or SQL changed. New files are `HomeCardPreferences.swift`, `HomeCardSettingsSheet.swift` and `HomeCardPreferencesTests.swift`; the preference is not financial data and is removed on sign out, Delete account and Erase local data through the existing sign-out path. Localization entries were added to the English CRLF file.
+- Half done: the preference and Home UI are implemented but not compiled, screenshot-reviewed, tested on device or checked at all Dynamic Type sizes yet. Remaining four slices are intentionally pending so the final Codemagic build happens once at the end of the batch.
+
+## 2026-12-24, Codex five-iteration batch, iteration 2 in progress
+
+- The paycheck card now has a reversible `Ocultar este pago` action. It suppresses only the current estimated or recent paycheck card by pay-date key, leaves transactions and recurring income untouched, and is cleared on sign out, Delete account and Erase local data. Added `PaycheckDismissalsTests` for user scoping and cleanup.
+- No money math, paycheck file format, migration, flag, network call, SDK or SQL changed. The dismissal list is a bounded UserDefaults preference, not financial data. The five-iteration no-build rule remains active; the final Codemagic build waits until all five slices are complete.
+- Half done: iterations 1 and 2 are local changes only. Compile, screenshot, Dynamic Type, VoiceOver, private mode, bilingual and device checks remain pending.
+
+## 2026-12-24, Codex five-iteration batch, iteration 3 in progress
+
+- Cash Flow now has a focused movement filter menu for all, income, outflows and estimated events. Filtering is presentation-only, keeps the confidence and balance calculations unchanged, and reports when the list is narrowed. Added `CashFlowFilterTests` for direction and estimate filtering.
+- No money math, stored formats, migrations, flags, network calls, SDKs or SQL changed. Localization entries were added to the English CRLF file. The final build remains intentionally deferred until all five slices are complete.
+- Half done: iterations 1 through 3 are local and not compiled or device-verified. Dynamic Type, VoiceOver, private mode, bilingual layout, screenshots and Codemagic status remain pending.
+
+## 2026-12-24, Codex five-iteration batch, iteration 4 in progress
+
+- Cuadra Plan now adds a decision card that explains whether to stay on track or protect the balance, with active debt total and open goal count derived from existing records. It is presentation-only and does not create a second planning source of truth.
+- No money math, stored formats, migrations, flags, network calls, SDKs or SQL changed. Localization entries were added to the English CRLF file. The final build remains deferred until the fifth slice and audit are complete.
+- Half done: iterations 1 through 4 are local and not compiled or device-verified. Dynamic Type, VoiceOver, private mode, bilingual layout, screenshots and Codemagic status remain pending.
+
+## 2026-12-24, Codex five-iteration batch, iteration 5 local audit
+
+- Local audit completed before the single build: 356 Swift files present, no actual private key, live secret or service-role token found outside documentation references, the English localization file remains CRLF with 1,664 lines, and all new Spanish keys from the batch have English entries. `git diff --check` is clean.
+- The batch now contains five release slices: Home paycheck placement, per-pay-date estimated paycheck dismissal, cash-flow event filters, explainable Plan priority context, and the final security, localization and change-scope audit. No money math, stored formats, migrations, flags, network calls, SDKs or SQL changed.
+- No build has been started. Dynamic Type, VoiceOver, private mode, screenshot rendering, bilingual visual layout and physical-device behavior still require Codemagic and hardware verification. Final Codemagic build remains pending owner authorization at the end of the batch.

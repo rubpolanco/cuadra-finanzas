@@ -6,6 +6,27 @@ private func cashDate(_ date: Date, weekday: Bool = false) -> String {
     return weekday ? date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(locale)) : date.formatted(.dateTime.day().month(.abbreviated).locale(locale))
 }
 
+enum CashFlowEventFilter: String, CaseIterable, Identifiable {
+    case all, income, outflow, estimated
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .all: return "Todos"
+        case .income: return "Entradas"
+        case .outflow: return "Salidas"
+        case .estimated: return "Estimados"
+        }
+    }
+    func matches(_ event: CashFlowForecast.Event) -> Bool {
+        switch self {
+        case .all: return true
+        case .income: return event.cents > 0
+        case .outflow: return event.cents < 0
+        case .estimated: return event.isEstimate
+        }
+    }
+}
+
 /// Home card: where the balance is heading this month. Tap opens the full forecast.
 struct ForecastCard: View {
     @EnvironmentObject var store: Store
@@ -78,6 +99,7 @@ struct CashFlowView: View {
     @State private var ninety = false
     @State private var overrides = CashFlowSettings.overrides()
     @State private var lowText = CashFlowSettings.lowFieldText()
+    @State private var eventFilter: CashFlowEventFilter = .all
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var lowCents: Int { Cents.from(Double(lowText.replacingOccurrences(of: ",", with: ".")) ?? 0) }
@@ -124,11 +146,27 @@ struct CashFlowView: View {
         }
         tile("Saldo más bajo", money(low.balanceCents), detail: trf("el %@", cashDate(low.date)), warn: low.balanceCents < 0)
         drivers(r, events: events, days: shownDays.count - 1)
-        eventList(events)
+        eventFilterMenu
+        eventList(events.filter(eventFilter.matches), total: events.count)
         if let reserved = store.paycheckReserved() {
             Text(trf("Reservado de tu pago hasta el %@: %@. Cuadra no paga por ti.", cashDate(reserved.until), money(reserved.cents))).font(.ui(.footnote)).foregroundStyle(theme.muted).privacy(privateMode)
         }
         Text("Es una estimación hecha con tus propios datos, no con datos del banco.").font(.ui(.footnote)).foregroundStyle(theme.muted)
+    }
+
+    private var eventFilterMenu: some View {
+        Menu {
+            ForEach(CashFlowEventFilter.allCases) { filter in
+                Button { eventFilter = filter } label: {
+                    if filter == eventFilter { Label(LocalizedStringKey(filter.title), systemImage: "checkmark") }
+                    else { Text(LocalizedStringKey(filter.title)) }
+                }
+            }
+        } label: {
+            Label(trf("Movimientos: %@", tr(eventFilter.title)), systemImage: "line.3.horizontal.decrease.circle")
+                .font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent)
+        }
+        .accessibilityLabel("Filtrar movimientos")
     }
 
     private func confidence(_ result: CashFlowForecast.Result, events: [CashFlowForecast.Event]) -> some View {
@@ -232,7 +270,7 @@ struct CashFlowView: View {
             .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func eventList(_ events: [CashFlowForecast.Event]) -> some View {
+    @ViewBuilder private func eventList(_ events: [CashFlowForecast.Event], total: Int) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Próximos movimientos").font(.ui(.headline)).foregroundStyle(theme.ink)
             if events.isEmpty {
@@ -249,7 +287,7 @@ struct CashFlowView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            if events.count > 40 { Text(trf("Y %lld más.", events.count - 40)).font(.ui(.footnote)).foregroundStyle(theme.muted) }
+            if total > events.count { Text(trf("Mostrando %lld de %lld movimientos.", events.count, total)).font(.ui(.footnote)).foregroundStyle(theme.muted) }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
     }
