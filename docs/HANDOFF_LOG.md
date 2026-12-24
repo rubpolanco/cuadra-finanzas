@@ -299,3 +299,4 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 
 - Commit pending: the budget screen gains a compact health card that flags categories over plan or with recent spending but no plan. It is derived from existing data, session-only, and read-only until the user edits the plan. New English localization entries were added.
 - No stored format, money math, migration, flag, network call, SDK or user-data file changed. CI will be the compile and test check because Swift is unavailable locally. SQL run or pending: none. Existing cleanup on sign out, Delete account and Erase local data is unchanged. Physical-device, screenshots, Dynamic Type and VoiceOver behavior remain unverified.
+- The prior `c17728d` Build and Test failed at Xcode localization parsing because the append script omitted semicolons. The new entries were repaired before the `b7279c5` push; fresh CI is pending.

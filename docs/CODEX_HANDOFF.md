@@ -64,6 +64,7 @@ Built and on main, all CI green, none of it verified on a device:
 
 - Impeccable doctor was run against the repo. With owner approval, `DESIGN.md` was compacted to a 130 byte map and the complete 3697 byte source moved to `.impeccable/design-full.md`; no product code or visual behavior changed.
 - The budget screen now shows a session-only health card that flags categories over plan or without a plan but with recent spending. It derives from existing transactions and budgets, uses the existing integer-cent helper and adds no persistence or new source of truth.
+- The first CI run for `c17728d` failed because the localization append script omitted semicolons in new `.strings` entries. The entries were corrected before this health-card push; the new head needs a fresh Build and Test result.
 - Working tree feature pass: the budget editor now offers display-only recommendations from the last three completed months, with per-category apply actions, plus a fixed versus flexible plan summary and rollover count. Recommendations use whole cents through `BudgetMath.averageCents`; no transaction, budget, migration or network format changed. A focused `BudgetMathTests` case covers the average helper.
 - CI has not run yet because this session has no Swift toolchain; the latest green release remains Codemagic v115 (`6b2c67742ec2fb6a1d43fce5`). No IPA was requested in this pass. Localization entries were added for every new Spanish string. Physical-device, screenshot, Dynamic Type and VoiceOver review of this new sheet remain pending.
 
