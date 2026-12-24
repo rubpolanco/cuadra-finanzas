@@ -1616,3 +1616,5 @@
 "Tu plan está alineado con tus gastos recientes." = "Your plan is aligned with your recent spending.";
 "%lld categorías necesitan revisión" = "%lld categories need review";
 "Promedio reciente %@" = "Recent average %@";
+"Usar el plan anterior" = "Use last month's plan";
+"Carga el plan anterior sin guardarlo" = "Loads last month's plan without saving it";

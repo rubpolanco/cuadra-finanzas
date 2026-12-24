@@ -262,6 +262,15 @@ struct BudgetEditSheet: View {
     private var fixedCategories: Set<String> { ["Vivienda", "Hogar y servicios", "Salud" ] }
     private var fixedPlan: Double { categories.filter { fixedCategories.contains($0) }.reduce(0) { $0 + (Double((texts[$1] ?? "").replacingOccurrences(of: ",", with: ".")) ?? 0) } }
     private var flexiblePlan: Double { max(0, assigned - fixedPlan) }
+    private var canCopyLastPlan: Bool { !store.lastMonthBudgets.isEmpty }
+    private func copyLastPlan() {
+        for category in categories {
+            if let row = store.lastMonthBudgets.first(where: { $0.category == category }) {
+                texts[category] = String(format: "%.2f", Double(row.plannedCents) / 100)
+                rollovers[category] = row.rollover ?? false
+            }
+        }
+    }
     private func saveTapped() {
         let formatter = Fmt.month
                             let items = categories.map { category in (category: category, cents: BudgetMath.plannedCents(texts[category] ?? ""), rollover: rollovers[category] ?? false) }
@@ -282,6 +291,16 @@ struct BudgetEditSheet: View {
                     }
                     .accessibilityElement(children: .combine)
                     Text(LocalizedStringKey(abs(left) < 0.005 ? "Todo tu dinero tiene un destino." : (left < 0 ? "Asignaste más de lo que ganaste este mes." : "Todavía queda dinero sin destino."))).font(.ui(.caption)).foregroundStyle(.secondary)
+                    if canCopyLastPlan {
+                        Button { copyLastPlan() } label: {
+                            Label("Usar el plan anterior", systemImage: "arrow.counterclockwise")
+                                .font(.ui(.subheadline, .semibold))
+                                .frame(maxWidth: .infinity, minHeight: 40)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(theme.accent)
+                        .accessibilityHint("Carga el plan anterior sin guardarlo")
+                    }
                 } header: { Text("Presupuesto base cero") }.listRowBackground(RowGlass())
                 Section("Asigna todo tu dinero") {
                     ForEach(categories, id: \.self) { category in
