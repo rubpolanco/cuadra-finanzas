@@ -309,3 +309,5 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 
 - Local follow-up, still unpushed to honor the three-build pause: the budget editor can copy the previous month's existing plan into its draft form, including rollover toggles. It remains unsaved until the existing Save action. No CI or IPA was started.
 - Local accessibility polish, still unpushed: the plan amount and rollover controls stack at accessibility Dynamic Type sizes and reveal the rollover label, preventing compressed controls. No CI or IPA was started.
+
+- Local feature, still unpushed: existing custom budget category names now remain visible in the budget list and editor, alongside the standard lines. The feature only reads current and previous budget rows and adds no persistence schema. No CI or IPA was started.

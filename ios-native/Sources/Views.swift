@@ -507,7 +507,12 @@ struct BudgetsView: View {
     @State private var showBudgetEdit = false
     @State private var showPaycheck = false
     @State private var showMove = UserDefaults.standard.string(forKey: "cuadra.sheet") == "envelope"
-    private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
+    private let defaultCategories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
+    private var categories: [String] {
+        var result = defaultCategories
+        for category in store.budgets.map(\.category) where !category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !result.contains(category) { result.append(category) }
+        return result
+    }
     private var monthKey: String { let f = Fmt.month; return f.string(from: Date()) }
     private func spent(_ category: String, monthPrefix: String? = nil) -> Double {
         let aliases = Catalog.budgetCategories(for: category)

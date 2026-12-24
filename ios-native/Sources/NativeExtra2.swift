@@ -243,7 +243,12 @@ struct BudgetEditSheet: View {
     @State private var gate = SaveGate()
     @Environment(\.cuadraTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    private let categories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
+    private let defaultCategories = ["Vivienda", "Alimentación", "Transporte", "Hogar y servicios", "Salud", "Vida y ocio", "Educación", "Entretenimiento"]
+    private var categories: [String] {
+        var result = defaultCategories
+        for category in (store.budgets + store.lastMonthBudgets).map(\.category) where !category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !result.contains(category) { result.append(category) }
+        return result
+    }
     private var income: Double { Aggregates.totals(store.transactions, monthPrefix: Fmt.month.string(from: Date())) { store.converted($0, from: $1) }.income }
     private var assigned: Double { categories.reduce(0) { $0 + (Double((texts[$1] ?? "").replacingOccurrences(of: ",", with: ".")) ?? 0) } }
     private var historyMonths: [String] {
