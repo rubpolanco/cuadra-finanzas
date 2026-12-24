@@ -53,6 +53,9 @@ extension Store {
 
     /// Paychecks to plan, best first. See `PaycheckPlan.detect`.
     func paycheckCandidates(now: Date = Date(), calendar: Calendar = .current) -> [PaycheckPlan.Paycheck] {
+        // A recent income without a recurring definition is not enough evidence to call it a paycheck.
+        // Keep the pure detector's fallback for its standalone use, but never surface that guess in the app.
+        guard recurringItems.contains(where: { $0.active && $0.type == "income" }) else { return [] }
         PaycheckPlan.detect(transactions: transactions, recurring: recurringItems, today: now, convert: paycheckConvert, calendar: calendar)
     }
 

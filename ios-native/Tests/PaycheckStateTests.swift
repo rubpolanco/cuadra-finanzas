@@ -14,6 +14,13 @@ struct PaycheckStateTests {
     private var cal: Calendar { .current }
     private func day(_ y: Int, _ m: Int, _ d: Int) -> Date { cal.date(from: DateComponents(year: y, month: m, day: d))! }
 
+    @Test func oneOffIncomeDoesNotBecomeAnAppPaycheckCandidate() {
+        let store = signedIn("unit-test-pay-candidate")
+        defer { store.signOutAll() }
+        store.transactions = [Tx(id: nil, merchant: "Transferencia", category: "Ingresos", accountName: "Main", amountCents: 100_000, currency: Money.base, occurredOn: "2027-01-15", reviewed: true)]
+        #expect(store.paycheckCandidates(now: day(2027, 1, 15), calendar: cal).isEmpty)
+    }
+
     // MARK: State
 
     @Test func settingsRoundTripAndOldFilesDecode() throws {

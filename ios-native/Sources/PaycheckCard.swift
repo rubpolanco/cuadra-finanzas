@@ -27,6 +27,11 @@ struct PaycheckCard: View {
                         Text("Tu próximo pago").font(.ui(.footnote, .semibold)).foregroundStyle(theme.muted)
                     }
                     Text(title).font(.ui(.headline)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+                    if check.expected {
+                        Label("Estimado", systemImage: "questionmark.circle")
+                            .font(.ui(.caption, .semibold))
+                            .foregroundStyle(theme.muted)
+                    }
                     Text(amount).font(.sora(size: 26, .bold)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).privacy(privateMode)
                     Label("Planificar", systemImage: "chevron.right").labelStyle(TrailingIconLabel()).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent)
                 }
