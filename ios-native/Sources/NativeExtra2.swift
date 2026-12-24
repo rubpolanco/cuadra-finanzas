@@ -317,7 +317,9 @@ struct BudgetEditSheet: View {
                             HStack { Circle().fill(categoryColor(category)).frame(width: 10, height: 10); Text(tr(category)).fontWeight(.semibold) }
                             (dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))) {
                                 TextField(trf("Plan (%@)", Money.symbol), text: binding(for: category)).keyboardType(.decimalPad)
-                                Toggle("Rollover", isOn: bindingBool(for: category)).labelsHidden(!dynamicTypeSize.isAccessibilitySize)
+                                Toggle("Rollover", isOn: bindingBool(for: category))
+                                    .labelsHidden()
+                                    .accessibilityLabel("Rollover")
                             }
                             Text(LocalizedStringKey(rollovers[category] == true ? "El sobrante pasa al mes siguiente" : "Sin rollover")).font(.ui(.caption)).foregroundStyle(.secondary)
                         }
