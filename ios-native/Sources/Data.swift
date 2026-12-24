@@ -1084,13 +1084,16 @@ final class Store: ObservableObject {
     func payDebt(_ debt: Debt, amount: Double) async {
         let cents = Cents.from(amount)
         guard cents > 0, let index = debts.firstIndex(where: { $0.id == debt.id }) else { return }
-        let newBalance = max(0, debts[index].currentCents - cents)
+        // Never record more than the outstanding balance. The displayed balance and payment history must agree.
+        let appliedCents = min(cents, debts[index].currentCents)
+        guard appliedCents > 0 else { return }
+        let newBalance = debts[index].currentCents - appliedCents
         debts[index].currentCents = newBalance
         let paymentId = UUID().uuidString
-        if let id = debt.id { debtPayments.insert(DebtPayment(id: paymentId, debtId: id, amountCents: cents, paidOn: todayString()), at: 0) }
+        if let id = debt.id { debtPayments.insert(DebtPayment(id: paymentId, debtId: id, amountCents: appliedCents, paidOn: todayString()), at: 0) }
         if isDemo { return }
         guard let uid = activeUid, let id = debt.id else { return }
-        await queue("POST", "/rest/v1/debt_payments", ["id": paymentId, "user_id": uid, "debt_id": id, "amount_cents": cents, "paid_on": todayString()], upsert: true)
+        await queue("POST", "/rest/v1/debt_payments", ["id": paymentId, "user_id": uid, "debt_id": id, "amount_cents": appliedCents, "paid_on": todayString()], upsert: true)
         await queue("PATCH", "/rest/v1/debts?id=eq.\(id)", ["current_balance_cents": newBalance])
     }
 }
