@@ -600,6 +600,7 @@ struct BudgetsView: View {
                             let carried = carry(category, planned: basePlan)
                             let planned = basePlan + carried
                             let used = spent(category)
+                            let recentAverage = historicalAverage(category)
                             VStack(alignment: .leading, spacing: 8) {
                                 let name = HStack { CategoryTile(category: category, size: 30); Text(tr(category)).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink) }
                                 let left = Text(planned - used < 0 ? moneyText(planned - used) : trf("Quedan %@", moneyText(planned - used))).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(planned - used < 0 ? theme.dangerText : theme.ink).lineLimit(1)
@@ -618,9 +619,10 @@ struct BudgetsView: View {
                                 let near = Label("Casi al límite", systemImage: "exclamationmark.circle.fill").font(.ui(.caption, .semibold)).foregroundStyle(theme.warnText)
                                 let nearLimit = planned > 0 && used >= planned * 0.85 && used <= planned
                                 let planText = Text(carried > 0 ? trf("Plan %@ + %@ del mes pasado", moneyText(basePlan), moneyText(carried)) : trf("Plan %@", moneyText(planned))).font(.ui(.caption)).foregroundStyle(theme.muted)
+                                let historyText = recentAverage.map { Text(trf("Promedio reciente %@", moneyText(Double($0) / 100))).font(.ui(.caption)).foregroundStyle(theme.muted) }
                                 ViewThatFits(in: .horizontal) {
-                                    HStack { spentText; if planned > 0 && used > planned { over } else if nearLimit { near }; Spacer(); planText }
-                                    VStack(alignment: .leading, spacing: 2) { spentText; if planned > 0 && used > planned { over } else if nearLimit { near }; planText }
+                                    HStack { spentText; if planned > 0 && used > planned { over } else if nearLimit { near }; Spacer(); planText; if let historyText { historyText } }
+                                    VStack(alignment: .leading, spacing: 2) { spentText; if planned > 0 && used > planned { over } else if nearLimit { near }; planText; if let historyText { historyText } }
                                 }
                             }.padding(14).accessibilityElement(children: .combine)
                             .overlay(alignment: .bottom) { if category != categories.last { Divider().overlay(theme.line).padding(.horizontal, 14) } }

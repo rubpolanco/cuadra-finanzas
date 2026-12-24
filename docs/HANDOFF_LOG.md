@@ -301,3 +301,8 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - No stored format, money math, migration, flag, network call, SDK or user-data file changed. CI will be the compile and test check because Swift is unavailable locally. SQL run or pending: none. Existing cleanup on sign out, Delete account and Erase local data is unchanged. Physical-device, screenshots, Dynamic Type and VoiceOver behavior remain unverified.
 - The prior `c17728d` Build and Test failed at Xcode localization parsing because the append script omitted semicolons. The new entries were repaired before the `b7279c5` push; fresh CI is pending.
 - Build and Test for `c75e62b` then failed at `NativeExtra2.swift:325` because Swift could not infer the `Section` content initializer. The section now uses explicit header and footer closures before the next push.
+
+## 2026-12-24, Codex budget history polish
+
+- Owner direction: "vamos a saltarnos 3 builds". A local, unpushed polish adds the recent three-month average beside each budget row when data exists, so the plan is explainable at a glance. It reuses `BudgetMath.averageCents` and adds one English localization entry.
+- No money math, stored format, migration, flag, network call, SDK or user-data file changed. No CI or IPA was started for this slice. SQL run or pending: none. Existing sign out, Delete account and Erase local data cleanup is unchanged. Physical-device, screenshots, Dynamic Type and VoiceOver remain unverified.
