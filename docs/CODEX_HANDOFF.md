@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: app code `3a16c1b`, Codemagic config `0679865`, marketing version 1.1. IPA v116 is the latest delivered IPA from Codemagic build `6b2d4cad2ec2fb6a1d44665c`; it is stored in `ipa-native/v116` and `ipa-native/latest` with SHA256 `9486E22F411E0B971FADFBA466BB010B6BA1710529BAEC8CEAA8DE2B30074947`. The build includes the rollover toggle accessibility fix and passed after correcting the SwiftUI `labelsHidden` call. No money, stored formats, migrations, flags, network calls, SDKs or user-data files changed.
+Current session status: app code 129e303, Codemagic v116 remains the latest delivered IPA, and the six-iteration batch is complete locally. Iterations covered paycheck candidates, forecast confidence, debt payment consistency, recurring review persistence, and explainable net worth plus reconciliation. Final audit is in progress before the next single IPA build.
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
@@ -38,7 +38,7 @@ Repo: GitHub `rubpolanco/cuadra-finanzas`, branch `main`. Brand: navy, blue, ora
 - Push hygiene: `git fetch` and rebase before each push, never force push, retry a hung push with `timeout 60 git push`. Two files with the same name break XcodeGen. Large SwiftUI bodies can time out the type checker, so split them. `Store` is `@MainActor`.
 - CI green BEFORE the next push, per slice. Past agents sometimes pushed ahead; that left `40b4bce` red in history.
 
-## 4. Current state (app code df99d0c, Build green, Test not used as a release gate)
+## 4. Current state (app code 129e303, six-iteration batch complete locally, final audit in progress)
 
 Built and on main, all CI green, none of it verified on a device:
 
