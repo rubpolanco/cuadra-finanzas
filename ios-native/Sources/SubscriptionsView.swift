@@ -31,6 +31,7 @@ struct SubscriptionsView: View {
             .navigationTitle("Suscripciones")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
+            .onAppear { reviewed = RecurringReview.reviewed(uid: store.activeUid) }
         }
     }
 
@@ -46,7 +47,10 @@ struct SubscriptionsView: View {
                             Image(systemName: finding.icon).foregroundStyle(theme.orange).frame(width: 24)
                             VStack(alignment: .leading, spacing: 2) { Text(finding.title).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink); Text(LocalizedStringKey(finding.detail)).font(.ui(.caption)).foregroundStyle(theme.muted) }
                             Spacer()
-                            Button("Revisado") { reviewed.insert(finding.id) }.font(.ui(.caption, .semibold)).foregroundStyle(theme.accent).buttonStyle(.plain)
+                            Button("Revisado") {
+                                reviewed.insert(finding.id)
+                                RecurringReview.saveReviewed(reviewed, uid: store.activeUid)
+                            }.font(.ui(.caption, .semibold)).foregroundStyle(theme.accent).buttonStyle(.plain)
                         }.frame(minHeight: 44)
                     }
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(theme.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(theme.line, lineWidth: 0.75))

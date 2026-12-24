@@ -8,6 +8,18 @@ enum RecurringReview {
         let icon: String
     }
 
+    private static let reviewedPrefix = "cuadra.recurringReview.reviewed."
+
+    static func reviewed(uid: String?, defaults: UserDefaults = .standard) -> Set<String> {
+        guard let uid, !uid.isEmpty else { return [] }
+        return Set(defaults.stringArray(forKey: reviewedPrefix + uid) ?? [])
+    }
+
+    static func saveReviewed(_ ids: Set<String>, uid: String?, defaults: UserDefaults = .standard) {
+        guard let uid, !uid.isEmpty else { return }
+        defaults.set(Array(ids).sorted(), forKey: reviewedPrefix + uid)
+    }
+
     static func make(transactions: [Tx], recurring: [RecurringItem], detected: [SubscriptionDetector.Subscription], now: Date = Date(), calendar: Calendar = .current) -> [Item] {
         var out: [Item] = []
         let known = Set(recurring.map { $0.name.lowercased() })
