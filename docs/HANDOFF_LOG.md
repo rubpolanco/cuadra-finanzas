@@ -322,3 +322,10 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - IPA v116 was downloaded from Codemagic and stored at `ipa-native/v116/CuadraNative.ipa`; the same file was copied to `ipa-native/latest/CuadraNative.ipa`. Size is 6,549,617 bytes and SHA256 is `9486E22F411E0B971FADFBA466BB010B6BA1710529BAEC8CEAA8DE2B30074947`. The IPA is unsigned.
 - No money math, stored formats, migrations, entitlements, flags, network calls, SDKs or user-data files changed. Existing sign out, Delete account and Erase local data cleanup is unchanged. SQL run or pending: none. Owner decision: “adelante construyendo la mas reciente, hazlo en codemagic”.
 - Physical-device install, screenshots, full bilingual visual review, Dynamic Type and VoiceOver behavior remain unverified. The Codemagic artifact itself is verified by download and hash.
+
+## 2026-12-24, Codex six-iteration batch, iterations 1 and 2
+
+- Iteration 1 commit acafb3e keeps one-off income from appearing as a paycheck candidate in the app while preserving the existing pure detector test. Added an app-state regression test and the existing estimate label remains visible.
+- Iteration 2 commit 229973d adds explainable forecast change reasons to the cash-flow confidence card and shows estimated goal timing in months. Added GoalScenarioTests for extra contributions and adverse income or debt changes. Money remains integer cents; no stored formats, migrations, entitlements, flags, network calls, SDKs or user-data files changed.
+- No SQL was run. Existing sign out, Delete account and Erase local data cleanup is unchanged. No Codemagic build or IPA was started by design; the six-build pause is active and four iterations remain.
+- CI is not run locally because Swift is unavailable. Physical-device behavior, screenshots, full bilingual visual review, Dynamic Type and VoiceOver behavior for these changes remain unverified.
