@@ -128,9 +128,33 @@ struct NetWorthView: View {
             Text("Por qué cambió").font(.ui(.headline)).foregroundStyle(theme.ink)
             Text("Desglose de los movimientos registrados frente al mes pasado.").font(.ui(.caption)).foregroundStyle(theme.muted)
             ForEach(reasons) { reason in
-                HStack { Text(LocalizedStringKey(reason.title)).foregroundStyle(theme.ink); Spacer(); Text((reason.cents >= 0 ? "+" : "−") + money(abs(reason.cents))).monospacedDigit().foregroundStyle(reason.cents >= 0 ? theme.incomeText : theme.warnText).privacy(privateMode) }
+                HStack(spacing: 10) {
+                    Image(systemName: reasonIcon(reason.id))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(reason.cents >= 0 ? theme.incomeText : theme.warnText)
+                        .frame(width: 30, height: 30)
+                        .background((reason.cents >= 0 ? theme.incomeText : theme.warnText).opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .accessibilityHidden(true)
+                    Text(LocalizedStringKey(reason.title)).foregroundStyle(theme.ink)
+                    Spacer(minLength: 8)
+                    Text((reason.cents >= 0 ? "+" : "−") + money(abs(reason.cents)))
+                        .monospacedDigit()
+                        .foregroundStyle(reason.cents >= 0 ? theme.incomeText : theme.warnText)
+                        .privacy(privateMode)
+                }
+                .frame(minHeight: 44)
             }
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(theme.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(theme.line, lineWidth: 0.75)).accessibilityElement(children: .combine)
+    }
+
+    private func reasonIcon(_ id: String) -> String {
+        switch id {
+        case "income": return "arrow.down.left"
+        case "spending": return "cart"
+        case "debt": return "creditcard"
+        case "assets": return "chart.line.uptrend.xyaxis"
+        default: return "arrow.left.arrow.right"
+        }
     }
 
     // MARK: Breakdown
