@@ -46,6 +46,10 @@ workflows:
             codesign --force --sign - --entitlements Config/CuadraWidget.entitlements Payload/Cuadra.app/PlugIns/CuadraWidget.appex
             codesign --force --sign - --entitlements Config/Cuadra.entitlements Payload/Cuadra.app
             zip -qry CuadraNative.ipa Payload
+            test -s CuadraNative.ipa
+            mkdir -p "$BITRISE_DEPLOY_DIR_PATH"
+            cp CuadraNative.ipa "$BITRISE_DEPLOY_DIR_PATH/CuadraNative.ipa"
     - deploy-to-bitrise-io@2:
         inputs:
-        - deploy_path_list: "$BITRISE_SOURCE_DIR/ios-native/CuadraNative.ipa"
+        - deploy_path_list: |-
+            $BITRISE_DEPLOY_DIR_PATH/CuadraNative.ipa
