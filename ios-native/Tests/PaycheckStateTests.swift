@@ -21,6 +21,14 @@ struct PaycheckStateTests {
         #expect(store.paycheckCandidates(now: day(2027, 1, 15), calendar: cal).isEmpty)
     }
 
+    @Test func paycheckCanIdentifyItsRecurringIncomeSourceForEditing() {
+        let store = signedIn("unit-test-pay-source")
+        defer { store.signOutAll() }
+        store.recurringItems = [RecurringItem(id: "salary", name: "Sueldo Acme", amountCents: 100_000, currency: Money.base, category: "Ingresos", accountId: nil, type: "income", frequency: "monthly", nextOn: "2027-01-15", active: true)]
+        let check = PaycheckPlan.Paycheck(cents: 100_000, date: day(2027, 1, 15), expected: true, name: "Sueldo Acme")
+        #expect(store.paycheckRecurringSource(for: check)?.id == "salary")
+    }
+
     // MARK: State
 
     @Test func settingsRoundTripAndOldFilesDecode() throws {

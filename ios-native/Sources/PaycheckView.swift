@@ -35,6 +35,7 @@ struct PaycheckPlanView: View {
     @State private var amountText = ""
     @State private var edits: [String: String] = [:]
     @State private var showSettings = false
+    @State private var editingIncome: RecurringItem?
     @State private var failure: PaycheckApplyResult?
     @State private var gate = SaveGate()
 
@@ -65,6 +66,7 @@ struct PaycheckPlanView: View {
                 ToolbarItem(placement: .topBarTrailing) { Button("Listo") { dismiss() } }
             }
             .sheet(isPresented: $showSettings) { PaycheckSettingsSheet() }
+            .sheet(item: $editingIncome) { item in RecurringSheet(item: item) }
             .onAppear(perform: load)
             .onChange(of: amountText) { _, _ in rebuild() }
             .onChange(of: store.paycheck.priority) { _, _ in rebuild() }
@@ -115,6 +117,19 @@ struct PaycheckPlanView: View {
             ? trf("Llega el %@. El siguiente pago es el %@.", payDateText(check.date), payDateText(next))
             : trf("Llegó el %@. El siguiente pago es el %@.", payDateText(check.date), payDateText(next))
         AmountHero(title: "Monto de tu pago", text: $amountText, note: note, hideAmount: privateMode)
+        if let source = store.paycheckRecurringSource(for: check) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "arrow.triangle.2.circlepath.circle.fill").foregroundStyle(theme.accent).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Este pago viene de un ingreso recurrente").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                    Text(source.name + " · " + moneyText(source.amount, currency: source.currency)).font(.ui(.caption)).foregroundStyle(theme.muted).privacy(privateMode)
+                }
+                Spacer(minLength: 8)
+                Button("Editar") { editingIncome = source }.font(.ui(.subheadline, .semibold))
+            }
+            .padding(14).frame(maxWidth: .infinity, alignment: .leading).noticeCard(14)
+            .accessibilityElement(children: .contain)
+        }
         remainingCard(out)
         if paycheckCents > 0 { chartCard }
         if !out.skipped.isEmpty {

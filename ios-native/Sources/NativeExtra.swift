@@ -252,6 +252,7 @@ struct RecurringSheet: View {
     @State private var isIncome = false
     @State private var active = true
     @State private var gate = SaveGate()
+    @State private var confirmDelete = false
     private var valid: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty && (typedAmount(amountText) ?? 0) > 0 }
     private func saveTapped() {
         let amount = typedAmount(amountText) ?? 0
@@ -278,6 +279,16 @@ struct RecurringSheet: View {
             .pinnedAction("Guardar", enabled: valid) { saveTapped() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
+                if item != nil { ToolbarItem(placement: .destructiveAction) { Button("Borrar", role: .destructive) { confirmDelete = true } } }
+            }
+            .alert("Borrar recurrente", isPresented: $confirmDelete) {
+                Button("Cancelar", role: .cancel) {}
+                Button("Borrar", role: .destructive) {
+                    guard let item else { return }
+                    Task { await store.deleteRecurring(item); dismiss() }
+                }
+            } message: {
+                Text("Se quitará este ingreso o gasto programado. Los movimientos ya registrados no cambian.")
             }
             .onAppear {
                 if let item {

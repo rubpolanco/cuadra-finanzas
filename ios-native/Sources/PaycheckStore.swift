@@ -65,6 +65,16 @@ extension Store {
         return found.first { paycheck.confirmed[PaycheckSettings.key($0.date, calendar: calendar)] == nil } ?? found.first
     }
 
+    /// The recurring income that produced a paycheck candidate, when the candidate can be matched safely.
+    func paycheckRecurringSource(for check: PaycheckPlan.Paycheck) -> RecurringItem? {
+        let folded = AskText.fold(check.name)
+        return recurringItems.filter { $0.active && $0.type == "income" }.first { item in
+            let name = AskText.fold(item.name)
+            let nameMatch = !name.isEmpty && !folded.isEmpty && (name == folded || (name.count >= 4 && folded.count >= 4 && (name.contains(folded) || folded.contains(name))))
+            return nameMatch || (item.amountCents == check.cents && item.currency == Money.base)
+        }
+    }
+
     /// The paycheck the Home card is about: nothing is confirmed for it and it arrived in the last 3 days or arrives within the next 3.
     func paycheckForCard(now: Date = Date(), calendar: Calendar = .current) -> PaycheckPlan.Paycheck? {
         let today = calendar.startOfDay(for: now)
