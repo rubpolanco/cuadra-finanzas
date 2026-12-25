@@ -23,7 +23,7 @@ workflows:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CURRENT_PROJECT_VERSION="${BUILD_NUMBER:-1}" \
+            CURRENT_PROJECT_VERSION="121" \
             build
       - name: Package unsigned IPA
         script: |
