@@ -49,7 +49,9 @@ workflows:
             test -s CuadraNative.ipa
             mkdir -p "$BITRISE_SOURCE_DIR/artifacts"
             cp CuadraNative.ipa "$BITRISE_SOURCE_DIR/artifacts/CuadraNative.ipa"
+            cp CuadraNative.ipa "$BITRISE_SOURCE_DIR/CuadraNative.ipa"
+            test -s "$BITRISE_SOURCE_DIR/CuadraNative.ipa"
     - deploy-to-bitrise-io@2:
         inputs:
         - deploy_path_list: |-
-            $BITRISE_SOURCE_DIR/artifacts/CuadraNative.ipa
+            CuadraNative.ipa
