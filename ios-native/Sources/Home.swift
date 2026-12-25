@@ -115,7 +115,6 @@ struct DashboardView: View {
                     hero(stats: stats, next: upcoming.first).stagger(1)
                     actionStrip.stagger(2)
                     if let allowance = dailyAllowance { allowanceCard(allowance).stagger(2) }
-                    paycheckCard
                     SafeToSpendCard().stagger(2).id("safe")
                     UnusualCard().stagger(2).id("unusual")
                     if !store.accounts.isEmpty {
@@ -172,7 +171,7 @@ struct DashboardView: View {
         }
     }
 
-    private var paycheckCard: some View { PaycheckCard().stagger(2).id("paycheck") }
+    private var paycheckCard: some View { PaycheckCard().stagger(8).id("paycheck") }
     private var monthHeader: some View {
         let month = Text(Spanish.monthYear.string(from: Date()).capitalizedFirst).font(.sora(size: 30)).foregroundStyle(theme.ink)
         let day = Text(Spanish.weekdayDay.string(from: Date())).font(.ui(.footnote)).foregroundStyle(theme.muted)
