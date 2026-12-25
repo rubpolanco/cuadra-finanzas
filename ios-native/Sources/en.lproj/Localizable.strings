@@ -1661,3 +1661,9 @@
 "Revisa el primer movimiento que baja tu saldo antes de aumentar aportes o pagos." = "Review the first movement that lowers your balance before increasing contributions or payments.";
 "Deuda activa" = "Active debt";
 "Metas abiertas" = "Open goals";
+"Qué pasa después" = "What happens next";
+"7 días" = "7 days";
+"Siguiente movimiento" = "Next movement";
+"Movimiento neto" = "Net movement";
+"%lld movimientos son estimados." = "%lld movements are estimated.";
+"No hay movimientos previstos en los próximos siete días." = "No movements are expected in the next seven days.";

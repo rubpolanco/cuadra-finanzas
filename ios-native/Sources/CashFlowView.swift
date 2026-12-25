@@ -137,6 +137,7 @@ struct CashFlowView: View {
         // Lowest inside the visible range, so the tile, sentence and dot match the chart. The 90 day engine value still drives notifications.
         let low = CashFlowForecast.lowest(in: shownDays, through: shownEnd) ?? CashFlowForecast.Day(date: r.days.first?.date ?? Date(), balanceCents: r.startCents)
         Picker("Periodo", selection: $ninety) { Text("Este mes").tag(false); Text("90 días").tag(true) }.pickerStyle(.segmented)
+        CashFlowCommandCenter(snapshot: CashFlowCommandSnapshot.make(events: events, days: shownDays, from: r.days.first?.date ?? Date()), privateMode: privateMode)
         confidence(r, events: events)
         warnings(r)
         chart(shownDays, r, low: low)
