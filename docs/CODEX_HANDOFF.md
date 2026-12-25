@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: five-feature batch complete on app code `859994a`, with a follow-up home hierarchy cleanup in progress. The batch adds the Cash Flow Command Center, editable and removable paycheck sources, Debt and Credit Center, Unified Review Center, and Budget Studio comparison card. GitHub Build `51717372912` and Test `51717372898` are green. Codemagic build `6b2de3f12ec2fb6a1d44a33c` built branch `main` at commit `859994a`; IPA v119 is stored locally and is unsigned.
+Current session status: five-feature batch complete on app code `859994a`, with a follow-up home hierarchy cleanup complete at `ce986ec`. The batch adds the Cash Flow Command Center, editable and removable paycheck sources, Debt and Credit Center, Unified Review Center, and Budget Studio comparison card. The follow-up removes duplicate paycheck rendering and keeps that card at the dashboard bottom. Codemagic build `6b2deb432ec2fb6a1d44a544` built branch `main`; IPA v120 is stored locally and is unsigned.
 
 ## Current session additions
 
@@ -9,6 +9,8 @@ Current session status: five-feature batch complete on app code `859994a`, with 
 - Manual audit passed: `git diff --check`, localization CRLF preservation and English key coverage, source secret scan, theme-token scan, private mode checks and Dynamic Type/ViewThatFits review. Impeccable `audit` was unavailable in the installed CLI, so no generated audit report is claimed.
 - CI is the compile and test gate because no Swift toolchain is installed locally. Build and Test are green. Dynamic Type, VoiceOver, private mode, bilingual screenshots and physical-device behavior remain unverified on hardware.
 - The owner rejected the paycheck placement control as confusing. The home card now has one fixed location at the bottom of the dashboard; the placement sheet, preference model, tests and unused localization entries were removed. The paycheck card's existing per-pay-date dismissal remains available.
+- The visual and integrity pass found and fixed a duplicate paycheck render left by the placement cleanup. `Home.swift` now has one paycheck call at the bottom and uses the final stagger timing. Codemagic build `6b2deb432ec2fb6a1d44a544` completed successfully. The downloaded IPA is v120, 6,693,848 bytes, SHA256 `47897EE31BC2DBD0A6A31AEA7C7DFCFDE3620F6934B798D2FB82594CD40DD20E`.
+- GitHub Build `51720660952` and Test `51720660871` for `ce986ec` remained queued without a runner during this session. The source integrity pass did confirm one paycheck call plus its view definition, `git diff --check`, CRLF localization preservation and no live secrets. Device screenshots, Dynamic Type, VoiceOver, private mode, Reduce Motion and final performance remain unverified on hardware.
 
 - Commits `8415171` and `7f53d08` complete the five requested feature slices. The first Codemagic attempt `6b2d86172ec2fb6a1d4481bc` failed on a missing return in `PaycheckStore.swift`; `7f53d08` corrected it and the successful retry is `6b2d872c2ec2fb6a1d448244`.
 - IPA v118 is stored at `ipa-native/v118/CuadraNative.ipa` and `ipa-native/latest/CuadraNative.ipa`, unsigned, 6,593,667 bytes, SHA256 `537649BA899772C04980110D110E0F1CFE5F078E7D01B8950278393581ED8238`.
