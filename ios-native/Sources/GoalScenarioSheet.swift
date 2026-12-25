@@ -17,6 +17,19 @@ struct GoalScenarioSheet: View {
                 Section {
                     Text("Prueba cambios sin modificar tu meta ni tus movimientos.").font(.ui(.subheadline)).foregroundStyle(theme.muted)
                 }
+                Section("Escenarios rápidos") {
+                    HStack(spacing: 8) {
+                        scenarioButton("+" + moneyText(300, currency: goal.currency), systemImage: "plus") {
+                            extra = "300"; incomeDrop = ""; debtIncrease = ""
+                        }
+                        scenarioButton("−" + moneyText(300, currency: goal.currency), systemImage: "arrow.down") {
+                            extra = ""; incomeDrop = "300"; debtIncrease = ""
+                        }
+                        scenarioButton("+" + moneyText(300, currency: goal.currency), systemImage: "creditcard") {
+                            extra = ""; incomeDrop = ""; debtIncrease = "300"
+                        }
+                    }
+                }
                 Section("Cada mes") {
                     TextField("Aporte adicional", text: $extra).keyboardType(.decimalPad)
                     TextField("Baja de ingresos", text: $incomeDrop).keyboardType(.decimalPad)
@@ -39,5 +52,17 @@ struct GoalScenarioSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
             .sheetBackdrop().dismissKeyboardOnScroll()
         }
+    }
+
+    private func scenarioButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.ui(.caption, .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, minHeight: 40)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel(title)
     }
 }

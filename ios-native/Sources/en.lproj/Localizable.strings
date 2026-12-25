@@ -1546,6 +1546,7 @@
 "Faltante: falta una tasa para %@" = "Missing: no exchange rate for %@";
 "Escenarios de meta" = "Goal scenarios";
 "Prueba cambios sin modificar tu meta ni tus movimientos." = "Try changes without modifying your goal or transactions.";
+"Escenarios rápidos" = "Quick scenarios";
 "Cada mes" = "Each month";
 "Aporte adicional" = "Additional contribution";
 "Baja de ingresos" = "Income drop";
