@@ -1671,3 +1671,7 @@
 "Editar" = "Edit";
 "Borrar recurrente" = "Delete recurring item";
 "Se quitará este ingreso o gasto programado. Los movimientos ya registrados no cambian." = "This scheduled income or expense will be removed. Recorded transactions will not change.";
+"Centro de deudas" = "Debt center";
+"Próxima acción" = "Next action";
+"Pago mínimo total" = "Total minimum payment";
+"Mayor APR" = "Highest APR";
