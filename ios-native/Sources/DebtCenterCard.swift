@@ -41,7 +41,9 @@ struct DebtCenterCard: View {
     @State private var showPlan = false
 
     var body: some View {
-        let snapshot = DebtCenterSnapshot.make(debts: store.debts, convert: { store.converted($0, from: $1) })
+        let snapshot = DebtCenterSnapshot.make(debts: store.debts, convert: { cents, currency in
+            Cents.from(store.converted(Double(cents) / 100, from: currency))
+        })
         Button { showPlan = true } label: {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {

@@ -14,7 +14,7 @@ struct BudgetComparisonSnapshot: Equatable {
     let previousSpentCents: Int
     let topChanges: [BudgetComparisonLine]
 
-    static func make(store: Store, now: Date = Date()) -> Self {
+    @MainActor static func make(store: Store, now: Date = Date()) -> Self {
         let calendar = Calendar.current
         let currentMonth = Fmt.month.string(from: now)
         let previousMonth = Fmt.month.string(from: calendar.date(byAdding: .month, value: -1, to: now) ?? now)

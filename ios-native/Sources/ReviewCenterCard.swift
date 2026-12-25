@@ -6,7 +6,7 @@ struct ReviewCenterSnapshot: Equatable {
     let unusualCount: Int
     var total: Int { transactionCount + recurringCount + unusualCount }
 
-    static func make(store: Store, now: Date = Date()) -> Self {
+    @MainActor static func make(store: Store, now: Date = Date()) -> Self {
         let subscriptions = SubscriptionDetector.detect(store.transactions, now: now) { store.converted($0, from: $1) }
         let findings = RecurringReview.make(transactions: store.transactions, recurring: store.recurringItems, detected: subscriptions, now: now)
         let reviewed = RecurringReview.reviewed(uid: store.activeUid)
