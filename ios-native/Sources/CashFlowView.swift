@@ -179,7 +179,7 @@ struct CashFlowView: View {
             Label(trf("Programado: %lld movimientos", scheduled), systemImage: "calendar.badge.clock").foregroundStyle(theme.accent)
             Label(trf("Estimado: %lld elementos", estimated), systemImage: "chart.line.uptrend.xyaxis").foregroundStyle(theme.orange)
             if result.skipped.isEmpty == false {
-                Label(trf("Falta una tasa para: %@", result.skipped.joined(separator: ", ")), systemImage: "questionmark.circle.fill").foregroundStyle(theme.warnText)
+                Label(trf("Faltante: falta una tasa para %@", result.skipped.joined(separator: ", ")), systemImage: "questionmark.circle.fill").foregroundStyle(theme.warnText)
             }
             Divider().overlay(theme.line)
             Text("Por qué cambió").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)

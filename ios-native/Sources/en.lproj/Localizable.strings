@@ -1543,6 +1543,7 @@
 "Programado: %lld movimientos" = "Scheduled: %lld movements";
 "Estimado: %lld elementos" = "Estimated: %lld items";
 "Falta una tasa para: %@" = "Missing an exchange rate for: %@";
+"Faltante: falta una tasa para %@" = "Missing: no exchange rate for %@";
 "Escenarios de meta" = "Goal scenarios";
 "Prueba cambios sin modificar tu meta ni tus movimientos." = "Try changes without modifying your goal or transactions.";
 "Cada mes" = "Each month";
