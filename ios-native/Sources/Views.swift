@@ -88,6 +88,7 @@ struct TransactionsView: View {
     @State private var onlyPending = false
     @State private var onlyReceipts = false
     @State private var showAdd = false
+    @State private var showTransfer = false
     @State private var showImporter = false
     @State private var importSummary: String?
     @State private var editingTx: Tx?
@@ -227,8 +228,9 @@ struct TransactionsView: View {
             .modifier(BulkChrome(selecting: $selecting, selected: $selected, undo: $undo, visible: filtered.compactMap(\.id)))
             .task(id: store.transactions.count) { if ShotArgs.flag("cuadra.select"), selected.isEmpty { selected = Set(filtered.prefix(3).compactMap(\.id)) } }
             .searchable(text: $search, prompt: "Buscar movimientos")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Nuevo movimiento") { showAdd = true }; Button("Importar CSV") { showImporter = true } } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel("Agregar movimiento") } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Nuevo movimiento") { showAdd = true }; Button { showTransfer = true } label: { Label("Transferir entre cuentas", systemImage: "arrow.left.arrow.right") }; Button("Importar CSV") { showImporter = true } } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel("Agregar movimiento") } }
             .sheet(isPresented: $showAdd) { AddTransactionSheet(isIncome: false) }
+            .sheet(isPresented: $showTransfer) { TransferSheet() }
             .sheet(item: $editingTx) { tx in EditTransactionSheet(tx: tx) }
             .sheet(item: $sharing) { tx in ShareToHouseholdSheet(tx: tx) }
             .sheet(isPresented: $showSavedViews) { TransactionViewsSheet(values: savedViews, onSave: saveViews) }
