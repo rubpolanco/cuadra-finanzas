@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: transfer and account batch plus the v2.0 release are complete. Codemagic build `6b2e8cce2ec2fb6a1d44e635` completed green for version `2.0 (122)`; the artifact is available in Codemagic. The latest focused work is a native visual cohesion pass: shared hero theme tokens, Dynamic Type friendly brand sizing, and grouped secondary navigation. No IPA was requested for this pass.
+Current session status: transfer and account batch plus the v2.0 release are complete. Five follow-up iterations are now implemented locally on top of the v2.0 head. The final build must be run in Bitrise only, after the review below; GitHub Actions and Codemagic are not release paths for this batch.
 
 ## Current session additions
 
@@ -41,6 +41,16 @@ Codemagic build `6b2e8cce2ec2fb6a1d44e635` completed successfully from `main` af
 - `Brand.swift` uses Dynamic Type aware Sora/Inter typography for the Cuadra lockup. `Shell.swift` uses the native inset grouped list treatment with hidden scroll indicators for the Más destination.
 - `git diff --check` passed. No Swift toolchain is installed locally, so CI/Codemagic remains the compile and test gate. No money math, stored data format, migration, entitlement, flag, SDK, network call or SQL changed. No new user-data files or flags were added; existing sign out, Delete account and Erase local data cleanup remains unchanged.
 - Half done: screenshots, bilingual visual layout, Dynamic Type at XXL sizes, VoiceOver, private mode, Reduce Motion and physical-device behavior are not verified for this pass. No new Codemagic build was started.
+
+## Five-iteration follow-up batch
+
+- Iteration 1, commit `9f42313`: Cash Flow now labels unavailable exchange-rate inputs as `Faltante` in the confidence block, making the projection's limitation explicit.
+- Iteration 2, commit `580ace8`: Goal Scenarios now provide quick presets for an extra contribution, an income drop and a debt increase. They only populate the existing temporary fields; they never mutate the goal or transactions.
+- Iteration 3, commit `f3f2c4c`: Net Worth explanation rows now use semantic icons and 44-point rows for faster scanning and accessibility.
+- Iteration 4, commit `810e88a`: Recurring review queue now has a bulk `Marcar todos como revisados` action using the existing user-scoped review preferences.
+- Iteration 5, commit `c6b8332`: Receipt confidence remains visible inside the transaction form after the alert is dismissed, so low-confidence fields stay reviewable before save.
+- These changes add no money math, stored formats, migrations, entitlements, flags, SDKs, network calls or SQL. New visible Spanish copy has English entries in the CRLF localization file. No new user-data files were added; existing sign out, Delete account and Erase local data cleanup remains unchanged.
+- Final checks before Bitrise: `git diff --check`, localization key coverage, source secret scan and theme-token review. Local Swift compilation is unavailable. Bitrise is the only intended compile/package check for this batch.
 
 ## 1. What Cuadra is
 
