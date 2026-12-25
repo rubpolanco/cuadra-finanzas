@@ -57,4 +57,4 @@ workflows:
         - deploy_path_list: "/Users/vagrant/git/CuadraNative.ipa"
         - deploy_path: "$BITRISE_SOURCE_DIR/artifacts"
         - is_compress: true
-        - zip_name: CuadraNative# Publish unsigned IPA as compressed artifact
+        - zip_name: CuadraNative
