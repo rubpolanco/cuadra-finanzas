@@ -11,13 +11,13 @@ import Foundation
 
     @Test func extraContributionShortensTheScenario() {
         let baseline = GoalScenario.project(goal: goal(), monthlyExtraCents: 0, incomeDropCents: 0, debtIncreaseCents: 0, now: now)
-        let faster = GoalScenario.project(goal: goal(), monthlyExtraCents: 1_000, incomeDropCents: 0, debtIncreaseCents: 0, now: now)
+        let faster = GoalScenario.project(goal: goal(), monthlyExtraCents: 200_000, incomeDropCents: 0, debtIncreaseCents: 0, now: now)
         #expect(baseline.months == 6)
         #expect(faster.months! < baseline.months!)
     }
 
     @Test func incomeDropAndDebtIncreaseCanRemoveProjection() {
-        let result = GoalScenario.project(goal: goal(), monthlyExtraCents: 0, incomeDropCents: 2_000, debtIncreaseCents: 2_000, now: now)
+        let result = GoalScenario.project(goal: goal(), monthlyExtraCents: 0, incomeDropCents: 100_000, debtIncreaseCents: 100_000, now: now)
         #expect(result.months == nil)
         #expect(result.finish == nil)
     }

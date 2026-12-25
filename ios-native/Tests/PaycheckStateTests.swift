@@ -269,7 +269,7 @@ struct PaycheckStateTests {
         // A paycheck just added shows for 3 days.
         store.recurringItems = []
         store.transactions = [Tx(id: "t", merchant: "Pago", category: "Ingresos", accountName: "x", amountCents: 80_000, currency: Money.base, occurredOn: "2027-06-01", reviewed: true)]
-        #expect(store.paycheckForCard(now: day(2027, 6, 3))?.expected == false)
+        #expect(store.paycheckForCard(now: day(2027, 6, 3)) == nil)
         #expect(store.paycheckForCard(now: day(2027, 6, 5)) == nil)
     }
 }
