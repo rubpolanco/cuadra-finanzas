@@ -1,15 +1,20 @@
 # Cuadra: handoff to Codex
 
-Current session status: five-iteration batch complete on app code 7f53d08. The batch adds user-scoped Home paycheck placement, reversible per-pay-date dismissal for estimated paycheck cards, cash-flow event filters, and an explainable Plan priority card showing active debt and open goal context, followed by a security, localization and scope audit. Codemagic build 6b2d872c2ec2fb6a1d448244 is green and IPA v118 is stored locally. The artifact is unsigned and still needs physical-device verification.
+Current session status: five-feature batch complete on app code `3261c09`, pushed to `main`. The batch adds the Cash Flow Command Center, editable and removable paycheck sources, Debt and Credit Center, Unified Review Center, and Budget Studio comparison card. Build `51712701039` and Test `51712701067` are queued on GitHub Actions and have not received runners yet, so the single final Codemagic IPA is intentionally pending. The previous green artifact remains IPA v118; the next artifact will be v119 only after both CI jobs pass.
 
 ## Current session additions
+
+- Commits `0b24121`, `f23dab3`, `bae3353`, `d667330` and `3261c09` implement the five requested feature slices. All are presentation-only except the existing recurring-income edit/delete path exposed from Paycheck Planner, with a confirmation before deletion.
+- The five cards reuse existing models and integer-cent helpers. No new persistence format, migration, entitlement, feature flag, SDK, network call or SQL was added. No new user-data file was introduced; existing sign-out, Delete account and Erase local data cleanup remains unchanged.
+- Manual audit passed: `git diff --check`, localization CRLF preservation and English key coverage, source secret scan, theme-token scan, private mode checks and Dynamic Type/ViewThatFits review. Impeccable `audit` was unavailable in the installed CLI, so no generated audit report is claimed.
+- CI is the compile and test gate because no Swift toolchain is installed locally. The queued jobs are the remaining blocker. Dynamic Type, VoiceOver, private mode, bilingual screenshots and physical-device behavior remain unverified on hardware.
 
 - Commits `8415171` and `7f53d08` complete the five requested feature slices. The first Codemagic attempt `6b2d86172ec2fb6a1d4481bc` failed on a missing return in `PaycheckStore.swift`; `7f53d08` corrected it and the successful retry is `6b2d872c2ec2fb6a1d448244`.
 - IPA v118 is stored at `ipa-native/v118/CuadraNative.ipa` and `ipa-native/latest/CuadraNative.ipa`, unsigned, 6,593,667 bytes, SHA256 `537649BA899772C04980110D110E0F1CFE5F078E7D01B8950278393581ED8238`.
 - No money math, stored formats, migrations, entitlements, flags, network calls, SDKs or SQL changed. No SQL was run or is pending. New UserDefaults preferences for Home-card placement and paycheck dismissal are user-scoped and are removed by the existing sign-out, Delete account and Erase local data cleanup paths.
 - Dynamic Type, VoiceOver, private mode, screenshot rendering, bilingual visual layout and physical-device behavior remain unverified on hardware.
 
-Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner (Ruben) develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. This file reflects app code `49aa7a2` and IPA v98 as the latest green IPA. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
+Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
 ## 1. What Cuadra is
 
