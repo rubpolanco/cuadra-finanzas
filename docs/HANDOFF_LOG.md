@@ -435,6 +435,12 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - `git diff --check` passed. No Swift toolchain is installed locally, so CI is the compile and test gate; no build or Codemagic run was started and no IPA was produced. No SQL was run or is pending, no flags changed, no secrets were added, and no new user-data files were introduced. Existing sign out, Delete account and Erase local data cleanup remains unchanged.
 - Half done: CI, screenshot rendering, bilingual layout, Dynamic Type, VoiceOver, private mode, Reduce Motion, visual cohesion and physical-device behavior for the new entry points are not verified. The owner has not requested an IPA for this change yet.
 
+## 2026-12-25, Build 1 transfer edit and delete
+
+- Risk note presented before implementation: editing or deleting a transfer changes two account balances. The implementation must reverse the original integer cents exactly before applying new cents, preserve account identities and currencies, and confirm before deletion. Owner authorization: “do it”.
+- `Store.updateTransfer` now edits source cents, destination cents and note while keeping the original accounts, currencies and date. `Store.deleteTransfer` removes the transfer and reverses both account deltas. The Accounts transfer history now opens an editor on tap and offers a destructive delete action with confirmation. Existing outbox endpoints are reused; no SQL, migration, new SDK, new network route, stored format or user-data file was added.
+- `git diff --check` passed and localization entries cover all new Spanish copy. Swift compilation is unavailable locally, so CI remains the compile and test gate. No build or Codemagic run was started and no IPA was produced. Screenshots, Dynamic Type, VoiceOver, private mode, Reduce Motion, bilingual layout and physical-device behavior remain unverified.
+
 ## 2026-12-25, transfer form polish
 
 - The owner approved the next transfer pass. The existing `TransferSheet` now presents the transfer as an internal movement, shows source and destination balances, provides a swap control, shows the exchange rate for different currencies and previews both post-transfer balances. Existing `Store.recordTransfer` math and persistence remain unchanged. Editing or deleting a recorded transfer was intentionally not added because it would reverse balances and requires a separate written money-risk review.

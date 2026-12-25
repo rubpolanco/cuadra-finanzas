@@ -21,6 +21,8 @@ struct AccountsView: View {
     @State private var showReconciliationCenter = false
     @State private var editing: Account?
     @State private var reconciling: Account?
+    @State private var editingTransfer: Transfer?
+    @State private var deletingTransfer: Transfer?
     private var digitalOrigins: Set<String> { ["paypal", "wise", "revolut", "international_bank"] }
     var body: some View {
         NavigationStack {
@@ -48,14 +50,24 @@ struct AccountsView: View {
                 if !store.transfers.isEmpty {
                     Section("Transferencias recientes") {
                         ForEach(store.transfers.prefix(6)) { transfer in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text((store.accounts.first { $0.id == transfer.fromId }?.name ?? "") + " → " + (store.accounts.first { $0.id == transfer.toId }?.name ?? "")).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
-                                    Text(transfer.date).font(.ui(.caption)).foregroundStyle(theme.muted)
+                            Button { editingTransfer = transfer } label: {
+                                HStack {
+                                    Image(systemName: "arrow.left.arrow.right").foregroundStyle(theme.accent)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text((store.accounts.first { $0.id == transfer.fromId }?.name ?? "") + " → " + (store.accounts.first { $0.id == transfer.toId }?.name ?? "")).font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                                        Text(transfer.date).font(.ui(.caption)).foregroundStyle(theme.muted)
+                                    }
+                                    Spacer()
+                                    Text(moneyText(Double(transfer.sourceCents) / 100, currency: transfer.sourceCurrency)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
                                 }
-                                Spacer()
-                                Text(moneyText(Double(transfer.sourceCents) / 100, currency: transfer.sourceCurrency)).font(.ui(.subheadline, .semibold)).monospacedDigit().foregroundStyle(theme.ink)
-                            }.listRowBackground(RowGlass())
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Editar transferencia")
+                            .listRowBackground(RowGlass())
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) { deletingTransfer = transfer } label: { Label("Borrar", systemImage: "trash") }
+                            }
                         }
                     }
                 }
@@ -82,9 +94,19 @@ struct AccountsView: View {
             }
             .sheet(isPresented: $showAdd) { AddAccountSheet() }
             .sheet(isPresented: $showTransfer) { TransferSheet() }
+            .sheet(item: $editingTransfer) { transfer in EditTransferSheet(transfer: transfer) }
             .sheet(isPresented: $showReconciliationCenter) { ReconciliationCenterView() }
             .sheet(item: $editing) { account in AddAccountSheet(existing: account) }
             .sheet(item: $reconciling) { account in ReconcileSheet(account: account) }
+            .confirmationDialog("¿Borrar esta transferencia?", isPresented: Binding(get: { deletingTransfer != nil }, set: { if !$0 { deletingTransfer = nil } }), titleVisibility: .visible) {
+                Button("Borrar", role: .destructive) {
+                    guard let transfer = deletingTransfer else { return }
+                    Task { _ = await store.deleteTransfer(transfer); deletingTransfer = nil }
+                }
+                Button("Cancelar", role: .cancel) { deletingTransfer = nil }
+            } message: {
+                Text("Se revertirán los dos saldos y se quitará el movimiento.")
+            }
         }
     }
     /// Mark color by account type, so two accounts at the same bank are told apart at a glance.

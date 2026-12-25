@@ -899,6 +899,46 @@ final class Store: ObservableObject {
         await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(tid)", ["balance_cents": toBalance])
         return true
     }
+    /// Updates an existing transfer by reversing its original cent deltas, then applying the new ones.
+    /// Account identities and currencies stay fixed so an edit cannot silently change the meaning of a stored balance.
+    @discardableResult func updateTransfer(_ transfer: Transfer, sourceCents: Int, destCents: Int, note: String?) async -> Bool {
+        guard sourceCents > 0, destCents > 0, let id = transfer.id,
+              let index = transfers.firstIndex(where: { $0.id == id }),
+              let fi = accounts.firstIndex(where: { $0.id == transfer.fromId }),
+              let ti = accounts.firstIndex(where: { $0.id == transfer.toId }), fi != ti,
+              accounts[fi].currency == transfer.sourceCurrency,
+              accounts[ti].currency == transfer.destCurrency else { return false }
+        guard isDemo || activeUid != nil else { return false }
+        let current = transfers[index]
+        accounts[fi].balanceCents += current.sourceCents - sourceCents
+        accounts[ti].balanceCents += destCents - current.destCents
+        let updated = Transfer(id: id, fromId: current.fromId, toId: current.toId, sourceCents: sourceCents, destCents: destCents, sourceCurrency: current.sourceCurrency, destCurrency: current.destCurrency, date: current.date, note: note)
+        transfers[index] = updated
+        if isDemo { return true }
+        await queue("PATCH", "/rest/v1/account_transfers?id=eq.\(id)", ["source_amount_cents": sourceCents, "destination_amount_cents": destCents, "note": note ?? NSNull()])
+        await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(transfer.fromId)", ["balance_cents": accounts[fi].balanceCents])
+        await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(transfer.toId)", ["balance_cents": accounts[ti].balanceCents])
+        return true
+    }
+    /// Removes a transfer and reverses the exact source and destination cents it recorded.
+    @discardableResult func deleteTransfer(_ transfer: Transfer) async -> Bool {
+        guard let id = transfer.id,
+              let index = transfers.firstIndex(where: { $0.id == id }),
+              let fi = accounts.firstIndex(where: { $0.id == transfer.fromId }),
+              let ti = accounts.firstIndex(where: { $0.id == transfer.toId }), fi != ti,
+              accounts[fi].currency == transfer.sourceCurrency,
+              accounts[ti].currency == transfer.destCurrency else { return false }
+        guard isDemo || activeUid != nil else { return false }
+        let current = transfers[index]
+        accounts[fi].balanceCents += current.sourceCents
+        accounts[ti].balanceCents -= current.destCents
+        transfers.remove(at: index)
+        if isDemo { return true }
+        await queue("DELETE", "/rest/v1/account_transfers?id=eq.\(id)")
+        await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(transfer.fromId)", ["balance_cents": accounts[fi].balanceCents])
+        await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(transfer.toId)", ["balance_cents": accounts[ti].balanceCents])
+        return true
+    }
     @discardableResult func saveRecurring(_ item: RecurringItem) async -> Bool {
         var saved = item
         let existed = item.id != nil && recurringItems.contains { $0.id == item.id }

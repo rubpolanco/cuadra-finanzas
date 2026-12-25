@@ -417,6 +417,66 @@ struct TransferSheet: View {
     }
 }
 
+struct EditTransferSheet: View {
+    let transfer: Transfer
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.cuadraTheme) private var theme
+    @State private var sourceText = ""
+    @State private var destinationText = ""
+    @State private var noteText = ""
+    @State private var errorText: String?
+    @State private var gate = SaveGate()
+
+    private var sourceCents: Int { Cents.from(typedAmount(sourceText) ?? 0) }
+    private var destinationCents: Int { Cents.from(typedAmount(destinationText) ?? 0) }
+    private var fromName: String { store.accounts.first(where: { $0.id == transfer.fromId }).map { "\($0.institution) · \($0.name)" } ?? transfer.sourceCurrency }
+    private var toName: String { store.accounts.first(where: { $0.id == transfer.toId }).map { "\($0.institution) · \($0.name)" } ?? transfer.destCurrency }
+
+    private func saveTapped() {
+        gate.run {
+            guard sourceCents > 0, destinationCents > 0 else { errorText = "Escribe montos válidos para ambas cuentas."; return }
+            if await store.updateTransfer(transfer, sourceCents: sourceCents, destCents: destinationCents, note: noteText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : noteText.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                Haptics.success(); dismiss()
+            } else {
+                Haptics.failure(); errorText = "No pudimos actualizar la transferencia."
+            }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Editar transferencia").font(.ui(.headline, .semibold)).foregroundStyle(theme.ink)
+                        Text("\(fromName) → \(toName)").font(.ui(.footnote)).foregroundStyle(theme.muted).lineLimit(2)
+                    }
+                    .listRowBackground(RowGlass())
+                }
+                Section("Montos") {
+                    TextField(transfer.sourceCurrency, text: $sourceText).keyboardType(.decimalPad)
+                    TextField(transfer.destCurrency, text: $destinationText).keyboardType(.decimalPad)
+                }
+                Section("Transferencia") {
+                    TextField("Nota (opcional)", text: $noteText)
+                }
+                if let errorText { Text(tr(errorText)).foregroundStyle(theme.dangerText).listRowBackground(RowGlass()) }
+            }
+            .navigationTitle("Editar transferencia")
+            .navigationBarTitleDisplayMode(.inline)
+            .sheetBackdrop().dismissKeyboardOnScroll()
+            .pinnedAction("Guardar cambios", enabled: sourceCents > 0 && destinationCents > 0) { saveTapped() }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
+            .onAppear {
+                sourceText = CSVWriter.decimal(cents: transfer.sourceCents)
+                destinationText = CSVWriter.decimal(cents: transfer.destCents)
+                noteText = transfer.note ?? ""
+            }
+        }
+    }
+}
+
 struct ReconcileSheet: View {
     let account: Account
     var onSaved: (() -> Void)? = nil

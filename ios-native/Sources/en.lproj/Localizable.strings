@@ -1685,3 +1685,11 @@
 
 "Saldo actual: %@" = "Current balance: %@";
 "No disponible" = "Not available";
+
+"Montos" = "Amounts";
+"¿Borrar esta transferencia?" = "Delete this transfer?";
+"Escribe montos válidos para ambas cuentas." = "Enter valid amounts for both accounts.";
+"Editar transferencia" = "Edit transfer";
+"Guardar cambios" = "Save changes";
+"Se revertirán los dos saldos y se quitará el movimiento." = "Both balances will be reversed and the movement will be removed.";
+"No pudimos actualizar la transferencia." = "We could not update the transfer.";
