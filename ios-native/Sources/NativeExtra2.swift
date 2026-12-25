@@ -21,6 +21,7 @@ struct AccountsView: View {
     @State private var showReconciliationCenter = false
     @State private var editing: Account?
     @State private var reconciling: Account?
+    @State private var detail: Account?
     @State private var editingTransfer: Transfer?
     @State private var deletingTransfer: Transfer?
     private var digitalOrigins: Set<String> { ["paypal", "wise", "revolut", "international_bank"] }
@@ -98,6 +99,7 @@ struct AccountsView: View {
             .sheet(isPresented: $showReconciliationCenter) { ReconciliationCenterView() }
             .sheet(item: $editing) { account in AddAccountSheet(existing: account) }
             .sheet(item: $reconciling) { account in ReconcileSheet(account: account) }
+            .sheet(item: $detail) { account in AccountDetailView(account: account) }
             .confirmationDialog("¿Borrar esta transferencia?", isPresented: Binding(get: { deletingTransfer != nil }, set: { if !$0 { deletingTransfer = nil } }), titleVisibility: .visible) {
                 Button("Borrar", role: .destructive) {
                     guard let transfer = deletingTransfer else { return }
@@ -129,7 +131,7 @@ struct AccountsView: View {
             Text(moneyText(account.balance, currency: account.currency)).font(.ui(.subheadline, .bold)).monospacedDigit().foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
         .contentShape(Rectangle())
-        .onTapGesture { editing = account }
+        .onTapGesture { detail = account }
         .contextMenu {
             Button("Conciliar cuenta") { reconciling = account }
             Button("Editar cuenta") { editing = account }

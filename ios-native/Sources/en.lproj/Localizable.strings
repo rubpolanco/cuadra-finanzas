@@ -1693,3 +1693,9 @@
 "Guardar cambios" = "Save changes";
 "Se revertirán los dos saldos y se quitará el movimiento." = "Both balances will be reversed and the movement will be removed.";
 "No pudimos actualizar la transferencia." = "We could not update the transfer.";
+
+"Transferencia enviada" = "Transfer sent";
+"No hay movimientos en esta cuenta." = "There are no transactions in this account.";
+"Movimientos recientes" = "Recent transactions";
+"Transferencia recibida" = "Transfer received";
+"Saldo en %@" = "Balance in %@";
