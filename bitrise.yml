@@ -1,0 +1,50 @@
+format_version: '13'
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: ios
+
+workflows:
+  cuadra-native-unsigned:
+    name: Cuadra native unsigned IPA
+    max_build_duration: 60
+    steps:
+    - git-clone@8: {}
+    - script@1:
+        title: Generate Xcode project
+        inputs:
+        - content: |-
+            set -euo pipefail
+            cd "$BITRISE_SOURCE_DIR/ios-native"
+            if ! command -v xcodegen >/dev/null 2>&1; then
+              brew install xcodegen
+            fi
+            xcodegen generate
+    - script@1:
+        title: Build unsigned app
+        inputs:
+        - content: |-
+            set -euo pipefail
+            cd "$BITRISE_SOURCE_DIR/ios-native"
+            xcodebuild \
+              -project Cuadra.xcodeproj \
+              -scheme Cuadra \
+              -sdk iphoneos \
+              -configuration Release \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CURRENT_PROJECT_VERSION=122 \
+              build
+    - script@1:
+        title: Package unsigned IPA
+        inputs:
+        - content: |-
+            set -euo pipefail
+            cd "$BITRISE_SOURCE_DIR/ios-native"
+            rm -rf Payload CuadraNative.ipa
+            mkdir -p Payload
+            cp -R build/Build/Products/Release-iphoneos/Cuadra.app Payload/
+            codesign --force --sign - --entitlements Config/CuadraWidget.entitlements Payload/Cuadra.app/PlugIns/CuadraWidget.appex
+            codesign --force --sign - --entitlements Config/Cuadra.entitlements Payload/Cuadra.app
+            zip -qry CuadraNative.ipa Payload
+    - deploy-to-bitrise-io@2: {}
+    artifacts_path: ios-native/CuadraNative.ipa
