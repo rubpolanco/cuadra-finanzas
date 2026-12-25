@@ -1,8 +1,11 @@
 # Cuadra: handoff to Codex
 
-Current session status: transfer and account batch plus the v2.0 release are complete. Five follow-up iterations are now implemented locally on top of the v2.0 head. The final build must be run in Bitrise only, after the review below; GitHub Actions and Codemagic are not release paths for this batch.
+Current session status: transfer and account batch plus the v2.0 release are complete. Five follow-up iterations are implemented on `main`. Bitrise Build #6 is green, but its Artifacts tab is empty. A replacement build is blocked by Bitrise's exhausted free allowance and its Pro trial gate. GitHub Actions and Codemagic are not release paths for this batch.
 
 ## Current session additions
+
+- The final Bitrise workflow is `cuadra-native-unsigned` in `bitrise.yml`. Commit `fd9b00a` publishes the IPA from the fixed workspace path `/Users/vagrant/git/CuadraNative.ipa` after earlier paths were not retained by the artifact collector.
+- Bitrise build `412485b6-efbc-46ec-881e-cdef47f3a9ae` (Build #6) completed all steps green, including packaging and publishing, but Bitrise reports no artifacts. Starting another build opens “Start your CI Pro trial” because the free allowance is exhausted. No subscription, card, trial or outward purchase was initiated. Once the owner enables build capacity, rerun the same workflow and verify the Artifacts tab before claiming an IPA.
 
 - Commit `9709e5b` pins `CURRENT_PROJECT_VERSION="121"` in `codemagic.yaml`. The prior Codemagic build was labeled #13 but contained `CFBundleVersion=13`; that stale artifact is not v121. Build `6b2df2fb2ec2fb6a1d44a789` (#14) produced `CFBundleShortVersionString=1.1` and `CFBundleVersion=121`. The IPA is 6,673,857 bytes, SHA256 `6191B74F7DD8A083BBAAC6480723279BB565C74075F28A40EC9D0C13F49CBB76`, and is copied to `ipa-native/v121` and `ipa-native/latest`.
 
