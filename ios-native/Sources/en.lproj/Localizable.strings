@@ -1640,14 +1640,6 @@
 "%lld meses" = "%lld months";
 "Ingresos registrados" = "Recorded income";
 "Saldos de cuentas y moneda" = "Account balances and currency";
-"Arriba" = "Top";
-"Después de cuentas" = "After accounts";
-"Al final" = "At the bottom";
-"Ocultar" = "Hide";
-"Ubicación del pago" = "Paycheck position";
-"Tarjetas del inicio" = "Home cards";
-"Puedes mover el pago al final o ocultarlo. Tus datos del plan permanecen guardados." = "You can move the paycheck to the bottom or hide it. Your plan data stays saved.";
-"Ajustar inicio" = "Customize home";
 "Ocultar este pago" = "Hide this paycheck";
 "Opciones del pago" = "Paycheck options";
 "Estimados" = "Estimated";

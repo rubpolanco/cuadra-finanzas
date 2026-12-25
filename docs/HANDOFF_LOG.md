@@ -407,3 +407,9 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - Codemagic build `6b2de3f12ec2fb6a1d44a33c` built `main` at commit `859994a` and completed green. IPA v119 is stored at `ipa-native/v119/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`; it is unsigned, 6,693,848 bytes, SHA256 `47897EE31BC2DBD0A6A31AEA7C7DFCFDE3620F6934B798D2FB82594CD40DD20E`.
 - No money math, stored format, migration, entitlement, flag, SDK, network call or SQL changed. No SQL was run or is pending. No new files storing financial data were added; existing sign out, Delete account and Erase local data cleanup remains unchanged. Owner decision: “hazlo en codemagic”.
 - Physical-device installation, screenshots, bilingual layout, Dynamic Type, VoiceOver, private mode, Reduce Motion and final performance remain unverified on hardware. The artifact was downloaded and hash-verified locally.
+
+## 2026-12-24, paycheck placement cleanup
+
+- The owner said the paycheck position control was confusing, then clarified that the card should simply live at the bottom. Removed the home placement menu, preference model, tests and unused localization entries. The paycheck card is now rendered once at the bottom of the dashboard with no user-facing position setting.
+- No money math, stored financial formats, migrations, entitlements, flags, SDKs, network calls or SQL changed. The existing paycheck dismissal remains intact. No new user-data file was added; removed placement preferences are no longer read, and existing sign-out, Delete account and Erase local data cleanup remains unchanged.
+- `git diff --check` passed. No CI or Codemagic build was started for this focused layout correction, so the previously verified IPA v119 is not a build of this change. Device installation, screenshots, Dynamic Type, VoiceOver, private mode, Reduce Motion, bilingual layout and performance remain unverified on hardware.

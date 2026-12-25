@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: five-feature batch complete on app code `859994a`, pushed to `main`. The batch adds the Cash Flow Command Center, editable and removable paycheck sources, Debt and Credit Center, Unified Review Center, and Budget Studio comparison card. GitHub Build `51717372912` and Test `51717372898` are green. Codemagic build `6b2de3f12ec2fb6a1d44a33c` built branch `main` at commit `859994a`; IPA v119 is stored locally and is unsigned.
+Current session status: five-feature batch complete on app code `859994a`, with a follow-up home hierarchy cleanup in progress. The batch adds the Cash Flow Command Center, editable and removable paycheck sources, Debt and Credit Center, Unified Review Center, and Budget Studio comparison card. GitHub Build `51717372912` and Test `51717372898` are green. Codemagic build `6b2de3f12ec2fb6a1d44a33c` built branch `main` at commit `859994a`; IPA v119 is stored locally and is unsigned.
 
 ## Current session additions
 
@@ -8,6 +8,7 @@ Current session status: five-feature batch complete on app code `859994a`, pushe
 - The five cards reuse existing models and integer-cent helpers. No new persistence format, migration, entitlement, feature flag, SDK, network call or SQL was added. No new user-data file was introduced; existing sign-out, Delete account and Erase local data cleanup remains unchanged.
 - Manual audit passed: `git diff --check`, localization CRLF preservation and English key coverage, source secret scan, theme-token scan, private mode checks and Dynamic Type/ViewThatFits review. Impeccable `audit` was unavailable in the installed CLI, so no generated audit report is claimed.
 - CI is the compile and test gate because no Swift toolchain is installed locally. Build and Test are green. Dynamic Type, VoiceOver, private mode, bilingual screenshots and physical-device behavior remain unverified on hardware.
+- The owner rejected the paycheck placement control as confusing. The home card now has one fixed location at the bottom of the dashboard; the placement sheet, preference model, tests and unused localization entries were removed. The paycheck card's existing per-pay-date dismissal remains available.
 
 - Commits `8415171` and `7f53d08` complete the five requested feature slices. The first Codemagic attempt `6b2d86172ec2fb6a1d4481bc` failed on a missing return in `PaycheckStore.swift`; `7f53d08` corrected it and the successful retry is `6b2d872c2ec2fb6a1d448244`.
 - IPA v118 is stored at `ipa-native/v118/CuadraNative.ipa` and `ipa-native/latest/CuadraNative.ipa`, unsigned, 6,593,667 bytes, SHA256 `537649BA899772C04980110D110E0F1CFE5F078E7D01B8950278393581ED8238`.

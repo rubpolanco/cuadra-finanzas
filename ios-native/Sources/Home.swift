@@ -79,9 +79,7 @@ struct DashboardView: View {
     @State private var showTransfer = false
     @State private var showDebt = false
     @State private var showCommand = false
-    @State private var showHomeCardSettings = false
     @State private var showReviewCenter = false
-    @State private var paycheckPlacement: HomePaycheckPlacement = .top
     @State private var paying: Debt?
     @State private var reconciling: Account?
     @State private var animatedAvailable = 0.0
@@ -117,24 +115,23 @@ struct DashboardView: View {
                     hero(stats: stats, next: upcoming.first).stagger(1)
                     actionStrip.stagger(2)
                     if let allowance = dailyAllowance { allowanceCard(allowance).stagger(2) }
-                    if paycheckPlacement == .top || (paycheckPlacement == .afterAccounts && store.accounts.isEmpty) { paycheckCard }
+                    paycheckCard
                     SafeToSpendCard().stagger(2).id("safe")
                     UnusualCard().stagger(2).id("unusual")
                     if !store.accounts.isEmpty {
                         accountsDeck.stagger(3)
-                        if paycheckPlacement == .afterAccounts { paycheckCard }
                     }
                     if let next = upcoming.first { nextPayment(next).stagger(4) }
                     let week = upcoming.filter { $0.date <= (Calendar.current.date(byAdding: .day, value: 7, to: Calendar.current.startOfDay(for: Date())) ?? Date()) }
                     if !week.isEmpty { weekCard(week).stagger(5) }
                     if store.transactions.contains(where: { $0.amount < 0 }) { topCategoriesCard.stagger(6) }
                     if !store.transactions.isEmpty { recentCard.stagger(6) }
-                    if paycheckPlacement == .bottom { paycheckCard }
                     AskEntryCard().stagger(7)
                     CoachCard().stagger(7).id("coach")
                     NetWorthCard().stagger(7)
                     MoneyPlanCard().id("plan")
                     ForecastCard().id("forecast")
+                    paycheckCard
                 }
                 .scrollTargetLayout()
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
@@ -142,8 +139,6 @@ struct DashboardView: View {
             .scrollPosition(id: $scrollID, anchor: .top)
             .unusualRefresh()
             .onAppear { if let target = UserDefaults.standard.string(forKey: "cuadra.scroll"), ["coach", "safe", "paycheck", "unusual", "plan", "forecast"].contains(target) { scrollID = target } }
-            .onAppear { paycheckPlacement = HomeCardPreferences.placement(uid: store.activeUid) }
-            .onChange(of: store.activeUid) { _, uid in paycheckPlacement = HomeCardPreferences.placement(uid: uid) }
             .bottomFade()
             .background(AuroraBackground())
             .safeAreaInset(edge: .top, spacing: 0) {
@@ -163,7 +158,6 @@ struct DashboardView: View {
             .sheet(isPresented: $showDebt) { DebtSheet(item: nil) }
             .sheet(item: $paying) { debt in PayDebtSheet(debt: debt) }
             .sheet(isPresented: $showCommand) { CommandPaletteSheet(selection: $selection, onNewTransaction: { addIncome = false; showAdd = true }, onOpenSettings: { showSettings = true }) }
-            .sheet(isPresented: $showHomeCardSettings) { HomeCardSettingsSheet(paycheckPlacement: $paycheckPlacement) }
             .sheet(isPresented: $showReviewCenter) { NavigationStack { ReviewInboxView() } }
             .sheet(item: $reconciling) { account in ReconcileSheet(account: account) }
         }
@@ -174,7 +168,6 @@ struct DashboardView: View {
             BrandLockup(showTagline: false)
             Spacer()
             Button { showCommand = true } label: { Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.ink).frame(width: 44, height: 44) }.accessibilityLabel("Buscar")
-            Button { showHomeCardSettings = true } label: { Image(systemName: "rectangle.3.group").font(.system(size: 17, weight: .semibold)).foregroundStyle(theme.ink).frame(width: 44, height: 44) }.accessibilityLabel("Ajustar inicio")
             Button { showProfile = true } label: { AvatarBadge(name: store.displayName, size: 40) }.accessibilityLabel("Perfil")
         }
     }
