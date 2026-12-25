@@ -1699,3 +1699,8 @@
 "Movimientos recientes" = "Recent transactions";
 "Transferencia recibida" = "Transfer received";
 "Saldo en %@" = "Balance in %@";
+
+"Ver transferencias" = "View transfers";
+"Sin transferencias" = "No transfers";
+"Cuenta desconocida" = "Unknown account";
+"Los movimientos entre tus cuentas aparecerán aquí." = "Movements between your accounts will appear here.";
