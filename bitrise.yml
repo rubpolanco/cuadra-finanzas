@@ -1,7 +1,7 @@
+---
 format_version: '13'
 default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
 project_type: ios
-
 workflows:
   cuadra-native-unsigned:
     name: Cuadra native unsigned IPA
@@ -54,6 +54,5 @@ workflows:
             test -s "$BITRISE_SOURCE_DIR/CuadraNative.ipa"
     - deploy-to-bitrise-io@2:
         inputs:
-        - deploy_path_list: |-
-            /Users/vagrant/git/CuadraNative.ipa
-        - deploy_path: artifacts/CuadraNative.ipa
+        - deploy_path_list: "/Users/vagrant/git/CuadraNative.ipa"
+        - deploy_path: $BITRISE_SOURCE_DIR/artifacts/CuadraNative.ipa
