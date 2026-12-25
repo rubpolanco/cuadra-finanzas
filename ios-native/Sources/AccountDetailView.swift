@@ -16,6 +16,8 @@ struct AccountDetailView: View {
     private var transfers: [Transfer] {
         Array(store.transfers.filter { $0.fromId == account.id || $0.toId == account.id }.prefix(8))
     }
+    private var pendingCount: Int { transactions.filter { !$0.reviewed }.count }
+    private var lastActivity: String? { transactions.first?.occurredOn ?? transfers.first?.date }
 
     var body: some View {
         NavigationStack {
@@ -34,6 +36,24 @@ struct AccountDetailView: View {
                         quickAction("checkmark.seal", "Conciliar") { showReconcile = true }
                         quickAction("pencil", "Editar") { showEdit = true }
                     }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Label("Estado de la cuenta", systemImage: "waveform.path.ecg")
+                                .font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink)
+                            Spacer()
+                            Text(pendingCount == 0 ? tr("Al día") : trf("%lld por revisar", pendingCount))
+                                .font(.ui(.caption, .semibold)).foregroundStyle(pendingCount == 0 ? theme.incomeText : theme.orange)
+                        }
+                        HStack(spacing: 0) {
+                            accountStat("Movimientos", "\(transactions.count)")
+                            Divider().frame(height: 28)
+                            accountStat("Transferencias", "\(transfers.count)")
+                            Divider().frame(height: 28)
+                            accountStat("Última actividad", lastActivity ?? tr("Sin datos"))
+                        }
+                    }
+                    .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
 
                     if !transfers.isEmpty {
                         sectionTitle("Transferencias")
@@ -92,5 +112,13 @@ struct AccountDetailView: View {
         }
         .buttonStyle(.borderedProminent)
         .tint(theme.accent)
+    }
+
+    private func accountStat(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.ui(.caption2)).foregroundStyle(theme.muted)
+            Text(value).font(.ui(.caption, .semibold)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8)
     }
 }
