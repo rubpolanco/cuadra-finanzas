@@ -332,6 +332,18 @@ struct AddTransactionSheet: View {
                         Toggle("Guardar foto del recibo", isOn: Binding(get: { keepPhoto }, set: { on in if on && !keepPrompted { askKeepPhoto = true } else { keepPhoto = on } }))
                     }
                     if let receiptNote { Text(receiptNote).font(.ui(.caption)).foregroundStyle(.secondary) }
+                    if receiptConfidence > 0 {
+                        Label(
+                            receiptReviewRequired
+                                ? trf("La lectura tiene %lld%% de confianza. Revisa los campos antes de guardar.", receiptConfidence)
+                                : tr("Revisado"),
+                            systemImage: receiptReviewRequired ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"
+                        )
+                        .font(.ui(.caption, .semibold))
+                        .foregroundStyle(receiptReviewRequired ? theme.warnText : theme.incomeText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .combine)
+                    }
                     Button { pasteAlert() } label: { Label("Pegar alerta del banco", systemImage: "text.badge.plus").font(.ui(.footnote)) }
                     NavigationLink { BackTapGuideView() } label: { Label("Anota con doble toque", systemImage: "hand.tap.fill").font(.ui(.footnote)) }
                 }.listRowBackground(RowGlass())
