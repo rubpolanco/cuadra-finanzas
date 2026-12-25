@@ -40,7 +40,18 @@ struct SubscriptionsView: View {
         return Group {
             if !findings.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Revisar recurrentes").font(.ui(.headline)).foregroundStyle(theme.ink)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Revisar recurrentes").font(.ui(.headline)).foregroundStyle(theme.ink)
+                        Spacer(minLength: 8)
+                        Button("Revisado") {
+                            reviewed.formUnion(findings.map(\.id))
+                            RecurringReview.saveReviewed(reviewed, uid: store.activeUid)
+                        }
+                        .font(.ui(.caption, .semibold))
+                        .foregroundStyle(theme.accent)
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Marcar todos como revisados")
+                    }
                     Text("Cuadra no cambia tus datos sin que lo confirmes.").font(.ui(.caption)).foregroundStyle(theme.muted)
                     ForEach(findings) { finding in
                         HStack(spacing: 10) {

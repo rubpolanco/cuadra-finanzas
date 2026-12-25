@@ -1324,6 +1324,7 @@
 "%@ (%@)" = "%@ (%@)";
 "%lld seleccionados" = "%lld selected";
 "Revisado" = "Reviewed";
+"Marcar todos como revisados" = "Mark all as reviewed";
 "Seleccionar" = "Select";
 "¿Eliminar %lld movimientos?" = "Delete %lld transactions?";
 "Esta acción no se puede deshacer." = "This cannot be undone.";
