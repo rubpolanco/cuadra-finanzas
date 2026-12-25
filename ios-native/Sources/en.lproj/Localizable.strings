@@ -1675,3 +1675,13 @@
 "Aún no hay una variación que explicar." = "There is not yet a change to explain.";
 
 "Transferir entre cuentas" = "Transfer between accounts";
+
+"Intercambiar cuentas" = "Swap accounts";
+"1 %@ = %@ %@" = "1 %@ = %@ %@";
+"Selecciona una cuenta" = "Select an account";
+"Saldo después" = "Balance after";
+"El dinero cambia de cuenta, no cuenta como gasto ni ingreso." = "Money moves between accounts and is not counted as spending or income.";
+"Movimiento interno" = "Internal movement";
+
+"Saldo actual: %@" = "Current balance: %@";
+"No disponible" = "Not available";

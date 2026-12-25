@@ -304,6 +304,7 @@ struct RecurringSheet: View {
 struct TransferSheet: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.cuadraTheme) private var theme
     @State private var fromId: String = ""
     @State private var toId: String = ""
     @State private var amountText = ""
@@ -313,9 +314,26 @@ struct TransferSheet: View {
     private var amount: Double { typedAmount(amountText) ?? 0 }
     private var fromCurrency: String { store.accounts.first(where: { $0.id == fromId })?.currency ?? Money.base }
     private var toCurrency: String { store.accounts.first(where: { $0.id == toId })?.currency ?? Money.base }
+    private var fromAccount: Account? { store.accounts.first(where: { $0.id == fromId }) }
+    private var toAccount: Account? { store.accounts.first(where: { $0.id == toId }) }
     private var received: Double {
-        guard let from = store.accounts.first(where: { $0.id == fromId }), let to = store.accounts.first(where: { $0.id == toId }) else { return amount }
+        guard let from = fromAccount, let to = toAccount else { return amount }
         return amount * (Store.rates[from.currency] ?? 1) / (Store.rates[to.currency] ?? 1)
+    }
+    private var exchangeText: String? {
+        guard let from = fromAccount, let to = toAccount, from.currency != to.currency else { return nil }
+        let rate = (Store.rates[from.currency] ?? 1) / (Store.rates[to.currency] ?? 1)
+        return trf("1 %@ = %@ %@", from.currency, String(format: "%.4f", rate), to.currency)
+    }
+    private func balanceAfter(_ account: Account?, delta: Double) -> String {
+        guard let account else { return tr("No disponible") }
+        let cents = account.balanceCents + Cents.from(delta)
+        return moneyText(Double(cents) / 100, currency: account.currency)
+    }
+    private func swapAccounts() {
+        let previousFrom = fromId
+        fromId = toId
+        toId = previousFrom
     }
     private func saveTapped() {
         gate.run {
@@ -326,10 +344,45 @@ struct TransferSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { AmountHero(title: "Monto enviado", text: $amountText, currency: fromCurrency, note: trf("Recibe %@", moneyText(received, currency: toCurrency))) }
+                Section {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label("Movimiento interno", systemImage: "arrow.left.arrow.right")
+                            .font(.ui(.subheadline, .semibold)).foregroundStyle(theme.accent)
+                        Text("El dinero cambia de cuenta, no cuenta como gasto ni ingreso.")
+                            .font(.ui(.footnote)).foregroundStyle(theme.muted)
+                    }
+                    .padding(.vertical, 4)
+                    .listRowBackground(RowGlass())
+                }
+                Section {
+                    VStack(spacing: 10) {
+                        accountPicker(title: "Desde", selection: $fromId, account: fromAccount, balance: fromAccount.map { moneyText(Double($0.balanceCents) / 100, currency: $0.currency) })
+                        Button(action: swapAccounts) {
+                            Image(systemName: "arrow.up.arrow.down")
+                                .font(.system(size: 15, weight: .bold))
+                                .frame(width: 36, height: 36)
+                                .foregroundStyle(theme.accent)
+                                .background(theme.raised, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Intercambiar cuentas")
+                        accountPicker(title: "Hacia", selection: $toId, account: toAccount, balance: toAccount.map { moneyText(Double($0.balanceCents) / 100, currency: $0.currency) })
+                    }
+                    .listRowBackground(RowGlass())
+                }
+                Section {
+                    AmountHero(title: "Monto enviado", text: $amountText, currency: fromCurrency, note: trf("Recibe %@", moneyText(received, currency: toCurrency)))
+                    if let exchangeText { Text(exchangeText).font(.ui(.caption)).foregroundStyle(theme.muted) }
+                    if amount > 0, fromAccount != nil, toAccount != nil {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Saldo después").font(.ui(.caption, .semibold)).foregroundStyle(theme.muted)
+                            HStack { Text(fromAccount?.name ?? "").lineLimit(1); Spacer(); Text(balanceAfter(fromAccount, delta: -amount)).monospacedDigit() }
+                            HStack { Text(toAccount?.name ?? "").lineLimit(1); Spacer(); Text(balanceAfter(toAccount, delta: received)).monospacedDigit() }
+                        }
+                        .font(.ui(.footnote, .medium)).foregroundStyle(theme.ink)
+                    }
+                }
                 Section("Transferencia") {
-                    Picker("Desde", selection: $fromId) { ForEach(store.accounts) { Text("\($0.institution) · \($0.name)").tag($0.id ?? "") } }
-                    Picker("Hacia", selection: $toId) { ForEach(store.accounts) { Text("\($0.institution) · \($0.name)").tag($0.id ?? "") } }
                     TextField("Nota (opcional)", text: $noteText)
                 }.listRowBackground(RowGlass())
                 if store.accounts.count < 2 { Text("Necesitas al menos dos cuentas.").foregroundStyle(.red).listRowBackground(RowGlass()) }
@@ -344,6 +397,21 @@ struct TransferSheet: View {
             .onAppear {
                 if fromId.isEmpty { fromId = store.accounts.first?.id ?? "" }
                 if toId.isEmpty { toId = store.accounts.dropFirst().first?.id ?? "" }
+            }
+        }
+    }
+
+    private func accountPicker(title: String, selection: Binding<String>, account: Account?, balance: String?) -> some View {
+        Picker(selection: selection) {
+            ForEach(store.accounts) { item in
+                Text("\(item.institution) · \(item.name)").tag(item.id ?? "")
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.ui(.caption, .semibold)).foregroundStyle(theme.muted)
+                Text(account.map { "\($0.institution) · \($0.name)" } ?? "Selecciona una cuenta")
+                    .font(.ui(.body, .medium)).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.75)
+                if let balance { Text(trf("Saldo actual: %@", balance)).font(.ui(.caption)).foregroundStyle(theme.muted) }
             }
         }
     }
