@@ -1675,3 +1675,6 @@
 "Próxima acción" = "Next action";
 "Pago mínimo total" = "Total minimum payment";
 "Mayor APR" = "Highest APR";
+"Revisión pendiente" = "Pending review";
+"%lld elementos necesitan una decisión." = "%lld items need a decision.";
+"Inusuales" = "Unusual";

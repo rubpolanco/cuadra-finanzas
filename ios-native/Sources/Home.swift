@@ -80,6 +80,7 @@ struct DashboardView: View {
     @State private var showDebt = false
     @State private var showCommand = false
     @State private var showHomeCardSettings = false
+    @State private var showReviewCenter = false
     @State private var paycheckPlacement: HomePaycheckPlacement = .top
     @State private var paying: Debt?
     @State private var reconciling: Account?
@@ -110,6 +111,8 @@ struct DashboardView: View {
                     if !store.rejected.isEmpty { rejectedCard }
                     if store.syncFailed || store.pendingCount > 0 { syncBanner }
                     if store.storageFailed || !store.currenciesMissingRate.isEmpty { noticeCard }
+                    let reviewSnapshot = ReviewCenterSnapshot.make(store: store)
+                    if reviewSnapshot.total > 0 { ReviewCenterCard(snapshot: reviewSnapshot) { showReviewCenter = true }.stagger(2) }
                     if store.isActive && !store.isDemo && (store.accounts.isEmpty || store.transactions.isEmpty) { onboardingCard }
                     hero(stats: stats, next: upcoming.first).stagger(1)
                     actionStrip.stagger(2)
@@ -161,6 +164,7 @@ struct DashboardView: View {
             .sheet(item: $paying) { debt in PayDebtSheet(debt: debt) }
             .sheet(isPresented: $showCommand) { CommandPaletteSheet(selection: $selection, onNewTransaction: { addIncome = false; showAdd = true }, onOpenSettings: { showSettings = true }) }
             .sheet(isPresented: $showHomeCardSettings) { HomeCardSettingsSheet(paycheckPlacement: $paycheckPlacement) }
+            .sheet(isPresented: $showReviewCenter) { NavigationStack { ReviewInboxView() } }
             .sheet(item: $reconciling) { account in ReconcileSheet(account: account) }
         }
     }
