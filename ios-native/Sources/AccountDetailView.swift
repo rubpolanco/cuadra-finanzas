@@ -30,6 +30,7 @@ struct AccountDetailView: View {
                         Text(trf("Saldo en %@", account.currency)).font(.ui(.caption)).foregroundStyle(theme.muted)
                     }
                     .padding(20).frame(maxWidth: .infinity, alignment: .leading).glassCard(20)
+                    .accessibilityElement(children: .combine)
 
                     HStack(spacing: 10) {
                         quickAction("arrow.left.arrow.right", "Transferir") { showTransfer = true }
@@ -54,6 +55,7 @@ struct AccountDetailView: View {
                         }
                     }
                     .padding(16).frame(maxWidth: .infinity, alignment: .leading).glassCard(16)
+                    .accessibilityElement(children: .combine)
 
                     if !transfers.isEmpty {
                         sectionTitle("Transferencias")

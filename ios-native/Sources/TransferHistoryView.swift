@@ -6,6 +6,12 @@ struct TransferHistoryView: View {
     @Environment(\.cuadraTheme) private var theme
     @State private var editing: Transfer?
     @State private var deleting: Transfer?
+    private var accountNames: [String: String] {
+        Dictionary(uniqueKeysWithValues: store.accounts.compactMap { account in
+            guard let id = account.id else { return nil }
+            return (id, "\(account.institution) · \(account.name)")
+        })
+    }
 
     var body: some View {
         NavigationStack {
@@ -19,7 +25,7 @@ struct TransferHistoryView: View {
                             HStack(spacing: 12) {
                                 Image(systemName: "arrow.left.arrow.right").foregroundStyle(theme.accent)
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text("\(name(for: transfer.fromId)) → \(name(for: transfer.toId))").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(2)
+                                    Text("\(accountNames[transfer.fromId] ?? tr("Cuenta desconocida")) → \(accountNames[transfer.toId] ?? tr("Cuenta desconocida"))").font(.ui(.subheadline, .semibold)).foregroundStyle(theme.ink).lineLimit(2)
                                     Text("\(transfer.date)\(transfer.note.map { " · \($0)" } ?? "")").font(.ui(.caption)).foregroundStyle(theme.muted).lineLimit(2)
                                 }
                                 Spacer()
@@ -46,7 +52,4 @@ struct TransferHistoryView: View {
         }
     }
 
-    private func name(for id: String) -> String {
-        store.accounts.first(where: { $0.id == id }).map { "\($0.institution) · \($0.name)" } ?? tr("Cuenta desconocida")
-    }
 }
