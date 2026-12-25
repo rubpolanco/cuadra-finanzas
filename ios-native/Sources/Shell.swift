@@ -249,6 +249,8 @@ struct MoreView: View {
                 Section { TechConnectFooter().listRowBackground(Color.clear) }
             }
             .scrollContentBackground(.hidden)
+            .listStyle(.insetGrouped)
+            .scrollIndicators(.hidden)
             .background(AuroraBackground())
             .navigationTitle("Más")
             .navigationDestination(for: MorePage.self) { page in

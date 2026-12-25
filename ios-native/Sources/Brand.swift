@@ -61,7 +61,7 @@ struct BrandLockup: View {
         HStack(spacing: 10) {
             CuadraMark(size: 34, tile: onDark)
             VStack(alignment: .leading, spacing: 0) {
-                Text("cuadra").font(.sora(size: 22)).foregroundStyle(onDark ? .white : theme.ink)
+                Text("cuadra").font(.ui(.title3, .semibold)).foregroundStyle(onDark ? .white : theme.ink)
                 if showTagline { Text("by Tech Connect").font(.ui(.caption2)).foregroundStyle(onDark ? Color(hex: 0xA9BBD6) : theme.muted) }
             }
         }

@@ -463,3 +463,10 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - CI run 51794382766 initially caught a Swift type error in the transfer edit PATCH payload (String? with NSNull). Commit 5f2e7a4 uses an explicit Any mapping for the optional note; no data format or behavior changed. CI must be rerun before Codemagic.
 - Owner approved elevating this major product milestone to marketing version `2.0`; build number remains `122`. Both native targets are updated. Codemagic must be rerun from the corrected head; no IPA has been produced for `2.0` yet.
 - Codemagic build `6b2e8cce2ec2fb6a1d44e635` completed successfully from `main` with all steps green, including Package unsigned IPA and Publishing. The artifact is available in Codemagic's Artifacts tab; it was not downloaded or copied to `ipa-native` in this session. No device verification has been performed.
+
+## 2026-12-25, visual cohesion pass after v2.0
+
+- The owner asked to keep polishing the app visually and make it cohesive. Applied a focused native UI pass in the working tree: `Theme.swift` now owns shared hero tones, `Glass.swift` and `Home.swift` consume those tokens instead of duplicating hero colors, `Brand.swift` uses Dynamic Type aware Sora/Inter typography for the Cuadra lockup, and `Shell.swift` uses the native inset grouped style with hidden scroll indicators for Más.
+- `git diff --check` passed. No Swift toolchain is installed locally, so CI/Codemagic remains the compile and test gate. No build or IPA was started for this focused pass. No money math, stored formats, migrations, entitlements, flags, SDKs, network calls or SQL changed.
+- No new user-data files or flags were added; existing sign out, Delete account and Erase local data cleanup remains unchanged. SQL run: none. SQL pending: none. Owner decision: “bien, y sigue puliendo la app visualmente tambien y que sea cohesiva”.
+- Not verified on a device: compilation, screenshots, bilingual layout, Dynamic Type, VoiceOver, private mode, Reduce Motion, install and runtime performance for this pass.

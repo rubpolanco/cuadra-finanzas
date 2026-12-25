@@ -87,7 +87,7 @@ struct DashboardView: View {
     private var scoped: [Tx] { store.scoped(store.transactions, scopeFilter) }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let onNavy = Color(hex: 0xA9BBD6)
+    private var onNavy: Color { theme.onHeroSecondary }
 
     private var available: Double {
         if !store.accounts.isEmpty { return store.accountsTotalBase }
@@ -360,8 +360,8 @@ struct DashboardView: View {
         .padding(20).frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
-                LinearGradient(colors: [Color(hex: 0x0E3A7A), Color(hex: 0x06162F)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Circle().fill(Color(hex: 0x2F7DE1).opacity(0.40)).frame(width: 240, height: 240).blur(radius: 60).offset(x: 130, y: -100)
+                LinearGradient(colors: [theme.heroStart, theme.heroEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
+                Circle().fill(theme.accent.opacity(0.40)).frame(width: 240, height: 240).blur(radius: 60).offset(x: 130, y: -100)
                 Circle().fill(theme.orange.opacity(0.20)).frame(width: 170, height: 170).blur(radius: 55).offset(x: -150, y: 150)
             }
         }

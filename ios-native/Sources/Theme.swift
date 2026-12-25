@@ -45,6 +45,12 @@ extension CuadraTheme {
     var incomeText: Color { isDark ? Color(hex: 0x4FC08D) : Color(hex: 0x1B7049) }
     var dangerText: Color { isDark ? Color(hex: 0xF07878) : Color(hex: 0xB82E2E) }
     var warnText: Color { isDark ? Color(hex: 0xF07C1E) : Color(hex: 0xA84B08) }
+
+    /// Shared tones for the money path and hero surfaces. Keeping these here prevents
+    /// light, dark and AMOLED screens from drifting into separate visual languages.
+    var heroStart: Color { isDark ? Color(hex: 0x0E3A7A) : Color(hex: 0x1557A6) }
+    var heroEnd: Color { isDark ? Color(hex: 0x06162F) : Color(hex: 0x0A1B33) }
+    var onHeroSecondary: Color { isDark ? Color(hex: 0xB7C9E2) : Color(hex: 0xC6D8F0) }
 }
 
 struct ThemeKey: EnvironmentKey { static let defaultValue = CuadraTheme.resolve(.light, system: .light) }

@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: transfer and account batch complete on app code `74c5f1b`; the final audit/build is pending. The latest completed artifact is v121 (`1.1 (121)`). This session adds safe transfer editing and deletion, an Account Hub detail screen, dedicated transfer history, account health summary, and a performance/accessibility pass. The next Codemagic artifact is pinned to v122 (`1.1 (122)`).
+Current session status: transfer and account batch plus the v2.0 release are complete. Codemagic build `6b2e8cce2ec2fb6a1d44e635` completed green for version `2.0 (122)`; the artifact is available in Codemagic. The latest focused work is a native visual cohesion pass: shared hero theme tokens, Dynamic Type friendly brand sizing, and grouped secondary navigation. No IPA was requested for this pass.
 
 ## Current session additions
 
@@ -34,6 +34,13 @@ Written by Claude Code on 2026-12-21 and kept current by both assistants. The ow
 Update 2026-12-25: owner approved marketing version `2.0` for the next artifact. Build number remains `122`; both native targets now use `2.0`.
 
 Codemagic build `6b2e8cce2ec2fb6a1d44e635` completed successfully from `main` after the owner asked to use Codemagic instead of GitHub. The run reached Build unsigned app, Package unsigned IPA, Publishing and Cleaning up successfully. The v2.0 IPA download was not copied locally in this session; use the Artifacts tab on the build page.
+
+## Current visual cohesion pass
+
+- `Theme.swift` now owns the hero start, hero end and secondary-on-hero tones. `Glass.swift` and `Home.swift` consume those tokens so the main money path does not drift between light, dark and AMOLED themes.
+- `Brand.swift` uses Dynamic Type aware Sora/Inter typography for the Cuadra lockup. `Shell.swift` uses the native inset grouped list treatment with hidden scroll indicators for the Más destination.
+- `git diff --check` passed. No Swift toolchain is installed locally, so CI/Codemagic remains the compile and test gate. No money math, stored data format, migration, entitlement, flag, SDK, network call or SQL changed. No new user-data files or flags were added; existing sign out, Delete account and Erase local data cleanup remains unchanged.
+- Half done: screenshots, bilingual visual layout, Dynamic Type at XXL sizes, VoiceOver, private mode, Reduce Motion and physical-device behavior are not verified for this pass. No new Codemagic build was started.
 
 ## 1. What Cuadra is
 
