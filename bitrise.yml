@@ -56,4 +56,4 @@ workflows:
         inputs:
         - deploy_path_list: |-
             /Users/vagrant/git/CuadraNative.ipa
-        - deploy_path: $BITRISE_IPA_PATH
+        - deploy_path: $BITRISE_SOURCE_DIR/CuadraNative.ipa
