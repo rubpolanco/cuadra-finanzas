@@ -400,3 +400,10 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - GitHub Actions Build `51712701039` and Test `51712701067` are still `queued` on `macos-latest`/`macos-15` with no runner assigned. No compile or test result exists yet. The single Codemagic build and IPA v119 download remain pending until both jobs are green.
 - No SQL was run or is pending. Existing sign out, Delete account and Erase local data cleanup remains unchanged. No new files storing financial data were added. Owner decision: “lets build them, one feature per build, once the 5 features are built and a full performance, visual, cohesiveness test has been performed, then build.”
 - Not verified on a physical device: install, screenshots, Dynamic Type, VoiceOver, private mode, Reduce Motion, bilingual layout and final performance. Previous green IPA v118 remains the latest local artifact.
+
+## 2026-12-24, Codex five-feature batch, IPA v119
+
+- Commits `4c3e391` and `859994a` resolved the Codemagic actor-isolation diagnostics and aligned four stale test expectations with the integer-cent scenario and one-off paycheck rules. GitHub Build `51717372912` and Test `51717372898` are green on head `859994a`.
+- Codemagic build `6b2de3f12ec2fb6a1d44a33c` built `main` at commit `859994a` and completed green. IPA v119 is stored at `ipa-native/v119/CuadraNative.ipa` and copied to `ipa-native/latest/CuadraNative.ipa`; it is unsigned, 6,693,848 bytes, SHA256 `47897EE31BC2DBD0A6A31AEA7C7DFCFDE3620F6934B798D2FB82594CD40DD20E`.
+- No money math, stored format, migration, entitlement, flag, SDK, network call or SQL changed. No SQL was run or is pending. No new files storing financial data were added; existing sign out, Delete account and Erase local data cleanup remains unchanged. Owner decision: “hazlo en codemagic”.
+- Physical-device installation, screenshots, bilingual layout, Dynamic Type, VoiceOver, private mode, Reduce Motion and final performance remain unverified on hardware. The artifact was downloaded and hash-verified locally.
