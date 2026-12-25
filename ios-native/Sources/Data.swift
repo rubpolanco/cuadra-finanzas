@@ -915,7 +915,7 @@ final class Store: ObservableObject {
         let updated = Transfer(id: id, fromId: current.fromId, toId: current.toId, sourceCents: sourceCents, destCents: destCents, sourceCurrency: current.sourceCurrency, destCurrency: current.destCurrency, date: current.date, note: note)
         transfers[index] = updated
         if isDemo { return true }
-        await queue("PATCH", "/rest/v1/account_transfers?id=eq.\(id)", ["source_amount_cents": sourceCents, "destination_amount_cents": destCents, "note": note ?? NSNull()])
+        await queue("PATCH", "/rest/v1/account_transfers?id=eq.\(id)", ["source_amount_cents": sourceCents, "destination_amount_cents": destCents, "note": note.map { $0 as Any } ?? NSNull()])
         await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(transfer.fromId)", ["balance_cents": accounts[fi].balanceCents])
         await queue("PATCH", "/rest/v1/financial_accounts?id=eq.\(transfer.toId)", ["balance_cents": accounts[ti].balanceCents])
         return true
