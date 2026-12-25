@@ -1,8 +1,10 @@
 # Cuadra: handoff to Codex
 
-Current session status: five-feature batch complete on app code `859994a`, with a follow-up home hierarchy cleanup complete at `ce986ec`. The batch adds the Cash Flow Command Center, editable and removable paycheck sources, Debt and Credit Center, Unified Review Center, and Budget Studio comparison card. The follow-up removes duplicate paycheck rendering and keeps that card at the dashboard bottom. Codemagic build `6b2deb432ec2fb6a1d44a544` built branch `main`; IPA v120 is stored locally and is unsigned.
+Current session status: five-feature batch complete on app code `859994a`, with a follow-up home hierarchy cleanup complete at `ce986ec`. The batch adds the Cash Flow Command Center, editable and removable paycheck sources, Debt and Credit Center, Unified Review Center, and Budget Studio comparison card. The follow-up removes duplicate paycheck rendering and keeps that card at the dashboard bottom. Commit `9709e5b` corrected the Codemagic script so it no longer overwrites the native build number with Codemagic's internal build number. Codemagic build `6b2df2fb2ec2fb6a1d44a789` (#14) built branch `main`; the corrected unsigned IPA is v121 (`1.1 (121)`) and is stored locally.
 
 ## Current session additions
+
+- Commit `9709e5b` pins `CURRENT_PROJECT_VERSION="121"` in `codemagic.yaml`. The prior Codemagic build was labeled #13 but contained `CFBundleVersion=13`; that stale artifact is not v121. Build `6b2df2fb2ec2fb6a1d44a789` (#14) produced `CFBundleShortVersionString=1.1` and `CFBundleVersion=121`. The IPA is 6,673,857 bytes, SHA256 `6191B74F7DD8A083BBAAC6480723279BB565C74075F28A40EC9D0C13F49CBB76`, and is copied to `ipa-native/v121` and `ipa-native/latest`.
 
 - Commits `0b24121`, `f23dab3`, `bae3353`, `d667330`, `3261c09`, `4c3e391` and `859994a` implement the five requested feature slices and their compile/test corrections. All are presentation-only except the existing recurring-income edit/delete path exposed from Paycheck Planner, with a confirmation before deletion.
 - The five cards reuse existing models and integer-cent helpers. No new persistence format, migration, entitlement, feature flag, SDK, network call or SQL was added. No new user-data file was introduced; existing sign-out, Delete account and Erase local data cleanup remains unchanged.
