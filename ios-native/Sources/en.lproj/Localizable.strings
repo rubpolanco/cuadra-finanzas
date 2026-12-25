@@ -1678,3 +1678,6 @@
 "Revisión pendiente" = "Pending review";
 "%lld elementos necesitan una decisión." = "%lld items need a decision.";
 "Inusuales" = "Unusual";
+"Este mes frente al anterior" = "This month versus last month";
+"Qué cambió" = "What changed";
+"Aún no hay una variación que explicar." = "There is not yet a change to explain.";

@@ -600,6 +600,7 @@ struct BudgetsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .noticeCard(14)
                         .accessibilityElement(children: .combine)
+                        BudgetComparisonCard(snapshot: BudgetComparisonSnapshot.make(store: store))
                     }
                     if store.budgets.isEmpty {
                         EmptyState(icon: "chart.pie", title: "Define tu presupuesto", message: "Asigna un monto a cada categoría y mira cuánto te queda en el mes.", action: "Definir presupuesto") { showBudgetEdit = true }
