@@ -31,6 +31,8 @@ Current session status: transfer and account batch complete on app code `74c5f1b
 
 Written by Claude Code on 2026-12-21 and kept current by both assistants. The owner develops Cuadra with Claude Code and Codex and wants both to keep one shared picture of the project. Read it fully before touching code, then follow the "Sync protocol" at the end so the other assistant can pick up where you stop.
 
+Update 2026-12-25: owner approved marketing version `2.0` for the next artifact. Build number remains `122`; both native targets now use `2.0`.
+
 ## 1. What Cuadra is
 
 A personal finance app by Tech Connect, built for any country (it is not Dominican specific; do not add country specific assumptions). Three clients share one Supabase backend:

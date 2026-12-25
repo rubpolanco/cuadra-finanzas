@@ -461,3 +461,4 @@ Append only. One dated entry per work session, newest at the bottom. Format is d
 - This audit is committed locally and awaits rebase, push, CI and the Codemagic v122 run. Not verified on hardware: compile, screenshots, bilingual layout, Dynamic Type, VoiceOver, private mode, Reduce Motion, outbox behavior, install and runtime performance.
 
 - CI run 51794382766 initially caught a Swift type error in the transfer edit PATCH payload (String? with NSNull). Commit 5f2e7a4 uses an explicit Any mapping for the optional note; no data format or behavior changed. CI must be rerun before Codemagic.
+- Owner approved elevating this major product milestone to marketing version `2.0`; build number remains `122`. Both native targets are updated. Codemagic must be rerun from the corrected head; no IPA has been produced for `2.0` yet.
