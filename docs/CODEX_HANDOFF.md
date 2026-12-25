@@ -1,6 +1,6 @@
 # Cuadra: handoff to Codex
 
-Current session status: five-feature batch complete on app code `859994a`, with a follow-up home hierarchy cleanup complete at `ce986ec`. The batch adds the Cash Flow Command Center, editable and removable paycheck sources, Debt and Credit Center, Unified Review Center, and Budget Studio comparison card. The follow-up removes duplicate paycheck rendering and keeps that card at the dashboard bottom. Commit `9709e5b` corrected the Codemagic script so it no longer overwrites the native build number with Codemagic's internal build number. Codemagic build `6b2df2fb2ec2fb6a1d44a789` (#14) built branch `main`; the corrected unsigned IPA is v121 (`1.1 (121)`) and is stored locally.
+Current session status: transfer and account batch complete on app code `74c5f1b`; the final audit/build is pending. The latest completed artifact is v121 (`1.1 (121)`). This session adds safe transfer editing and deletion, an Account Hub detail screen, dedicated transfer history, account health summary, and a performance/accessibility pass. The next Codemagic artifact is pinned to v122 (`1.1 (122)`).
 
 ## Current session additions
 
@@ -17,6 +17,12 @@ Current session status: five-feature batch complete on app code `859994a`, with 
 - Build 1 transfer editing is now local: `Store.updateTransfer` reverses the original source and destination cents before applying edited cents, and `Store.deleteTransfer` reverses the original exact cents. The UI exposes edit on tap and delete with confirmation from recent transfer rows. Currency and account identities are fixed during editing. This is the first intentional money-balance mutation since the v121 handoff; the risk note and owner authorization are recorded in `HANDOFF_LOG.md`. No stored format or migration changed.
 - The five-build transfer batch is complete locally. Build 2 adds `AccountDetailView` with account balance, quick actions, transfer history, recent transactions and an account health summary. Build 3 adds a dedicated `TransferHistoryView` from the Movimientos add menu. Build 4 adds status, review count, movement count and last activity to account detail. Build 5 caches account labels for transfer history, uses lazy stacks and marks private balance surfaces as combined accessibility elements. Commits are `0279116`, `d5f8c7e`, `26f5af2`, `e5bf624` and `c8f257a` after the earlier transfer entry commits.
 - Full compile, screenshots and device verification are intentionally deferred until the owner authorizes the single Codemagic build after this five-build batch. No IPA was created in this batch.
+
+## 2026-12-25, final visual and code audit before v122
+
+- Final source review covered the changed transfer and account surfaces with Impeccable guidance: theme tokens, private mode, Dynamic Type-friendly sizing, VoiceOver labels, lazy rendering and compact mobile hierarchy. `git diff --check` passed and all new visible Spanish keys were confirmed in the English CRLF localization file. The installed Impeccable CLI has no `audit` command, so no generated audit report is claimed.
+- Codemagic is pinned to `CURRENT_PROJECT_VERSION=122` in both `codemagic.yaml` and `ios-native/project.yml`; marketing version remains `1.1`. No money math, stored format, migration, entitlement, flag, SDK, network call, SQL or secret changed. No new user-data file was introduced; existing sign out, Delete account and Erase local data cleanup remains unchanged.
+- CI and Codemagic build are pending after the final push. Device installation, screenshots, bilingual layout, Dynamic Type, VoiceOver, private mode, Reduce Motion, outbox behavior and physical performance remain unverified until the owner tests the IPA.
 
 - Commits `8415171` and `7f53d08` complete the five requested feature slices. The first Codemagic attempt `6b2d86172ec2fb6a1d4481bc` failed on a missing return in `PaycheckStore.swift`; `7f53d08` corrected it and the successful retry is `6b2d872c2ec2fb6a1d448244`.
 - IPA v118 is stored at `ipa-native/v118/CuadraNative.ipa` and `ipa-native/latest/CuadraNative.ipa`, unsigned, 6,593,667 bytes, SHA256 `537649BA899772C04980110D110E0F1CFE5F078E7D01B8950278393581ED8238`.

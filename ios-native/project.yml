@@ -64,7 +64,7 @@ targets:
         TARGETED_DEVICE_FAMILY: '1'
         GENERATE_INFOPLIST_FILE: 'YES'
         MARKETING_VERSION: '1.1'
-        CURRENT_PROJECT_VERSION: '121'
+        CURRENT_PROJECT_VERSION: '122'
   CuadraWidget:
     type: app-extension
     platform: iOS
@@ -92,7 +92,7 @@ targets:
         GENERATE_INFOPLIST_FILE: 'YES'
         TARGETED_DEVICE_FAMILY: '1'
         MARKETING_VERSION: '1.1'
-        CURRENT_PROJECT_VERSION: '121'
+        CURRENT_PROJECT_VERSION: '122'
         SKIP_INSTALL: 'YES'
   CuadraTests:
     type: bundle.unit-test
