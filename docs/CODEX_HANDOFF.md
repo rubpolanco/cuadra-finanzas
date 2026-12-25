@@ -33,6 +33,8 @@ Written by Claude Code on 2026-12-21 and kept current by both assistants. The ow
 
 Update 2026-12-25: owner approved marketing version `2.0` for the next artifact. Build number remains `122`; both native targets now use `2.0`.
 
+Codemagic build `6b2e8cce2ec2fb6a1d44e635` completed successfully from `main` after the owner asked to use Codemagic instead of GitHub. The run reached Build unsigned app, Package unsigned IPA, Publishing and Cleaning up successfully. The v2.0 IPA download was not copied locally in this session; use the Artifacts tab on the build page.
+
 ## 1. What Cuadra is
 
 A personal finance app by Tech Connect, built for any country (it is not Dominican specific; do not add country specific assumptions). Three clients share one Supabase backend:
